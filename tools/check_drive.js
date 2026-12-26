@@ -1,6 +1,6 @@
 // Gets out of the player's own car and in again. Breaks into every kind of car that stands at the kerb, which takes some seconds,
 // drives it, brakes, gets out, in again and out, stands on its roof, and holds and taps E at a minibus taxi with people in it. Somebody attacks the player at the lock, and in the seat, from
-// where they are dragged out. Then it gets the player's own car back: with H in another car and on foot, and by fast travel. Takes
+// where they are dragged out. Then it gets the player's own car back: on foot with H, and by fast travel. H in another car must do nothing. Takes
 // about a minute. Needs Playwright.
 //   node tools/check_drive.js
 const {chromium}=require('playwright'),path=require('path')
@@ -59,7 +59,7 @@ const {chromium}=require('playwright'),path=require('path')
   // the player's own car
   const from=(x,z)=>hypot(pos.x-x,pos.z-z)
   again();parked('hatch');steal();press('h',2)
-  {const o=garage.left[0];out.push(['H in another car',{moved:from(X,Z),other:o?from(o.x,o.z):-1,'from the edge of the road':o?roadAt(o.x,o.z)[0]:9},ours.kind==='golf'&&!walk&&from(X,Z)<1&&o?.kind==='hatch'&&from(o.x,o.z)>4.4&&from(o.x,o.z)<40&&roadAt(o.x,o.z)[0]<0])}
+  go(60);out.push(['H in another car does nothing',{moved:from(X,Z),left:garage.left.length,offered:+garage.missed},ours.kind==='hatch'&&!walk&&from(X,Z)<1&&garage.left.length===0&&!!garage.golf&&!garage.missed])
   again();parked('hatch');steal();e(1);stand(X+70*s,Z+70*c);press('h',2)
   out.push(['H on foot, 70 m away',{away:from(person.x,person.z),'from the edge of the road':roadAt(pos.x,pos.z)[0]},ours.kind==='golf'&&walk&&from(person.x,person.z)<25&&roadAt(pos.x,pos.z)[0]<0&&!carHit(pos.x,pos.z,a)&&garage.left.length===1])
   again();parked('sedan');steal();const there=CITY.places.find(p=>p.suburb&&hypot(p.x-X,p.z-Z)>2000);visit(there.id);go(2)

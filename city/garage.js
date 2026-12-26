@@ -5,7 +5,7 @@
 // A driven car of the fleet is drawn like all the others (cars, which showFleet reads), from the record `mine`. Only what
 // belongs to the driver is a model of its own: the player, the steering wheel, the dials and a dashboard.
 // E: city/riders.js pulls people out, and this file gets the player in. With a minibus taxi a tap is to ride along
-// (city/passenger.js) and holding is to hijack it. H brings the player's own car to them, see call().
+// (city/passenger.js) and holding is to hijack it. H on foot brings the player's own car to them, see call().
 CITY.garage=(()=>{
 const {hero}=onfoot,fight=CITY.combat,V3=T.Vector3
 const REACH=1.25 // how far from the bodywork the player can stand
@@ -175,17 +175,15 @@ function resume(q){
  mine={kind:q.kind,x:at[0],z:at[1],r:at[2]-PI,paint:q.paint,tag:q.tag|0,matrix:new Float32Array(16),s:0,run:[0,0,0,0],force:q.force,own:bought&&q.kind===SUPER,kit:CITY.patrol?.named(q.force)?.livery()}
  dress();put(...at);pose()}
 // ---------------------------------------------------------------- the player's own car, wherever they are
-// H on foot: the Golf comes to the nearest road and hoots. H in another car: the Golf takes its place as soon as it stands
-// still, and the other car waits at the kerb close by. The button with the car on it puts the player at the wheel as well.
+// H on foot: the Golf comes to the nearest road and hoots. In another car H does nothing. The button with the car on it puts
+// the player at the wheel.
 const HERE=25 // the Golf is not called from nearer than this
 const BACK=150 // nearer than this the button puts the player into the Golf where it is parked
-const YIELD=10 // seconds the player has to stop another car after H
-let wish=0,flash=0
+let flash=0
 const golfFar=()=>{let g=ownCar()||pos;return hypot(g.x-person.x,g.z-person.z)}
 // The free spot on a road nearest to x, z for a car of this size, `clear` metres off that point: at the kerb and off the
-// lanes where that is not much further. Somebody on a raised road, at height y, gets one there. r: the way it faces.
-// head: not on the next 16 m of whoever drives on that way
-function roadside(x,z,y,half,clear,head){
+// lanes where that is not much further. Somebody on a raised road, at height y, gets one there. r: the way it faces
+function roadside(x,z,y,half,clear){
  let on=deckAt(x,z,y),deck=on&&!on.s.fill&&on.h>1.5&&y-on.y<1.5?on.s.n:-1,spots=[],best=null
  let piece=(name,w,l,r,X,Z,way)=>{for(let to of way?[way]:[1,-1]){let h=to>0?r:r+PI,s=sin(h),c=cos(h);for(let [off,more] of [[w/2-half[0]-.2,0],[w/4,14]])for(let t=Math.min(3,l/2);t<=Math.max(l-3,l/2);t+=3){
   let u=X+t*sin(r)+off*c,v=Z+t*cos(r)-off*s,d=hypot(u-x,v-z);if(d<REACH_ROAD&&d>clear)spots.push([d+more,u,v,h,name])}}}
@@ -198,7 +196,6 @@ function roadside(x,z,y,half,clear,head){
  for(let [d,u,v,r,name] of spots){
   if(best&&best.d<=d)break
   let h=GROUNDED,over=deckAt(u,v,deck<0?1e9:y+.1*hypot(u-x,v-z));if(deck<0){if(over&&!over.s.fill)continue}else if(over?.s.n===deck)h=over.y;else continue
-  if(head!==undefined){let on=(u-x)*sin(head)+(v-z)*cos(head),off=(u-x)*cos(head)-(v-z)*sin(head);if(on>0&&on<16&&Math.abs(off)<2.4)continue}
   if(as(h,()=>fixedCarHit(u,v,r,half)||!roomAt(u,v,r))||CITY.trainHit?.(u,v,r)||vehicles.some(o=>hypot(o.x-u,o.z-v)<half[1]+FLEET[o.kind].half[1]+.6)||people.some(q=>hypot(q.x-u,q.z-v)<half[1]+.5))continue
   let e=d+(deck<0&&CITY.traffic.crosses(u,v,r,...half)?8:0);if(!best||e<best.d)best={d:e,x:u,z:v,r,y:h,name}}
  return best}
@@ -240,21 +237,13 @@ function call(){
  if(paused||launching||mall?.mission||walk&&CITY.danger?.without('nothing to call your car with'))return
  if(mall?.on)return say('Your own car can’t come in here')
  if(!walk){
-  if(isOwn())return say('This is your own car')
-  wish=YIELD;if(Math.abs(v)>1)say('Stop, and your own car takes over');return} // step() waits for that
+  if(isOwn())say('This is your own car')
+  return} // the player stays in the car they are in
  if(CITY.passenger?.on||onfoot.carrier)return say('Get off first, then call your own car')
  if(golfFar()<HERE&&Math.abs(heightOfOwn()-hero.y)<6)return say('Your '+ownName()+' is right here')
  own();let p=comeTo();onfoot.parkGolf()
  if(!p)return say('No road near enough for your '+ownName()+'. It waits '+far(pos)+' away')
  flash=.9;say('Your '+ownName()+' is '+far(pos)+' away'+(p.name?' on '+p.name:''))}
-// The player goes on in their own car, and the other car is moved out of the way
-function swap(){
- let o=mine,at=[pos.x,pos.z,a,ride.y],kerb=half=>at[3]-gnd(at[0],at[1])<1.5&&roadside(at[0],at[1],GROUNDED,half,half[1]+2.6,at[2]+PI);own();bring(...at);followYaw=travel=a
- if(!o||o.own){let p=kerb((o||GOLF).half||FLEET[o.kind].half);if(p)shift(o||golf,()=>[p.x,p.z,p.r]);else stow(true);flash=.9;say('You are back in your '+ownName());return}
- lift(o);onfoot.soften(o)
- let p=kerb(FLEET[o.kind].half)
- if(!p)drop(o);else{Object.assign(o,{x:p.x,z:p.z,r:p.r,level:undefined,s:++moves});standFleet(o);edges(o,o.matrix[13]);if(o.kit){o.kit.matrix.fromArray(o.matrix);o.kit.matrixWorldNeedsUpdate=true}}
- flash=.9;say('You are back in your '+ownName())}
 // hoots twice, and the tail lights blink with it
 function greet(dt){
  let was=flash;flash=Math.max(0,flash-dt);let lit=flash>.65||flash>0&&flash<.35;if(ours===GOLF)lamps.forEach(o=>o.material.emissive.setHex(lit?0xff1805:0));else mine.run[1]=lit?1.8:.05
@@ -281,7 +270,7 @@ let lastDt=0,turns=1
 // The player starts again in their own car. travelled: they went somewhere else on the map, and what they left behind stays there.
 // Whoever sits at the wheel of another car then arrives in that one, and the Golf waits where it is
 function reset(travelled){
- CITY.breakin?.stop(true);CITY.board?.stop();lastDt=siren=wish=flash=0;press9=null;best=null
+ CITY.breakin?.stop(true);CITY.board?.stop();lastDt=siren=flash=0;press9=null;best=null
  if(travelled&&mine&&!walk){CITY.carjack.cancel();CITY.bail?.stop();return}
  own();mend()
  if(travelled)return
@@ -370,7 +359,6 @@ function show(){
  if(text==='taxi')box.querySelector('i').style.transform=`scaleX(${press9?clamp(press9.t/HOLD,0,1):0})`}
 function step(dt){
  lastDt=dt;told-=dt;wail(dt);if(flash)greet(dt)
- if(wish){wish=Math.max(0,wish-dt);if(walk||isOwn())wish=0;else if(wish&&Math.abs(v)<1&&ride.air<.25){wish=0;swap()}}
  if((look-=dt)<=0){look=.1;close=walk?standing.filter(o=>Math.abs(o.x-person.x)<5&&Math.abs(o.z-person.z)<5):[]}
  if(close.some(o=>DRIVES[o.kind]?.full))CITY.v12.work() // so that it can be heard as soon as the engine catches
  if(press9)held(dt)
@@ -379,12 +367,12 @@ function step(dt){
 const far=o=>Math.round(hypot(o.x-person.x,o.z-person.z))+' m'
 return {say,keep,stow,mend,begin,guard,press,release,step,away,shift,pose,reset,note,resume,golfAgain,call,take,near,cars,left,spec,hijack,
  // is there any use in calling their own car?
- get missed(){return !mall?.on&&(walk?!onfoot.carrier&&!CITY.glide?.flying&&golfFar()>HERE:!isOwn())},
+ get missed(){return !mall?.on&&walk&&!onfoot.carrier&&!CITY.glide?.flying&&golfFar()>HERE},
  moved(){}, // the Golf stays solid where it was left, and the car of the player is one of onfoot.movers
  dots(){let o=ownCar();return isOwn()||!o?walk?[[pos.x,pos.z,'#ff593b']]:[]:[...walk?[[pos.x,pos.z,'#3f9be0']]:[],[o.x,o.z,'#ff593b']]},
  get hint(){
   if(CITY.passenger?.hint)return CITY.passenger.hint
-  let q=offer(),home=(favourite==='golf'?'Golf':'Supercar')+'　'+far(ownCar()||pos)+(golfFar()>HERE?'　 ·　H　Call it':'')
+  let q=offer(),home=(favourite==='golf'?'Golf':'Supercar')+'　'+far(ownCar()||pos)+(walk&&golfFar()>HERE?'　 ·　H　Call it':'')
   if(q)return q.how==='hail'?'E　Wave down the taxi':q.how==='taxi'?'Tap E　Ride along'+toOf(q.o)+'　 ·　Hold E　Hijack':'E　Drive '+nameOf(q.o)
   return secret()?home:isOwn()&&ours===GOLF?undefined:canEnter()?'E　Drive '+(mine?nameOf(mine):'the Golf'):home},
  // the word on the button of the touch screen, and what it does, see city/touch.js. No word: the plain button

@@ -3883,14 +3883,25 @@ golf.build(hull,{...carMats,lens2:new T.MeshStandardMaterial({vertexColors:true,
 const head=new T.Object3D(),trunk=new T.Object3D(),HIPS=[.34,.47,.27],arms=[],COLUMN=[.34,.875,-.075],TILT=-.42,RIM=.178,UPPER=.262,FORE=.232
 {trunk.position.set(...HIPS);hull.add(driver)
  // A hand's x runs out from the hub, y along the rim, z to the driver.
- for(let s of [-1,1])arms.push({s,upper:new T.Object3D(),fore:new T.Object3D(),hand:new T.Object3D(),home:s>0?.25:PI-.25,slip:0,from:0,to:0,reach:0})
+ for(let s of [-1,1])arms.push({s,upper:new T.Object3D(),fore:new T.Object3D(),hand:new T.Object3D(),home:s>0?.25:PI-.25,slip:0,from:0,to:0,reach:0,horn:0})
  let rim=kit();rim.solid('trim',0x0b0c0d,new T.TorusGeometry(RIM,.0135,10,40));rim.solid('trim',0x0b0c0d,block3(.12,.075,.03,.012));for(let a of [0,PI,PI*1.5])rim.solid('trim',0x1b1c1e,new T.BoxGeometry(.13,.022,.01),.11*cos(a),.11*sin(a),0,0,0,a)
  rim.build(helm,carMats);let column=new T.Group();column.position.set(...COLUMN);column.rotation.x=TILT;column.add(helm);hull.add(column)}
 const armUp=new T.Vector3(0,1,0),wrist=new T.Vector3(),shoulder=new T.Vector3(),elbow=new T.Vector3(),aimed=new T.Vector3(),bendOut=new T.Vector3()
+// The hooter is in the middle of the steering wheel. One hand goes there and pushes for as long as G is held, and the other
+// goes on steering. on: a press the hand still has to get to, however short it was. wait: how long the hand stays there for
+// the next one. push: how far in it is, 0 to 1. The hand goes to m.horn, 0 on the rim to 1 in the middle, see also city/hero-look.js
+const hooter={on:false,hand:null,wait:0,push:0,wrist:s=>wrist.set(s*.045,-.079,.078-.014*hooter.push)}
+function pressHooter(dt){
+ let h=hooter,held=h.on||!!keys.g
+ // the left hand, or the right one while the left is on its way to a new grip
+ if(held){if(!h.wait)h.hand=arms[arms[0].reach&&!arms[1].reach?1:0];h.wait=.35}else h.wait=Math.max(0,h.wait-dt)
+ for(let m of arms)m.horn=m===h.hand&&h.wait?Math.min(1,m.horn+dt/.13):Math.max(0,m.horn-dt/.24)
+ let there=h.hand?.horn===1;h.push=clamp(h.push+(held&&there?dt/.05:-dt/.09),0,1);if(h.push===1)h.on=false}
 // Each hand holds the rim and travels with it. When an arm runs out of room the hand lets go,
 // reaches back across and takes a new grip, one hand at a time.
 function steerArms(dt,moved){
  const ROOM=1.05
+ pressHooter(dt)
  for(let m of arms){
   let other=arms[m.s<0?1:0],still=Math.abs(helm.rotation.z)<.12&&Math.abs(moved)<.01
   if(m.reach>0){m.reach=Math.max(0,m.reach-dt/.2);m.slip=m.from+(m.to-m.from)*ease(1-m.reach)}
@@ -3901,7 +3912,9 @@ function steerArms(dt,moved){
   let lift=sin(PI*m.reach),t=m.home+m.slip,R=RIM+.012*lift
   m.hand.position.set(R*cos(t),R*sin(t),.05*lift);m.hand.rotation.z=t
   // the wrist sits behind the palm, a little outside the rim; then solve shoulder, elbow, wrist
-  wrist.set((R+.03)*cos(t),(R+.03)*sin(t)-.012,.066+.05*lift).applyAxisAngle(aimed.set(1,0,0),TILT);wrist.x+=COLUMN[0];wrist.y+=COLUMN[1];wrist.z+=COLUMN[2]
+  wrist.set((R+.03)*cos(t),(R+.03)*sin(t)-.012,.066+.05*lift)
+  if(m.horn){let k=ease(m.horn);aimed.copy(wrist);hooter.wrist(m.s).lerp(aimed,1-k);wrist.z+=.05*sin(PI*k)}
+  wrist.applyAxisAngle(aimed.set(1,0,0),TILT);wrist.x+=COLUMN[0];wrist.y+=COLUMN[1];wrist.z+=COLUMN[2]
   shoulder.set(m.s*.19,.935-HIPS[1],.355-HIPS[2]).applyEuler(trunk.rotation).add(trunk.position);aimed.subVectors(wrist,shoulder)
   let far=aimed.length(),d=Math.min(far,(UPPER+FORE)*.998);aimed.normalize();shoulder.addScaledVector(aimed,far-d) // the shoulder gives for the last few centimetres
   let along=(UPPER**2-FORE**2+d*d)/(2*d),out=Math.sqrt(Math.max(0,UPPER**2-along**2))
@@ -3931,7 +3944,7 @@ function stand(dt){
 // Wheels, steering wheel and driver follow the physics once per frame.
 function poseCar(dt){
  standCar(dt)
- driver.visible=!walk
+ driver.visible=!walk;if(walk){hooter.on=false;hooter.wait=hooter.push=0}
  let moved=(steer*3.4-helm.rotation.z)*(1-Math.exp(-dt*9));helm.rotation.z+=moved
  if(!walk){
   let follow=(o,k,to,rate)=>{o.rotation[k]+=(to-o.rotation[k])*(1-Math.exp(-dt*rate))}
@@ -4999,6 +5012,17 @@ let gearNum=1,shiftTime=0,shiftDir=0,delay=0,shiftAt=[0,9,17,26,Infinity]
 let vx=0,vz=0,vy=0,stride=0,gait=0,running=false,jumpLatch=false,carVX=0,carVZ=0,measured=0
 let travel=0,followYaw=0,lookHold=0,zoom=1
 const reversing={on:false,auto:false,peek:false,held:0,idle:0,swing:false} // see lookBack
+// How far somebody in a seat can look round, in first person: at the wheel, in a taxi or a bus, under a paraglider. The view turns
+// freely as far as the neck does (free), then harder and harder up to `most`, over the shoulder. In reverse the driver leans over
+// and gets round to `back` on the left. `at` is how far the view has turned from straight ahead, to the left above 0.
+const SEATED={free:1.1,most:2,back:2.8}
+// The view turned on by `by`. In small steps, so that a quick flick of the mouse can't jump past the end
+function turnSeated(at,by,left=SEATED.most){
+ let n=Math.ceil(Math.abs(by)/.04),end=by>0?left:SEATED.most
+ for(let i=0;i<n;i++)at+=by/n*(at*by<=0?1:1-clamp((Math.abs(at)-SEATED.free)/(end-SEATED.free),0,1)**2)
+ return at}
+// Whoever is past the end, as when a look back in reverse is over, comes round again softly
+const easeSeated=(at,dt,left=SEATED.most)=>at+(clamp(at,-SEATED.most,left)-at)*(1-Math.exp(-dt*7))
 function stopHorn(){horn.pause();horn.currentTime=0}
 // a free spot in the left lane of the street nearest a point, looking along it
 function kerbside(x,z){
@@ -5210,7 +5234,7 @@ if(mouseWanted)takeMouse()
 keys[k]=true;audioStart();intro=0
 if(k=='c'){if(walk){onfoot.hero.tapped=true;CITY.glide?.view()}else CITY.camera.next()}
 if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='x')CITY.combat?.focus();if(k=='t')CITY.guards?.tip();if(k=='h')CITY.garage?.call();if(k=='e'&&!CITY.weapons?.pick()&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
-if(k=='g'&&walk)CITY.weapons?.toggle();if(k=='v')CITY.weapons?.windUp();if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
+if(k=='g'&&walk)CITY.weapons?.toggle();if(k=='v')CITY.weapons?.windUp();if(k=='g'&&!walk)hooter.on=true;if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='v')CITY.weapons?.letFly();if(k==='e')CITY.garage?.release()}
 onblur=()=>{keys={};mouseWanted=false;silence()}
 renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch();if(e.button===2)CITY.combat?.grab()}
@@ -5218,7 +5242,7 @@ renderer.domElement.oncontextmenu=e=>e.preventDefault()
 renderer.domElement.onclick=e=>{audioStart();if(!paused&&e.isTrusted&&e.pointerType!=='touch')takeMouse()}
 function look(dx,dy){if(launching||paused)return
 if(walk)onfoot.turn(-dx*.003,-dy*.003)
-else {orbit-=dx*.0038;pitch=clamp(pitch-dy*.0028,view===3?-1.1:-1,view===3?.6:.245);lookHold=1.25}}
+else {orbit=view===3?turnSeated(orbit,-dx*.0038,reversing.on?SEATED.back:SEATED.most):orbit-dx*.0038;pitch=clamp(pitch-dy*.0028,view===3?-1.1:-1,view===3?.6:.245);lookHold=1.25}}
 onmousemove=e=>{if(document.pointerLockElement||!CITY.touch&&e.target===renderer.domElement)look(e.movementX||0,e.movementY||0)}
 const promenade=P.find(([name])=>name==='Sea Point Promenade')[2]
 let promenadeEdges=[]
@@ -6181,12 +6205,15 @@ function goTo(p,dx,dz,then,T){ // carries the player there in one swing, the han
  hero.move={kind:'swing',t:0,T:T||.16+hypot(p.x-x,p.y-y,p.z-z)*.15,from:[x,y,z],to:[p.x,p.y,p.z],dx,dz,rise:p.y-y,turn:true,then}}
 // Looking round while the hands hold on. The view turns freely as far as a neck does (NECK), then harder and harder.
 // Past LOOSE (sooner in a hang, where the raised arm is in the way) the hand on that side lets go, which gets it round to BEHIND. When both hands are needed it stops at SIDE.
-const NECK=1.15,LOOSE=1.4,SIDE=1.85,BEHIND=2.6,LOOK=1.9 // LOOK: how far to either side somebody in a seat can look
+const NECK=1.15,LOOSE=1.4,SIDE=1.85,BEHIND=2.6
 const heldOn=()=>hero.mode==='climb'?hero.pipe||hero.wall:hero.mode==='hang'||hero.mode==='perch'?hero.grip:null
 const angleOff=(from,to)=>Math.atan2(sin(to-from),cos(to-from))
 const lookedOff=l=>angleOff(Math.atan2(l.nx,l.nz),yaw) // from straight at the wall, to the left above 0
 const nodMost=(o,up)=>1.35-(up?.65:.6)*clamp((Math.abs(o)-NECK)/(BEHIND-NECK),0,1) // a head turned far round nods less
+// Which way the seat faces that the player looks out from, or null. SEATED holds how far they can look round in it
+const seatFaces=()=>hero.mode==='sit'&&carrier&&!CITY.passenger?.entering?carrier.o.r+PI:CITY.glide?.harness??null
 function turnView(a,b){ // by so much to the left and up
+ let seat=seatFaces();if(seat!==null){let o=angleOff(seat,yaw);a=turnSeated(o,a)-o}
  let l=heldOn();if(!l||hero.held){yaw+=a;pitch=clamp(pitch+b,-1.35,1.35);return}
  let most=hero.both?SIDE:BEHIND,n=Math.ceil(Math.max(Math.abs(a),Math.abs(b))/.04),stiff=(at,by,free,end)=>at*by<=0?1:1-clamp((Math.abs(at)-free)/(end-free),0,1)**2
  for(let i=0;i<n;i++){
@@ -6514,6 +6541,7 @@ function onFoot(dt,up,down,jump){
  else if(dive){h.sneak=h.grounded?!h.sneak:!h.skid;if(dive=h.sneak)h.dived=h.clock}
  else if(h.sneak&&keys.shift&&up&&h.grounded&&!h.slide)h.sneak=false // running gets them up
  turnView(((!!keys.arrowleft)-(!!keys.arrowright))*dt*2,0);holdView(dt,press||up||down||keys.a||keys.d)
+ {let seat=seatFaces();if(seat!==null){let o=angleOff(seat,yaw);yaw+=easeSeated(o,dt)-o}}
  let f=(!!up)-(!!down),s=h.held||h.kicks?0:(!!keys.d)-(!!keys.a),lx=-sin(yaw),lz=-cos(yaw),n=Math.max(1,hypot(f,s)),tilt=h.mode==='foot'&&!h.held&&!h.kicks&&CITY.thumbs?.tilt
  if(tilt){n=hypot(...tilt);[s,f]=tilt.map(q=>Math.abs(q)<.2*n?0:q)} // the stick on a touch screen goes in any direction
  if(!h.nudged)h.nudge=Math.max(0,h.nudge-dt*2);h.nudged=false
@@ -6522,8 +6550,7 @@ function onFoot(dt,up,down,jump){
  let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
  h.cool=Math.max(0,h.cool-dt);h.pace=Math.max(hypot(vx,vz),h.pace-dt*9)
  if(h.mode!=='foot'){h.tuck=h.dodge=null;endSlide();h.tall=TALL}
- if(h.mode==='sit'){(CITY.passenger?.on?CITY.passenger:CITY.buses).sit(dt,f||s||press)
-  if(h.mode==='sit'&&carrier&&!CITY.passenger?.entering){let o=carrier.o.r+PI,off=angleOff(o,yaw);if(Math.abs(off)>LOOK)yaw=o+Math.sign(off)*LOOK}}
+ if(h.mode==='sit')(CITY.passenger?.on?CITY.passenger:CITY.buses).sit(dt,f||s||press)
  else if(h.mode==='move'){
   let m=h.move;m.t+=dt;let t=m.t/m.T
   if(m.path){m.from=m.to=m.path(m.t);h.duck*=Math.exp(-dt*16);h.ducking=0} // city/climbing.js knows the way
@@ -7281,7 +7308,7 @@ function lookBack(dt){
  if(peek!==reversing.peek){reversing.peek=peek;reversing.swing=false;if(!walk){orbit=restingView();pitch=lookHold=0;followYaw=a;zoom=1;steadyA=null}}
  else if(reversing.on!==on)reversing.swing=true}
 // from the driver's seat it is a look over the left shoulder
-const restingView=()=>reversing.on?view===3?2.8:PI:0
+const restingView=()=>reversing.on?view===3?SEATED.back:PI:0
 function cameraFrame(dt,x,z){
  lookBack(dt)
  let pace=clamp(measured/32,0,1),boom=[6.88+pace*1.38+boost*.85+ours.boom,11.5+ours.boom*1.4,.42,.42][view],elevation=[clamp(.242-pitch*.68,.124,1.15),.49-pitch*.46,0,0][view]

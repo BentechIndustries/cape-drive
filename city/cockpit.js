@@ -104,6 +104,7 @@ function pose(dt){
  room.visible=golf&&(on||!!CITY.ownDoors?.ajar);hub.visible=on&&!ours.wheel;plainDash.visible=!room.visible;if(!golf)CITY.garage.inside(on)
  if(on||lit)for(let [m,here,there] of TONES)m.envMapIntensity=there+(here*(.14+.86*skyU.day.value)-there)*within
  if(within!==lit){lit=within;carMats.lining.color.setHex(0x17181a).lerp(LINED,within)}
+ hub.position.z=-.005*hooter.push // the middle of the wheel gives under the hand on the hooter
  if(!on||ours.wheel)return // the supercar has a display instead
  let share=Math.min(1.1,measured/[1,9,17,26,42][gearNum]/ours.geared),gas=keys.w||keys.arrowup
  revving=toward(revving,850+(shiftTime>0?.75:1)*5300*share+(gas?250:0),dt,9)
@@ -113,7 +114,7 @@ function pose(dt){
  card.emissiveIntensity=.04+.75*night;red.emissiveIntensity=.35+.6*night;white.emissiveIntensity=.1+.6*night}
 // The head is fixed to the car, apart from a little give when it speeds up, brakes and turns.
 function look(dt){
- orbit=clamp(Math.atan2(sin(orbit),cos(orbit)),-2.5,reversing.on?2.8:2.5);pitch=clamp(pitch,-1.1,.6);followYaw=a
+ orbit=easeSeated(Math.atan2(sin(orbit),cos(orbit)),dt||0,reversing.on?SEATED.back:SEATED.most);pitch=clamp(pitch,-1.1,.6);followYaw=a
  if(dt){rate=toward(rate,clamp((v-was)/dt,-12,12),dt,10);was=v}
  heave=toward(heave,rate*.0028,dt,7);side=toward(side,clamp(steer*measured*.006,-.035,.035),dt,5)
  // looking back, you lean towards the middle to see past the headrest
