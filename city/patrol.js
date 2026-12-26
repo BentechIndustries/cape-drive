@@ -70,7 +70,9 @@ function make(rules){
 const {kind,crew,far:FAR_OUT,words}=rules,D=FLEET[kind],LONG=D.half[1]
 // phase: idle, called, coming, out (of the car) or leaving. chase: it is after the player's car. halted: how long that has stood still.
 // search: the street corner it drives to while it looks for the player. scene: where it was called to. angry: the player has hit the car. vain: times they got out without coming near the player. clock: in seconds
-const p={rules,crew,cars:[],car:null,phase:'idle',wanted:false,angry:false,chase:false,scene:null,vain:0,halted:0,clock:0,search:null}
+const p={rules,crew,cars:[],car:null,phase:'idle',wanted:false,angry:false,chase:false,scene:null,vain:0,halted:0,rolling:0,clock:0,search:null}
+// The player really drives off: not one who only creeps, or whose car is pushed. rolling: for how long it has been on the move
+p.fled=()=>!walk&&measured>2.5&&(p.rolling>.8||measured>7)
 let timer=0,path=null,goal=null,tries=[],reach=360,blocked=0,held=0,back=0,inWay=[],was=null,close=false,unseen=0
 const {lose=LOSE,clear=CLEAR,away=AWAY,search=0}=rules
 const target=()=>p.search||rules.aim?.()||me(),say=s=>{if(typeof s==='function')s=s();if(s)tell(s,rules.law)}
@@ -206,7 +208,7 @@ function getOut(){
  for(let h of crew){h.down=false;outOf(h)}}
 function outOf(h){ // the driver on the right, the other on the left
  h.side=h===crew[0]?1:-1
- let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:p.car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:rules.grit(h),baton:!!rules.batons,spare:0,step_:0,late:h.side<0?.35:0,shut:0,back:0,stuck:0,near:99,down:false,in:false,home:false,detour:false,pull:0,on:true,mark:null});climbers.rest(h)
+ let [x,z]=door(h.side,.95);Object.assign(h,{x,z,homeX:x,homeZ:z,r:p.car.r-h.side*PI/2,yaw:undefined,px:undefined,hit:null,rag:null,grit:rules.grit(h),baton:!!rules.batons,spare:0,step_:0,late:h.side<0?.35:0,shut:0,back:0,stuck:0,near:99,down:false,in:false,home:false,detour:false,pull:0,tries:0,rests:0,on:true,mark:null});climbers.rest(h)
  people.push(h);let b=fight.involve(h,true);b.act='still';b.wait=0;b.pace=4.7+Math.random()*.4;b.cool=.3+Math.random()*.6;pose(h)}
 function aboard(h){
  h.on=false;climbers.rest(h);if(h.brawl){h.homeX=h.x;h.homeZ=h.z;fight.release(h)}
@@ -258,15 +260,17 @@ function climbing(h,d){
  if(!walk&&h.scaling!=='go')send(h) // down again: the player is in the car
  if(h.scaling==='go'&&h.stuck>(hidden(h.x,h.z,40)?6:40))aboard(h)}
 // The player sits in the car. When it stands still they go up to its door and pull the player out, after ready(h, dt) says
-// that it is time. Once it drives off they run back to their own to go after it.
+// that it is time. Once it drives off they run back to their own to go after it, and not before. Who can't get to the door tries
+// the other one, and then waits a little before the next try.
 const beside=(right,back)=>[pos.x+right*cos(a)+back*sin(a),pos.z-right*sin(a)+back*cos(a)]
 function sitting(h,d,ready){
  let b=h.brawl,{car}=p,home=h.home&&b.act==='go'
  b.away=0;if(b.act==='leave'){b.act='square';b.t=0}
- if(car.lost&&(measured>2.5||d>35)){if(d>20&&hidden(h.x,h.z,40)||d>90)aboard(h);return} // running after their own car
- if(home||measured>2.5||d>35){
+ if(home&&p.wanted&&!car.lost&&p.halted>1&&d<FAR_OUT){home=h.home=h.detour=false;h.pull=h.tries=0;b.act='square';b.t=0;b.fights=true} // it has stopped again before he was back
+ if(car.lost&&(p.fled()||d>35)){if(d>20&&hidden(h.x,h.z,40)||d>90)aboard(h);return} // running after their own car
+ if(home||p.fled()||d>FAR_OUT+10){
   if(!home)send(h)
-  if(d>FAR_OUT||measured>2.5)pursue()
+  if(d>FAR_OUT||p.fled())pursue()
   if(p.chase&&hidden(h.x,h.z,40)){aboard(h);return} // out of the player's sight, they are in
   goHome(h);return}
  if(b.act!=='square'&&b.act!=='go')return // in the middle of a swing
@@ -277,9 +281,11 @@ function sitting(h,d,ready){
  side=Math.sign(h.pull);at=Math.abs(h.pull)
  let place=beside(side*(ours.half[0]+.51),at===1?.15:1.3),left=hypot(place[0]-h.x,place[1]-h.z)
  if(left<h.near-.4){h.near=left;h.stuck=0}else h.stuck+=lastDt
- if(h.stuck>7){send(h);return}
- if(left>(b.act==='go'?.4:.9)){if(b.act!=='go'){b.act='go';b.t=0}b.pace=5;b.goal=right*side<ours.half[0]+.31?beside(side*(ours.half[0]+1.01),Math.abs(back)>ours.half[1]?Math.sign(back)*(ours.half[1]+.94):back):place;return}
- h.stuck=0;p.vain=0
+ if(h.rests>0){h.rests-=lastDt;b.wait=.2;if(b.act==='go'){b.act='square';b.t=0}return}
+ if(h.stuck>5&&!(at===1&&left<2)){h.tries=(h.tries||0)+1;h.near=99;h.stuck=0;if(h.tries%2)h.pull=-h.pull;else h.rests=4;return}
+ let there=h.stuck>3&&at===1&&left<2 // as near as he can get
+ if(left>(b.act==='go'?.4:.9)&&!there){if(b.act!=='go'){b.act='go';b.t=0}b.pace=5;b.goal=(d>12&&corner(car,h,...place))||(right*side<ours.half[0]+.31?beside(side*(ours.half[0]+1.01),Math.abs(back)>ours.half[1]?Math.sign(back)*(ours.half[1]+.94):back):place);return}
+ if(!there)h.stuck=0;p.vain=0
  if(b.act==='go'){b.act='square';b.t=0}
  if(at===2||p.halted<.5||b.t<.35){b.wait=.2;return} // turning to the car
  if(!ready(h))return
@@ -301,7 +307,7 @@ function another(){remove();if(p.wanted)call(words.another,5)}
 function step(dt){
  let {x,z}=me();lastDt=dt;p.clock+=dt
  if(was&&hypot(x-was[0],z-was[1])>150){rules.over();if(p.phase!=='idle')remove()} // fast travel
- was=[x,z];p.halted=walk||measured>1.5?0:p.halted+dt
+ was=[x,z];p.halted=walk||measured>1.5?0:p.halted+dt;p.rolling=walk||measured<2.5?0:p.rolling+dt
  let out=fight.state().out;if(out||!rules.shared&&p.scene&&!p.chase&&hypot(x-p.scene[0],z-p.scene[1])>away)rules.over() // that settles it
  if(p.phase==='idle'){if(p.wanted&&!out&&rules.ready())call(words.called);return}
  timer-=dt
