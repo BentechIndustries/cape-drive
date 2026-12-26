@@ -26,8 +26,8 @@ const richmond=(k,{posts,upper,lower,red})=>{if(!k.road)return
 const FRONTS=[
  // ================================================ the railway side
  // a Victorian house with a red tin roof and a bay window on either side of its porch, at the corner of Waterbury Road
- [11061.4,11077.4,-20.6,{...cottage,high:3.9,wall:0xefeadd,trim:WHITE,roof:0xb04a3e,draw(k){if(!k.road)return;for(let s of [11064.4,11074.4]){k.part(k.a(s),.02,0,3.7,3.1,1,0xefeadd);k.windows([s],.9,2.1,1.9,{frame:WHITE,rim:.12,panes:[4,2],from:1.02});k.part(k.a(s),.02,3.6,.2,3.5,1.2,WHITE)}
-  k.awning(11066.2,11072.6,3.4,.5,1.7,0xb04a3e,12,.12);k.slab(11068.7,11070,.05,2.3,.12,0x5a3a30)}}],
+ [11066.4,11082.4,-20.6,{...cottage,high:3.9,wall:0xefeadd,trim:WHITE,roof:0xb04a3e,draw(k){if(!k.road)return;for(let s of [11069.4,11079.4]){k.part(k.a(s),.02,0,3.7,3.1,1,0xefeadd);k.windows([s],.9,2.1,1.9,{frame:WHITE,rim:.12,panes:[4,2],from:1.02});k.part(k.a(s),.02,3.6,.2,3.5,1.2,WHITE)}
+  k.awning(11071.2,11077.6,3.4,.5,1.7,0xb04a3e,12,.12);k.slab(11073.7,11075,.05,2.3,.12,0x5a3a30)}}],
  // the houses past Hemyock Road: a storey with a balcony cut into its corner, a low one with a pyramid of a roof, a white one
  [11213.6,11225,-18.6,{...cottage,deep:20,floors:2,high:2.95,wall:0xddd6c6,trim:WHITE,roof:0x6d6156,wrap:'s',draw(k){let W={frame:WHITE,rim:.1,panes:[3,2]}
   if(k.road){k.slab(11218.6,11224.6,3.05,2.75,.08,0x2f3236);k.slab(11218.6,11224.8,2.95,1.05,.16,0xe4decf);k.windows([11216],3.9,2.1,1.35,W);k.windows([11216],.9,2.1,1.35,W);k.windows([11221.6],.35,4.4,2,{...W,panes:[4,1]})}
@@ -78,7 +78,7 @@ const FRONTS=[
   draw(k){if(!k.road)return;k.slab(11614.5,11622,3.25,1.55,2.4,0xe9e8ea,13,2.2);k.slab(11614.5,11622,4.05,.78,2.44,0xc8294f,13,2.2);k.words('HALF PRICE DEPOT',11618.2,4.42,.52,6.6,WHITE,{out:2.5});for(let i=0;i<7;i++)k.slab(11615+i*.98,11615.6+i*.98,3.4,.5,2.46,[0x2f4f8f,0x3a3d40,0x9aa0a6,0xc8c9cc,0x26282b,0x4a7fc4,0xe07a2a][i],13,2.4)
    k.slab(11623.2,11627.2,3.35,1.3,2.4,0xf0eef0,13,2.2);k.words('PHONE & LAPTOP',11625.2,4.33,.3,3.5,0xc8294f,{out:2.46});k.words('REPAIR WORKSHOP',11625.2,3.9,.34,3.6,0x26282b,{out:2.46});k.slab(11627.8,11629,.05,2.4,.1,0x1f2123);k.slab(11633.6,11634.8,.05,2.4,.1,0x1f2123)}}],
  // Bouncy's: a glazed upper floor on white columns over the pavement, with groups of balusters under its windows
- [11635.8,11659.4,-13.2,{...old,floors:2,high:3.55,wall:0xc7c1ae,trim:0xb9b3a0,top:.15,wrap:'s',shops:[' ',"Bouncy's",' ',' ',' ',' '],board:0x26282b,glass:2.3,posters:[[[11643.6,11645.8],.5,1.5,1.9,0xe4e2dc,0x26282b,'plain'],[[11650.6,11653.4,11656],.5,1.7,1.9,0xdfe6ea,0x8fb0a0,'plain']],
+ [11635.8,11659.4,-13.2,{...old,rear:[[11655,-28.4],[11636,-28.4]],floors:2,high:3.55,wall:0xc7c1ae,trim:0xb9b3a0,top:.15,wrap:'s',shops:[' ',"Bouncy's",' ',' ',' ',' '],board:0x26282b,glass:2.3,posters:[[[11643.6,11645.8],.5,1.5,1.9,0xe4e2dc,0x26282b,'plain'],[[11650.6,11653.4,11656],.5,1.7,1.9,0xdfe6ea,0x8fb0a0,'plain']],
   over:[[[[11636.4,-16.6],[11657.6,-16.6],[11657.6,-29],[11636.4,-29]],2,{...shop,floors:2,high:4.55,wall:0xd0cab7,trim:0xb9b3a0,top:.1,shops:false,kind:0}]],
   draw(k){let e=k.ends('s');if(k.north)return;let C=0xc7c1ae;k.veranda({y:2.95,top:6.45,out:2.9,gap:4.2,wrap:'s',c:C,rail:[C,1.3,'solid'],post:[.17,0xf1f0ea,{foot:0x8f8c82,footHigh:.75,head:true}],upper:[.24,0xf1f0ea],roof:[0xb5af9c,.55,0]});k.glass(...ALL,4.5,1.95,0x34424a,{bay:1.35,rows:1,frame:0x26292c,from:2.62,out:.04});k.band(5.6,.05,2.72,0x26292c,13,e,2.6)
    if(!k.road)return;for(let s of even(11636,11659.2,11).filter((_,i)=>i%2))for(let j=-2;j<3;j++)k.slab(s+j*.24-.06,s+j*.24+.06,3.45,.62,2.95,0xefeee8,13,2.85)
@@ -151,7 +151,7 @@ const FRONTS=[
   draw(k){if(!k.road)return;let C=0xe4dfcf;k.slab(...ALL,3.35,.72,2.85,0xd9d5c8);k.slab(...ALL,4.07,.26,2.95,C);k.slab(...ALL,4.33,.75,2.8,0x9a6248,'brick',2.6);k.slab(...ALL,5.05,.2,2.95,C,13,2.5);for(let i=0;i<=8;i++)k.slab(11531.7+i*2.9,11532+i*2.9,4.3,.8,2.92,C,13,2.55)
    k.columns(11531.8,11554.8,4.6,2.6,3.4,.19,0xece8dc,{head:true,foot:0xd3cebf,footHigh:.35})
    for(let [t,s,w,c,b] of [['LEGACY',11533.6,2.6,WHITE,0x24305c],['KATARTIZO',11538.4,3.2,0x26282b,WHITE],['CAFE CRAVE',11543.4,3.6,0x26282b,0xd9dbdc],['FNB AGENCY PLUS',11549,3,WHITE,0x3f97b8]])k.words(t,s,3.72,.42,w,c,{out:2.93,back:b,from:2.8})
-   k.words('STATE',11545.4,7.7,.66,2.8,0x3a3a38,{out:.1});k.words('BLDGS',11540.3,7.7,.66,2.8,0x3a3a38,{out:.1});k.slab(11542.5,11543.3,5.2,4.2,.45,0x9a6248,'brick');k.glass(11534,11541,5.3,1,0x4a555d,{bay:1.2,frame:0xeeede8});k.glass(11544.6,11553,5.3,1,0x4a555d,{bay:1.2,frame:0xeeede8});k.shape(Array.from({length:12},(_,i)=>[11554+.7*cos(i*PI/6),7+.7*sin(i*PI/6)]),0xd3d5d6,.9,13,.06)}}],
+   k.words('STATE',11545.4,7.7,.66,2.8,0x3a3a38,{out:.1});k.words('BLDGS',11540.3,7.7,.66,2.8,0x3a3a38,{out:.1});k.slab(11542.5,11543.3,5.2,4.2,.45,0x9a6248,'brick');k.glass(11534,11541,5.3,1,0x4a555d,{bay:1.2,frame:0xeeede8});k.glass(11544.6,11553,5.3,1,0x4a555d,{bay:1.2,frame:0xeeede8});for(let y of [6.7,7.2])k.part(k.a(11553.2),.02,y,.08,.5,.86,0x6b7075);k.shape(Array.from({length:12},(_,i)=>[11554+.7*cos(i*PI/6),7+.7*sin(i*PI/6)]),0xd3d5d6,.9,13,.06)}}],
  // a brick floor over three shops, one of them for model trains
  [11560.4,11583,10.4,{...shop,high:6.4,wall:0x9c5a43,brick:true,trim:0xe4e2dc,top:.05,shops:['Rooftop',"Nicky's Bar",' ','Hobby Shop','Hobby Shop'],board:0x33363a,glass:2.5,canopy:[3.3,2.6,0xe3e0d8,{h:.95}],panes:[[even(11561,11582.6,10),4.75,1.1,1.25,{glass:0x7d8c94,frame:0xe9e8e2,rim:.06,panes:[1,3]}]],
   posters:[[[11567.4,11569.4],.3,1.5,2.3,0x2c2f33,0xc8452e,'plain'],[[11574,11580.4],.5,2.4,1.9,0x4f8fc4,0xe07a2a,'text'],[[11563],.3,2.4,2.3,0x202428,0x3a9a52,'text']],
@@ -167,7 +167,7 @@ const FRONTS=[
   posters:[[[11630,11634],.4,1.6,2.1,0xe9e8e2,0x3f8f4a,'food']],draw(k){let e=[1.1,1.1];if(k.south)return;k.slab(...ALL,.02,.5,.08,0x35383e);if(k.road&&k.l>9){k.slab(11636.8,11642.4,3.5,1.65,3.05,0x2f8f7c,13,2.85);k.words('Hidden Treasure',11640.6,4.35,.5,3.1,WHITE,{out:3.1,face:1});k.words('CHARITY',11637.9,4.6,.36,1.8,WHITE,{out:3.1});k.words('SHOP',11637.9,4.05,.36,1.2,WHITE,{out:3.1})}
    if(k.road&&k.l<9){k.slab(k.s-2.2,k.s+2.2,.7,1.9,.12,0x2f4fae);k.words('PRESTAPRINT',k.s,2.2,.4,3.4,WHITE,{out:.18});k.words('PRINT & DESIGN',k.s,1.5,.3,3,WHITE,{out:.18});k.words('DESIGN PRINT SIGNAGE',k.s,3.98,.34,4.6,WHITE,{out:3})}if(k.north){k.slab(-k.l/2+1,-k.l/2+7,.7,1.7,.1,0x2f4fae);k.words('PRESTAPRINT',-k.l/2+4,1.6,.45,4.4,WHITE,{out:.16})}}}],
  // Henrys Buildings: a slate-blue upper floor with fluted bays, behind a terrace with a parapet of dark brick
- [11674.8,11703.4,13.2,{...shop,floors:2,high:4.1,wall:0x6f7789,trim:0x5d6576,top:.1,shops:[' ','Pirates','Pirates','Pirates',' '],board:0x26282b,glass:2.7,kind:0,
+ [11674.8,11703.4,13.2,{...shop,floors:2,high:4.1,wall:0x6f7789,trim:0x5d6576,top:.1,shops:[' ',' ',' ',' ',' '],board:0x26282b,glass:2.7,kind:0,
   draw(k){if(!k.road)return;let B=0x5e3630;k.slab(...ALL,3.45,.55,3.3,0xb9b4a6);k.slab(...ALL,4,.75,3.2,B,'brick',2.95);k.slab(...ALL,4.72,.12,3.26,0x4a2c28,13,2.9);k.rail(11674.9,11680.4,4.85,.45,3.1,0x55585c);k.slab(...ALL,.02,.6,.12,0x7e2f2b);k.slab(11675.2,11698,.7,2.1,.05,0x1c1e20);k.posts(11675.2,11698,.45,.7,2.1,.04,.1,0x4a4440)
    k.slab(11698.4,11702.6,.6,2.5,.06,0xe4e0d2);k.glass(11699,11701.6,1.2,1.5,0x3a444c,{bay:.9,rows:2,frame:0x26282b});k.columns(11674.9,11675.7,9,3,3.5,.24,B,{square:true,brick:true});k.columns(11702.6,11703.4,9,3,3.5,.24,B,{square:true,brick:true})
    k.slab(11680.2,11689.6,3.4,1.05,3.38,0x1c1e20,13,3.1);k.words('PIRATES',11684.6,3.92,.78,5.4,WHITE,{out:3.44});k.words('PIRATES STEAKHOUSE',11689.8,3.02,.32,3.4,WHITE,{out:.24,back:0x1c1e20});k.words('GRANDSLOTS',11693.4,3.02,.32,2,0xe4d9a6,{out:.24,back:0x24305c})
@@ -213,7 +213,7 @@ const ROWS=[
  // the school behind the yellow wall: a cream house with a pale green tin roof and verandas, and flats in the side road
  [11456,-42,{...cottage,floors:2,high:3,wall:0xe9d9a0,trim:WHITE,roof:0xa9c3ae,kind:1,bay:3.2,frac:.42,dark:1}],[11479,-60,{...flats,floors:3,high:2.8,wall:0xe9e8e3,trim:WHITE,roof:0x7f6d5b,flat:undefined,rails:'solid',whole:false,kind:1,bay:3.2,frac:.45,shops:false}],
  // a brown tiled church with a timbered porch and red-roofed dormers, and its hall behind
- [11651,24,{...cottage,high:3.3,wall:0xeeebe2,trim:WHITE,roof:0x7a5a47,kind:1,bay:2.8,frac:.4,sides:true,more(k){if(!k.road||k.l<7)return;let s=k.s;for(let e of even(s-k.l/2+1,s+k.l/2-1,3)){k.part(k.a(e),-2.6,4.4,1,1.5,1.4,0x9c3f34);k.part(k.a(e),-1.2,4.55,.7,1.1,.03,0x3a4046)}}}],
+ [11651,24,{...cottage,high:3.3,wall:0xeeebe2,trim:WHITE,roof:0x7a5a47,kind:1,bay:2.8,frac:.4,sides:true,more(k){if(!k.road||k.l<7)return;let s=k.s;for(let e of even(s-k.l/2+2.6,s+k.l/2-2.6,3)){k.part(k.a(e),-2.6,4.4,1,1.5,1.4,0x9c3f34);k.part(k.a(e),-1.2,4.55,.7,1.1,.03,0x3a4046)}}}],
  [11662,24,{...cottage,high:3.3,wall:0xeeebe2,trim:WHITE,roof:0x7a5a47,kind:0}],
  [11655,39,{...cottage,floors:2,high:3.2,wall:0xeeebe2,trim:WHITE,roof:0x7a5a47,kind:1,bay:3.4,frac:.35}],
  // ================================================ past Gabriel Road
@@ -222,7 +222,7 @@ const ROWS=[
  // Gabriel Place: a round corner of silver panels over shops, and a floor of windows above
  [11748,32,{...shop,floors:3,high:3.1,wall:0xb9bcbd,trim:0xc9cccd,top:.2,shops:false,kind:0,sides:true,doorless:true,more(k){k.all(.02,2.6,.05,0x8d7f6a);k.band(2.7,.7,.12,0x6b665c,13,1.1);k.band(3.4,1.1,.25,0xc9cccd,13,1.1);k.band(k.top-.7,.8,.35,0xc9cccd,13,1.1);if(k.l<2)return;k.glass(-1e5,1e5,.6,1.8,0x3a444c,{bay:1.5,frame:0xe9eaea,out:.09});k.glass(-1e5,1e5,5,1.6,0x4a565e,{bay:1.3,rows:1,frame:0xe9eaea});k.glass(-1e5,1e5,7.1,1.3,0x4a565e,{bay:1.3,rows:1,frame:0xe9eaea})}}],
  // the city's offices, grey with long rows of windows, behind the workshop
- [11874,-110,{...plain,floors:3,high:3.4,wall:0xb3b2ab,trim:0xa5a49d,top:.4,sides:true,more(k){if(k.l<4)return;for(let y of [1.1,4.5,7.9]){k.glass(-1e5,1e5,y,1.5,0x4a565e,{bay:1.4,frame:0xd4d3cc});k.all(y+1.75,.14,.3,0xc6c5be)}}}],
+ [11874,-110,{...plain,floors:3,high:3.4,wall:0xb3b2ab,trim:0xa5a49d,top:.4,sides:true,more(k){if(k.l<4)return;for(let y of [1.1,4.5,7.9]){k.glass(-1e5,1e5,y,1.5,0x4a565e,{bay:1.4,frame:0xd4d3cc});k.all(y+1.62,.16,.24,0xc6c5be)}}}],
  // three car dealers in one: dark bands over walls of glass, bent round their forecourts, with a white pyramid on every point
  [11950,24,{...shop,over:[[11931.8,15.8],[11963.2,19.6],[11995.6,17.6]].map(([s,d])=>[[[s,d],[s+6.4,d],[s+6.4,d+6.4],[s,d+6.4]],1,{...cottage,high:5.7,wall:0x3b4148,trim:WHITE,roof:0xdfe3e6}]),high:5.3,wall:0x3b4148,trim:0x2f343a,top:.05,shops:false,kind:0,sides:true,doorless:true,more(k){k.band(3.5,1.75,.45,0x363c44,13,1.1);if(k.l<2.4)return;k.glass(-1e5,1e5,.12,3.3,0x55656f,{bay:2,rows:1,frame:0xc9ced1});let g=(t,w,c=WHITE,q=0,h=.6)=>w<k.l-.6&&k.words(t,k.road?k.at(q):q,4.35,h,w,c,{out:.52});
   if(k.road&&k.l>15){if(k.s<11962){g('HAVAL',3.6,WHITE,0,.7);g('GWM',2.6,0xd8322a,k.l/2-3)}else{g('CHERY',3.2,0xd8322a,-k.l/4);g('CHERY',3.2,0xd8322a,k.l/4);g('Plumstead',2.6,WHITE,0,.4)}}else if(k.road&&k.l>4)g('CHERY',2.4,0xd8322a)
@@ -245,12 +245,12 @@ const FENCES=[
  // the garden of the flats at Waterbury Road
  [[10999.9,-26.6,'bars',BRICKBAR],[11002.3,-11,'bars',BRICKBAR],[11037.6,-11.6,'way',BLK],[11038.8,-11.6,'bars',BRICKBAR],[11045,-12,'bars',BRICKBAR],[11050.5,-17,'bars',BRICKBAR],[11043,-39.2]],
  // the old house on the corner, and the long wall of red brick with palms and a fig behind it
- [[11061.2,-22,'mesh',{h:1.7}],[11062.5,-12.5,'mesh',{h:1.7}],[11066,-9,'mesh',{h:1.7}],[11098,-8.6,'way',{h:1.7,col:0x8b9094}],[11101,-8.2,'wall',REDWALL],[11176,-8.2,'wall',REDWALL],[11178,-12,'wall',REDWALL],[11171.5,-52]],
+ [[11066.3,-21.8,'mesh',{h:1.7}],[11068.8,-14,'mesh',{h:1.7}],[11071.6,-9.4,'mesh',{h:1.7}],[11097.3,-8.6,'way',{h:1.7,col:0x8b9094}],[11101.2,-8.2,'wall',REDWALL],[11178.4,-8.4,'wall',REDWALL],[11181,-12,'wall',REDWALL],[11171.5,-52]],
  // the bar on the next corner
- [[11192.6,-40,'bars',WHITEBAR],[11194.1,-14.8,'bars',WHITEBAR],[11199.8,-11.2,'bars',WHITEBAR],[11206.1,-11,'way',BLK],[11207.8,-11,'bars',WHITEBAR],[11214.2,-10.6,'gate',{h:1.9,col:0x2f3438}],[11217.1,-10.4,'bars',{h:1.7,foot:.7,wall:0x7a5a48,col:0x8b9094,piers:2.5}],[11222,-10.3,'wall',WH(1.3)],[11224.7,-10.3,'way',{h:1.4,col:0x3f7a52}],[11225.8,-10.3,'wall',WH(1.3)],[11229.2,-10.2,'bars',{h:1.6,col:0xc2c4bf}],[11261.3,-10.1,'bars',BLK],
-  [11276.6,-10,'gate',BLK],[11279.5,-10,'bars',WHITEGREY],[11291.2,-10,'wall',WH(2.3,0xc99483)],[11318.2,-10,'gate',{h:2,col:0x3f9a98}],[11321.9,-10,'wall',WH(2.3,0xc99483)],[11323.2,-10,'bars',WHITEGREY],[11353.4,-10.6,'bars',WHITEGREY],[11356,-13,'bars',WHITEGREY],[11357,-39.4,'bars',WHITEGREY],[11349.4,-39.2]],
+ [[11192.6,-40.2,'bars',WHITEBAR],[11187.7,-40,'bars',WHITEBAR],[11193.7,-14.8,'bars',WHITEBAR],[11199.8,-11.2,'bars',WHITEBAR],[11206.1,-11,'way',BLK],[11207.8,-11,'bars',WHITEBAR],[11214.2,-10.6,'gate',{h:1.9,col:0x2f3438}],[11217.1,-10.4,'bars',{h:1.7,foot:.7,wall:0x7a5a48,col:0x8b9094,piers:2.5}],[11222,-10.3,'wall',WH(1.3)],[11224.7,-10.3,'way',{h:1.4,col:0x3f7a52}],[11225.8,-10.3,'wall',WH(1.3)],[11229.2,-10.2,'bars',{h:1.6,col:0xc2c4bf}],[11261.3,-10.1,'bars',BLK],
+  [11276.6,-10,'gate',BLK],[11279.5,-10,'bars',WHITEGREY],[11291.2,-10,'wall',WH(2.3,0xc99483)],[11318.2,-10,'gate',{h:2,col:0x3f9a98}],[11321.9,-10,'wall',WH(2.3,0xc99483)],[11323.2,-10,'bars',WHITEGREY],[11353.4,-10.6,'bars',WHITEGREY],[11355.2,-13.4,'bars',WHITEGREY],[11353,-39.4,'bars',WHITEGREY],[11349.4,-39.2]],
  // number 91, and the houses called La Corby and Oakley up to the parking of the shops
- [[11369.5,-41,'hedge',{h:1.7}],[11366.5,-14,'hedge',{h:1.7}],[11368.4,-9.4,'hedge',{h:1.7}],[11380.8,-9,'way',BLK],[11384.4,-9,'bars',BLK],[11388.6,-8.7,'wall',WH(2.3)],[11395.5,-8.6,'gate',BLK],[11403,-8.6,'wall',WH(1.9)],[11404.6,-8.6,'gate',{h:1.9,col:0x2f3438}],[11408,-8.5,'wall',WH(1.9,0xd9bd7a)],[11417.7,-8.5,'way',{h:2,col:0x2b2f31}],[11420.6,-8.5,'wall',WH(1.9,0xd9bd7a)],[11450.7,-8.6,'bars',BLK],[11461,-8.8,'way',BLK],[11468,-9,'bars',BLK],[11478,-9.2,'bars',BLK],[11480.4,-10,'bars',BLK],[11481.6,-33.6]],
+ [[11369.5,-41,'hedge',{h:1.7}],[11366.5,-14,'hedge',{h:1.7}],[11368.4,-9.4,'hedge',{h:1.7}],[11380.3,-9,'way',BLK],[11384.4,-9,'bars',BLK],[11388.6,-8.7,'wall',WH(2.3)],[11395.5,-8.6,'gate',BLK],[11403,-8.6,'wall',WH(1.9)],[11404.6,-8.6,'gate',{h:1.9,col:0x2f3438}],[11408,-8.5,'wall',WH(1.9,0xd9bd7a)],[11417.7,-8.5,'way',{h:2,col:0x2b2f31}],[11420.6,-8.5,'wall',WH(1.9,0xd9bd7a)],[11450.7,-8.6,'bars',BLK],[11461,-8.8,'way',BLK],[11468,-9,'bars',BLK],[11478,-9.2,'bars',BLK],[11480.4,-10,'bars',BLK],[11481.6,-33.6]],
  // the yard in front of the gun shop
  [[11499,-12.4,'bars',BLK],[11499,-8.6,'bars',BLK],[11519,-8.6,'way',BLK],[11520.3,-8.6,'bars',BLK],[11528,-8.6,'bars',BLK],[11528,-12.2]],
  // the parking beside the shops, with a way in and a way out
@@ -262,32 +262,32 @@ const FENCES=[
  [[11955,-83.5,'panel',{h:2,col:0xcbb99a}],[11931,-84,'panel',{h:2,col:0xcbb99a}],[11936.5,-27.5,'panel',{h:2,col:0xcbb99a}],[11979,-24.4,'panel',{h:2,col:0xcbb99a}],[11995,-18.6,'panel',{h:2,col:0xcbb99a}],[12013,-16.2,'panel',{h:2,col:0xcbb99a}],[12025,-14,'panel',{h:2,col:0xcbb99a}],[12041,-13.2,'panel',{h:2,col:0xcbb99a}],[12044,-16,'bars',PALE],[12046.6,-43.6]],
  // the front gardens on the wide road, one after the other
  [[12069.8,-17.5,'way',BLK],[12073.9,-17.3,'bars',WHITEBAR],[12073.7,-13,'bars',WHITEBAR],[12091.9,-13.2,'way',BLK],[12098.8,-13.2,'bars',WHITEBAR],[12104.9,-12.7,'wall',WH(1.9,0xa8abad)],[12105.2,-9.6,'wall',WH(1.9,0xa8abad)],[12112,-9.6,'gate',{h:1.9,col:0x2f3438}],[12117,-9.5,'wall',WH(1.7)],[12129.5,-9.4,'way',{h:1.8,col:0x8b9094}],[12133.7,-9.4,'gate',{h:1.8,col:0x3a3e42}],[12141,-9.4,'bars',WHITEBAR],[12151.9,-9.3,'way',BLK],[12157.3,-9.3,'bars',WHITEGREY],[12171.2,-9.3,'wall',WH(1.7)],
-  [12177.5,-9.3,'gate',{h:1.8,col:0x5a4636}],[12181.4,-9.3,'panel',{h:1.9,col:0xb79f7c}],[12196.4,-9.4,'panel',{h:1.9,col:0xb79f7c}],[12198,-12.4,'panel',{h:1.9,col:0xb79f7c}],[12196.6,-31]],
+  [12177.5,-9.3,'gate',{h:1.8,col:0x5a4636}],[12181.4,-9.3,'panel',{h:1.9,col:0xb79f7c}],[12196.4,-9.4,'panel',{h:1.9,col:0xb79f7c}],[12199.4,-12.6,'panel',{h:1.9,col:0xb79f7c}],[12199.5,-31,'panel',{h:1.9,col:0xb79f7c}],[12196.4,-31]],
  // the new flats: their guard house, and the wall with the name
- [[12213.8,-30,'wall',WH(1.9,0xa8abad)],[12210.8,-16.7,'wall',WH(1.9,0xa8abad)],[12214.6,-13.2,'bars',{h:2,foot:.8,wall:0xa8abad,col:0x26282c,piers:3}],[12220.6,-13.2,'house'],[12227.9,-13.2,'mesh',{h:1.9,col:0x3f6a4a}],[12239.8,-13.4,'wall',WH(2.2)],[12255.7,-13.1,'gate',{h:2,col:0x3a3e42}],[12258.3,-13,'way',{h:2,col:0x3a3e42}],[12263.9,-12.9,'wall',WH(2)],[12275,-12.6,'wall',WH(1.6)],[12289,-12.2,'wall',WH(1.6)],[12291.5,-16.4]],
+ [[12213.8,-30,'wall',WH(1.9,0xa8abad)],[12211.7,-30,'wall',WH(1.9,0xa8abad)],[12211.7,-16.7,'wall',WH(1.9,0xa8abad)],[12214.6,-13.2,'bars',{h:2,foot:.8,wall:0xa8abad,col:0x26282c,piers:3}],[12220.6,-13.2,'house'],[12227.9,-13.2,'mesh',{h:1.9,col:0x3f6a4a}],[12239.8,-13.4,'wall',WH(2.2)],[12255.7,-13.1,'gate',{h:2,col:0x3a3e42}],[12258.3,-13,'way',{h:2,col:0x3a3e42}],[12263.9,-12.9,'wall',WH(2)],[12275,-12.6,'wall',WH(1.6)],[12289,-12.2,'wall',WH(1.6)],[12291.5,-16.4]],
  [[12292.4,-16,'hedge',{h:1.6}],[12293.2,-11.8,'hedge',{h:1.6}],[12314.6,-11.8,'wall',WH(1.8)],[12318.6,-11.9,'way',BLK],[12325,-12,'bars',BLK],[12338,-12.5,'bars',BLK],[12336,-37,'bars',BLK],[12326.2,-37.5]],
  // ------------------------------------------------ the mountain side
  // the motorcycles, and the empty plot beside them
  [[10997.6,9.4,'bars',BLK],[11006.8,9.5,'way',BLK],[11018.1,9.5,'bars',BLK],[11029,9.8,'wall',{h:1.9,col:0x8a5140}],[11028.7,18.5]],
  [[11029.8,18.6,'bars',PALE],[11030,9.6,'bars',PALE],[11057.8,9.6,'bars',PALE],[11066.8,13.9]],
  // the nursery school, its painted wall, and the garden of the flats after it
- [[11103.4,15,'bars',BLK],[11105.6,11,'bars',BLK],[11131.8,10.2,'way',BLK],[11134.4,10,'panel',{h:1.9,col:0xe6dcc0}],[11153.9,10,'bars',BLK],[11187,10.3,'way',BLK],[11192,10.4,'bars',WHITEBAR],[11213.3,11.4,'way',BLK],[11217.6,12.4,'wall',WH(1.7)],[11223.2,13,'bars',WHITEBAR],[11318.4,13,'way',{h:1.9,col:0x26282c}],[11325.5,13,'bars',WHITEBAR],[11343.5,13,'bars',WHITEBAR],[11346,16,'bars',WHITEBAR],[11343.5,36.5]],
- [[11369.4,20,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11371,14.8,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11374,14.7,'way',PALE],[11377.2,14.6,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11383.5,14.5,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11381.2,20]],
+ [[11103.4,15,'bars',BLK],[11105.6,11,'bars',BLK],[11131.4,10.2,'way',BLK],[11135.2,10,'panel',{h:1.9,col:0xe6dcc0}],[11153.9,10,'bars',BLK],[11187,10.3,'way',BLK],[11192,10.4,'bars',WHITEBAR],[11213.3,11.4,'way',BLK],[11217.6,12.4,'wall',WH(1.7)],[11223.2,13,'bars',WHITEBAR],[11318.4,13,'way',{h:1.9,col:0x26282c}],[11325.5,13,'bars',WHITEBAR],[11343.5,13,'bars',WHITEBAR],[11346,16,'bars',WHITEBAR],[11343.5,36.5]],
+ [[11369.4,20,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11371,14.8,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11373.6,14.7,'way',PALE],[11377.4,14.6,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11383.5,14.5,'bars',{h:1.6,foot:.5,wall:0x8a5140,col:0x9aa2a4,piers:3}],[11381.2,20]],
  // the palings of the church
  [[11642.9,12.6,'bars',PALE],[11643.6,10.6,'bars',PALE],[11667.6,10.5,'way',PALE],[11670.7,10.5,'bars',PALE],[11673.7,10.5,'bars',PALE],[11674.8,13.2]],
  // the used cars behind a low white wall
- [[11898.8,14,'wall',WH(.7)],[11899.4,10,'wall',WH(.7)],[11911.6,9.8,'way',{h:1.2,col:0xe4e4e0}],[11917.4,9.8,'wall',WH(.7)],[11925.6,10.2,'wall',WH(.7)],[11926.4,14.6]],
+ [[11898.8,14,'wall',WH(.7)],[11899.4,10,'wall',WH(.7)],[11911.6,9.8,'way',{h:1.2,col:0xe4e4e0}],[11917.4,9.8,'wall',WH(.7)],[11925.6,10.2,'wall',WH(.7)],[11928,15.4,'wall',WH(.7)],[11932,16.4]],
  // from the showroom to the church hall
- [[12062.2,16.6,'way',BLK],[12068.3,16.6,'bars',{h:1.9,foot:.5,wall:0xa89a86,col:0x26282c,piers:4}],[12096.9,16.2,'way',BLK],[12099.6,16.1,'bars',{h:1.9,foot:.5,wall:0xa89a86,col:0x26282c,piers:4}],[12107.5,16,'way',BLK],[12114.8,15.8,'bars',{h:1.9,foot:.5,wall:0xa89a86,col:0x26282c,piers:4}],[12128,15.3,'way',BLK],[12130.2,15.3,'bars',BLK],[12142,14.8,'bars',BLK],[12146.6,15.4,'bars',BLK],[12149,40,'bars',BLK],[12147.6,53.6]],
+ [[12060.4,20,'bars',BLK],[12060.8,16.8,'bars',BLK],[12062.2,16.6,'gate',BLK],[12068.3,16.6,'bars',{h:1.9,foot:.5,wall:0xa89a86,col:0x26282c,piers:4}],[12096.2,16.2,'way',BLK],[12100,16.1,'bars',{h:1.9,foot:.5,wall:0xa89a86,col:0x26282c,piers:4}],[12107.5,16,'way',BLK],[12114.8,15.8,'bars',{h:1.9,foot:.5,wall:0xa89a86,col:0x26282c,piers:4}],[12128,15.3,'way',BLK],[12130.2,15.3,'bars',BLK],[12142,14.8,'bars',BLK],[12146.6,15.4,'bars',BLK],[12149,40,'bars',BLK],[12147.6,53.6]],
  [[12161.8,31,'mesh',{h:1.9,col:0x3a4540}],[12160,14.5,'mesh',{h:1.9,col:0x3a4540}],[12194.6,11.8,'mesh',{h:1.9,col:0x3a4540}],[12196.4,14,'mesh',{h:1.9,col:0x3a4540}],[12196,31]],
  [[12214.6,31,'bars',BLK],[12210.4,16,'bars',BLK],[12213,10.4,'bars',BLK],[12266.5,9.6,'bars',BLK],[12300,10.2,'bars',BLK],[12329,9.8,'bars',BLK],[12340,9.8,'bars',BLK],[12342,20,'bars',BLK],[12331.5,27]],
 ]
 // the steel rails beside the road, in pieces that follow its bend
-const railing=(s0,s1,d0,d1)=>even(s0,s1,round((s1-s0)/8)).map(s=>T_.billboard(s-4,s+4.05,d0+(d1-d0)*(s-s0)/(s1-s0),.42,.32,0x9aa0a2,[],{posts:4,post:0x7d8386,r:.06}))
+const railing=(s0,s1,d0,d1)=>even(s0,s1,round((s1-s0)/8)).map(s=>T_.billboard(s-4,s+4.05,d0+(d1-d0)*(s-s0)/(s1-s0),.16,.5,0x9aa0a2,[],{posts:4,post:0x7d8386,r:.06}))
 const CONES=[0x8e2434,0x202225]
 const PIECES=[
- T_.shelter(11038.3,8.2,{roof:0x2f5fae}),T_.shelter(11277.5,8.2),T_.shelter(11597,8.4,{len:5.4}),
- T_.cabinet(11123,-7.5),T_.cabinet(11221.2,-11.4,0x9a9f9c,{w:1.1,h:1.2}),T_.box_(12220.8,12227.8,-15.2,-13.2,0,3,0xd9d9d4),T_.box_(12223.4,12224.5,-13.3,-13.14,.05,2.15,0x26282c),
+ T_.shelter(11038.3,8.2,{roof:0x2f5fae}),T_.shelter(11277.5,8.2),T_.shelter(11597,8.4),
+ T_.cabinet(11221.2,-11.4,0x9a9f9c,{w:1.1,h:1.2}),T_.box_(12220.8,12227.8,-15.2,-13.2,0,3,0xd9d9d4),T_.box_(12223.4,12224.5,-13.3,-13.14,.05,2.15,0x26282c),
  T_.billboard(11281,11282.6,-9.85,.9,1.3,0xf1f0ec,[['ON MAIN',.5,1.5,.24,1.2,CHARCOAL]],{posts:2}),...T_.sails(11283,11288,-12,-22,1,2,0x7d8386),T_.billboard(11425.3,11428.2,-8.2,.7,.9,0xf1f0ec,[['OAKLEY',.5,1.16,.34,2,CHARCOAL]],{posts:2}),
  T_.billboard(11218,11222.8,12.2,.55,.9,0xf1f0ec,[['CONSTANTIA DALE',.5,1.02,.34,4.2,CHARCOAL]],{posts:2}),T_.billboard(12264.4,12269,-12.4,.8,.9,0xf1f0ec,[['WINHILL',.5,1.26,.46,3.2,CHARCOAL]],{posts:2}),
  T_.billboard(12119,12121,-9,.6,.7,0xf1f0ec,[['235',.5,.96,.4,1,CHARCOAL]],{posts:2}),T_.billboard(12160,12162,-8.9,.6,.7,0xf1f0ec,[['239',.5,.96,.4,1,CHARCOAL]],{posts:2}),
@@ -298,11 +298,11 @@ const PIECES=[
  ...T_.sails(11900.4,11911,11.6,24,2,2,0x8d9396,{y:2.7,rise:1.5}),...T_.sails(11918,11925.4,11.6,20,2,1,0x8d9396,{y:2.7,rise:1.5}),
  // in front of the car dealers
  ...[[11954.2,9.2],[11947.8,8.4],[11942.3,8.2],[11974.9,8.2],[11984.5,11.4],[11993.6,11.6]].map(([s,d],i)=>T_.banner(s,d,CONES[i%2])),...even(11934,12001,17).map(s=>T_.bollard(s,7.8,0xe9e7e0,.8,.09)),T_.post(11960,10.2,8,0xe4e4e0,.06),T_.bin(11970.4,7.2),
- T_.pole(12117.6,-8.2,9),T_.pole(12181,-8.2,9),T_.pole(12157,-8.3,9),T_.pole(12060.3,-8.9,9),T_.pole(12087.5,-8.8,9),T_.pole(11150.7,8.1,9),...[11514.4,11537.6,11559.4,11627.1,11670.4].map(s=>T_.pole(s,-6.5,9.4)),
+ T_.pole(12117.6,-8.2,9),T_.pole(12181,-8.2,9),T_.pole(12157,-8.3,9),T_.pole(12060.3,-8.9,9),T_.pole(12087.5,-8.8,9),T_.pole(11150.7,8.1,9),...[11514.4,11537.6,11559.4,11627.1,11670.4].map(s=>T_.pole(s,-8,9.4)),
  // the board above the wall at Wembley Road, seen from the road
  T_.billboard(11989,11997,-22,3.4,3,0xf1f0ec,[['TO LET',.5,4.9,.9,4.6,RED]],{posts:3,r:.09}),
- ...railing(12154.6,12196,7.2,7),...railing(12207,12326,6.9,7.4),...railing(12283,12317,-10,-10),
- ...[11440.6,11700.4,11862].map(s=>T_.bin(s,7)),T_.bin(11504,-6.9),T_.bin(11650,-6.9),
+ ...railing(12207,12326,6.9,7.4),...railing(12283,12317,-10,-10),
+ ...[11440.6,11700.4,11862].map(s=>T_.bin(s,7)),T_.bin(11504,-8.1),T_.bin(11650,-8.1),
 ]
 // date palms have no width of their own
 const TREES=[
@@ -314,7 +314,7 @@ const TREES=[
  [11945,-34,14,11,PLANE],[11956,-31,15,12,PLANE],[11968,-31,14,12,PLANE],[11981,-30,15,12,PLANE],[11996,-26,13,10,PLANE],[12013,-24,8,6,DENSE],[12035,-24,8,0,1],[12026,-18,3.4,3,7],[12039.4,-15.6,9,2.6,6],[12103,-16,8,6,DENSE],[12148.4,-12.4,5.4,4.4,DENSE],[12194.4,-13.6,7,6,5],[12334,-17,14,12,2],[12305,-13.4,3,3,7],
  [12072,20,9,7,DENSE],[12079,20.6,10,8,DENSE],[12087,20.4,9.4,7.4,DENSE],[12094.4,23,17,6,10],[12108,23,16,5.6,10],[12118,20,8,6,DENSE],[12145,18.4,11,3.4,6],[12163,18,8,6,DENSE],[12174,16.6,8,6.4,DENSE],[12184,16,7,5.6,DENSE],[12191.4,15,8,0,1],[12218,13.4,8.6,0,1],[12225,13,5,5,DENSE],[12236.7,13,9,0,1],[12247,12.6,8.6,0,1],[12252.4,12.8,9.2,0,1],[12262,13,5.4,5,DENSE],[12274,13,5,5,DENSE],[12286,13,5.4,5,DENSE],[12298,13.4,5,5,DENSE],[12310.7,12.8,8.8,0,1],[12322,13,5.2,5,DENSE],[12333,14,8,8,8],
 ]
-const LAMPS=[[11003.4,-6.6],[11054,6.8],[11106,6.8],[11160,-6.6],[11208.2,-6.6],[11242.3,-6.6],[11282.8,-6.6],[11323.6,-6.6],[11368.4,-6.6],[11397.5,-6.6],[11440,6.8],[11470.5,-6.6],[11490.5,6.8],[11537,7.2],[11645.6,-6.6],[11600.6,-6.6],[11700.8,-6.6],[11791.9,-15.2],[11831.8,-13.4],[11867,-12.6],[11922.8,6.8],[11939.5,-18],[11969.8,7.2],[11968.4,-17],[12004,-15],[12029.3,10.8],[12031.4,-12],[12087.6,7.8],[12152.6,8],[12182.4,8],[12221.2,7.8],[12258,7.8],[12291.6,8],[12319,-10.6]]
+const LAMPS=[[11003.4,-6.6],[11054,6.8],[11106,6.8],[11160,-6.6],[11208.2,-6.6],[11242.3,-6.6],[11282.8,-6.6],[11323.6,-6.6],[11368.4,-6.6],[11397.5,-6.6],[11440,6.8],[11470.5,-6.6],[11490.5,6.8],[11537,7.2],[11645.6,-6.6],[11600.6,-6.6],[11700.8,-6.6],[11791.9,-15.2],[11831.8,-13.4],[11867,-12.6],[11922.8,6.8],[11939.5,-18],[11969.8,7.2],[11968.4,-17],[12004,-15],[12029.3,10.8],[12031.4,-12],[12087.6,7.8],[12152.4,7.4],[12182.4,8],[12221.2,7.8],[12258,7.8],[12291.6,8],[12319,-10.6]]
 const sale=(list)=>list.map(([s,d,how='in'])=>[s,d,how,'sale'])
 road.build({areas:['wynberg','plumstead'],fronts:FRONTS.map(([a,b,d,f])=>[a,b,d,f.kind===1?f:{doorless:true,...f.look==='late'&&!f.floors?{floors:1}:{},...f}]),rows:ROWS,fences:FENCES,pieces:PIECES,trees:TREES,lamps:LAMPS,
  gone:[[11623,22],[11676,12],[11665,-20],[11647,-12],[11644,-57],[11687,-59],[11723,50],[11889,7]], // canopies the map has as roofs of their own
@@ -322,6 +322,8 @@ road.build({areas:['wynberg','plumstead'],fronts:FRONTS.map(([a,b,d,f])=>[a,b,d,
  paved:[[11000,11062,3.9,9.4,4,1],[11062,11500,3.9,9.6,4,1],[11000,11494,-8.4,-3.9,4,1],[11494,11735,-13,-3.9,4,1],[11666,11702,-12.9,-6,2,1],[11549.6,11598,-19.5,-10,4,1],[11494,11583,3.9,14,4,1],[11583,11615,3.9,14,2,1],[11615,11643,3.9,16,4,1],[11643,11674,3.9,10,4,1],[11674,11712,3.9,16,4,1],[11750,11876,5,11.2,2,1],
   [11828,11900,-22,-14,2,1],[11768,11822,-60,-17.2,4,1],[11880,11898,7,28,4,1],[11899.5,11925.5,10,28,4,1],[11926.6,12003,10.4,28,4,1],[12020,12062,9,16,2,1],[12062,12140,7,15,4,1],[12042,12073,-17,-8,4,1],[12105,12200,-9.2,-7,1,1],[12211,12228,-12.8,-9.6,6],[12228,12264,-12.6,-8.6,14,1],[11219,11296,14,24,4,1],[11366,11480,9.6,14,7]],
  plain:[[10998,12345,-46,46]],wipe:[[11004,11032,17,40],[12072,12103,-62,-44],[11899,11930,9,28]],
+ // the zebra by the lodge and the robots at Victoria Road break the line in the middle
+ centre:[[11001,11056,.1,'dash'],[11070,11180,.1,'dash'],[11197,11352,0,'dash'],[11368,11426,0,'dash'],[11448,11598,-.1,'dash'],[11610,11656,-.2,'dash'],[12062,12198,.2,'dash'],[12212,12290,.2,'dash']],
  bays:[[11530,11655,-7.4,-5.2,6,'along',1],[11615,11700,5.2,7.4,6,'along',1],[11530,11578,5.2,7.4,6,'along',1],[11385,11425,-7.2,-5.1,6,'along',1],[11385,11430,5.1,7.2,6,'along',1],[11448,11478,5.1,7.2,6,'along',1],
   [11553,11597,-19,-14.2,2.6,'in'],[11770,11820,-26,-21.4,2.6,'in'],[11770,11820,-37,-32.4,2.6,'in'],[11770,11820,-42,-37.4,2.6,'out'],[11770,11820,-53,-48.4,2.6,'in'],[11222,11294,17.6,22.4,2.6,'in'],[12026,12060,9.2,14,2.6,'in'],[12070,12140,8.4,13.2,2.6,'in']],
  cars:sale([...even(11929.6,11941,4).map(s=>[s,13.6]),...even(11944,11974,11).map(s=>[s,13.4]),...even(11977,12000,8).map(s=>[s,14]),[11902.6,14],[11908,14],[11902.6,20.6],[11908,20.6],[11920,15.4],[11923.6,15.4]])})

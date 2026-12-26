@@ -126,6 +126,7 @@ main-road
 main-road-wynberg
 main-road-plumstead
 wynberg-station
+plumstead-stations
 kerbs
 lanes
 by-hand

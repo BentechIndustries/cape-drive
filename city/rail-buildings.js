@@ -34,7 +34,11 @@ const middle=d=>{let [a,b]=across(d);return (a+b)/2}
 const home=([d,l,w,h,roof,col,doors])=>{let o=middle(d);return K.rows({wings:[{floor:bedAt(...K.at(d,o))+FLOOR,r:[d-l/2,d+l/2,o-w/2,o+w/2],h,f:1,roof,pitch:.34,over:.5,col,wall:WHITE,base:PLINTH,win:l>5?SLITS:null,rim:.15,doors:doors.length?doors.map(([s,m])=>[s,m,1,2.1,BLUE,7]):undefined}]})}
 const station=(x,z,r=0)=>{let [d,o]=K.back(x,z);if(d<END[0]-r||d>END[1]+r)return false;let [a,b]=across(clamp(d,END[0],END[1]));return o>a-r&&o<b+r}
 // city/trains.js puts shelters and lamps down the middle of a platform; not where a building stands
-CITY.onPlatform=(x,z)=>{let [d,o]=K.back(x,z);return Math.abs(o)<30&&HUTS.some(h=>Math.abs(d-h[0])<h[1]/2+6)}
+CITY.onPlatform=(x,z)=>{let [d,o]=K.back(x,z);return Math.abs(o)<30&&HUTS.some(h=>Math.abs(d-h[0])<h[1]/2+6)||BARE.some(([a,b,r])=>Math.hypot(x-a,z-b)<r)}
+// Plumstead has one wide platform between its tracks, which the map draws as two strips with grass between them. There and in
+// Wittebome the platforms are open to the sky but for what city/plumstead-stations.js puts on them
+const BARE=[[7831,11750,95],[7930,10880,95]],strip=(x,z)=>CITY.rails.platforms.findIndex(p=>Math.hypot(p.reduce((s,q)=>s+q[0],0)/p.length-x,p.reduce((s,q)=>s+q[1],0)/p.length-z)<6)
+{let a=strip(7831,11758),b=strip(7844,11736);if(a>=0&&b>=0&&a!==b){CITY.rails.platforms[a]=[[7848,11673.7],[7815.5,11828.4],[7825.6,11831.5],[7835.4,11783.5],[7845.9,11734.9],[7852.2,11703.4],[7853.8,11693.9],[7854.9,11686],[7856.3,11674.8]];CITY.rails.platforms.splice(b,1)}}
 const mean=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length]
 
 // The path from Foundry Road to the footbridge of Salt River station is kept clear of garden walls
