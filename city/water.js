@@ -9,10 +9,10 @@ const mix=(a,b,t)=>a+(b-a)*t
 const covers=bucket(20)
 for(let [,p] of lids){let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);covers.add(Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs),p)}
 CITY.onBridge=(x,z)=>covers.at(x,z).some(p=>inside(x,z,p))
-const finer=P=>P.flatMap((b,i)=>{ // a step of a metre where the edge of a bridge comes in between
+const finer=P=>P.flatMap((b,i)=>{ // a step of a metre where the edge of a bridge comes in between, and at the end, where it may run into another
  if(!i)return [b];let a=P[i-1],l=hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l,n=Math.ceil(l),at=t=>a.map((v,k)=>mix(v,b[k],t)),seen=new Set()
  for(let k=0;k<=n;k++){let [x,z,,l,r]=at(k/n);for(let o of [l-.4,0,.4-r])seen.add(o+':'+CITY.onBridge(x+nx*o,z+nz*o)).add((o>0?1:o<0?-1:0)+''+CITY.onBridge(x+nx*o,z+nz*o))}
- return ['1','0','-1'].some(o=>seen.has(o+'true')&&seen.has(o+'false'))||meets(a,b,P)?Array.from({length:n},(_,k)=>at((k+1)/n)):[b]})
+ return i===P.length-1||['1','0','-1'].some(o=>seen.has(o+'true')&&seen.has(o+'false'))||meets(a,b,P)?Array.from({length:n},(_,k)=>at((k+1)/n)):[b]})
 // and where another channel comes in from the side
 const channels=bucket(20);for(let [,,,P] of rows)for(let i=1;i<P.length;i++){let [a,b]=[P[i-1],P[i]],m=Math.max(a[3],a[4],b[3],b[4]);channels.add(Math.min(a[0],b[0])-m,Math.min(a[1],b[1])-m,Math.max(a[0],b[0])+m,Math.max(a[1],b[1])+m,[a,b,P])}
 const meets=(a,b,P)=>{let l=hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l
@@ -147,7 +147,9 @@ CITY.inChannel=(x,z)=>lanes.at(x,z).some(([a,b])=>floor(a,b,x,z)!==undefined)||o
 // A street goes on over the channel as it lies. What a bridge adds is its underside, its two faces and the walls or rails on them.
 {let cells=new Map(),at=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells.has(k))cells.set(k,tray());return cells.get(k)}
  for(let [how,p] of lids){let o=at(...p[0]),y=(x,z)=>gnd(x,z)-(how?.16:.42),start=o.p.length/3
-  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[])){let q=t.map(i=>[p[i][0],y(...p[i]),p[i][1]]);o.face([...q,q[2]],how?TIMBER:DAMP,[0,-1,0])}
+  let under=(a,b,c)=>{let [l,u,v,w]=[[a,b,c],[b,c,a],[c,a,b]].map(([u,v,w])=>[hypot(u[0]-v[0],u[1]-v[1]),u,v,w]).sort((p,q)=>q[0]-p[0])[0] // in pieces that follow the ground, or a long one comes up through the road
+   if(l>3){let m=[(u[0]+v[0])/2,(u[1]+v[1])/2];under(u,m,w);under(m,v,w)}else{let q=[a,b,c].map(([x,z])=>[x,y(x,z),z]);o.face([...q,q[2]],how?TIMBER:DAMP,[0,-1,0])}}
+  for(let t of T.ShapeUtils.triangulateShape(p.map(q=>new T.Vector2(...q)),[]))under(...t.map(i=>p[i]))
   let e=p.map(q=>hypot(q[0]-p[0][0],q[1]-p[0][1]));o.pieces.push([...p[0],Math.max(...e)+1,start,o.p.length/3])}
  for(let [how,p] of sides)for(let i=1;i<p.length;i++){
   let [x,z]=p[i-1],[u,v]=p[i],l=hypot(u-x,v-z);if(l<.05)continue

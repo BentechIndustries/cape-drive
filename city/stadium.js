@@ -289,9 +289,9 @@ for(let h of HATCH){
   for(let d of [d0,d1])put(bin('roof',i),[sp(d,s0,Y(d)-.08),sp(d,s1,Y(d)-.08),sp(d,s1,Y(d)),sp(d,s0,Y(d))],col)}
  const ladder=(d,s,y0,y1,side)=>{ // side: 1 when the climber stands on the outer side of it
   for(let e of [-.22,.22])bar('roof',i,sp(d,s+e,y0),sp(d,s+e,y1),.05,.05,YELLOW,false)
-  for(let y=y0+.3;y<y1;y+=.3)bar('roof',i,sp(d,s-.22,y),sp(d,s+.22,y),.035,.035,YELLOW,false)
+  let n=0;for(let y=y0+.3;y<y1;y+=.3,n++)bar('roof',i,sp(d,s-.22,y),sp(d,s+.22,y),.035,.035,YELLOW,false)
   let D_=d+.09*side*-1;put(bin('roof',i),[sp(D_,s-.9,y0),sp(D_,s+.9,y0),sp(D_,s+.9,y1-.02),sp(D_,s-.9,y1-.02)],0xa9adae) // the steel sheet it is bolted to
-  let [x,,z]=sp(D_,s,0);addHold({pipe:true,bare:true,x,z,nx:q.x*side,nz:q.z*side,y0:base+y0,y1:base+y1,off:.09,col:C3(YELLOW)},ownHolds)}
+  let [x,,z]=sp(D_,s,0);addHold({pipe:true,bare:true,x,z,nx:q.x*side,nz:q.z*side,y0:base+y0,y1:base+y1,off:.09,col:C3(YELLOW),ladder:{y:base+y0+.3175,step:.3,n,w:.22}},ownHolds)}
  let t=TIERS[2],yTop=t.y(i,19),back=(t.u1-h.ladder)*W,walk=d=>under(i,uAt(d))+.35,yWalk=walk(0)
  // 1. a gap in the wall behind the top row, and a steel bridge from it
  plate(back-.3,.12,-.9,.9,yTop);for(let s of [-.86,.86])rail(i,[sp(back+.1,s,yTop),sp(.06,s,yTop)],YELLOW,1.1)
@@ -307,7 +307,7 @@ for(let h of HATCH){
  bar('roof',i,sp(end+1.2,.55,g(end+1.2)-.12),sp(end+1.2,1.75,g(end+1.2)-.12),.1,.3,STEEL)
  put(bin('roof',i),[sp(end+1.25,.55,g(end+1.2)+.18),sp(end+1.25,1.75,g(end+1.2)+.18),sp(end+1.75,1.75,g(end+1.2)+1.2),sp(end+1.75,.55,g(end+1.2)+1.2)],STEEL) // the lid
  sign(over(i,1,t.u1),over(i,2.5,t.u1),t.u1,yTop+.86,1.6,.52,'Roof access|Staff only',{bg:'#d9a514',ink:'#151515'})
- CITY.rests.push(sp(back-1.2,0,yTop),sp(.8,1.1,yWalk),sp(end-1.5,1.15,g(end-1.5)));h.sp=sp;h.end=end;h.yTop=yTop;h.back=back;h.yWalk=yWalk}
+ CITY.rests.push(sp(back-1.2,0,yTop),sp(.8,1.1,yWalk),sp(end-1.5,1.15,g(end-1.5)));h.sp=sp;h.end=end;h.g=g;h.yTop=yTop;h.back=back;h.yWalk=yWalk}
 // the wall behind the top row, open at the two bridges
 {let t=TIERS[2],gaps=HATCH.map(h=>[over(h.i,-.8,t.u1),over(h.i,.8,t.u1)]),y=i=>t.y(i,19);round('near',[t.u1,i=>y(i)-1],[t.u1,i=>y(i)+1.15],PALE,gaps);round('near',[t.u1+.003,i=>y(i)-1],[t.u1+.003,i=>y(i)+1.15],PALE,gaps);round('near',[t.u1,i=>y(i)+1.15],[t.u1+.003,i=>y(i)+1.15],PALE,gaps)}
 CITY.rests.push(at(STAIRS[0].i-.3,.78,L6),at(STAIRS[3].i-.3,.78,L6))

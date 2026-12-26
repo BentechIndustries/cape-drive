@@ -31,6 +31,7 @@ newlands-cricket
 railway
 signal
 east
+kirstenbosch
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
 plots
@@ -43,11 +44,14 @@ public-steps
 walls
 pavement
 finsbury
+villas
+strathmore-houses
 strathmore
 homes-data
 homes
 homes-open
 south-landmarks
+mosterts-mill
 victoria-wharf
 foreshore
 hospital
@@ -58,6 +62,7 @@ street-trees
 trail
 // the ground and the coast. The ground of a new area goes after the last one
 land
+rondebosch-ground
 island
 edge
 map-view
@@ -67,11 +72,15 @@ victoria-land
 east-land
 houtbay-land
 houtbay-harbour-data
+kirstenbosch-land
 ground
 // names, places, shops and how the buildings of the tables look
 rails
 newlands-rugby
+newlands-rugby-outside
+newlands-rugby-kelvin
 station
+rank
 parade
 rivers
 ponds-data
@@ -85,27 +94,44 @@ bowl-fronts
 road-kit
 kloof
 kloof-plots
+wale
 fuel
 annandale
+annandale-corner
+gardens-church
+annandale-around
 stadium
 quays
 bokaap
 camps-bay
 camps-bay-road
 camps-bay-corner
+victoria-road
 rondebosch
 rondebosch-main
+rondebosch-road
+riverside-mall
+rosendale-road
 claremont-blocks
 claremont-main
 vineyard-road
 riverlands
 m5-places
 goods-yard-tracks
+kerbs
+lanes
+by-hand
+sunclare
+dreyer-houses
+corwen-street
+dreyer-street
 kingsbury
 // what drives and where it stops
 taxis
 myciti-stops
 myciti
+supercar
+v12
 stops-data
 stops
 `,
@@ -129,13 +155,17 @@ paradise-park
 thibault-bridge
 near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
-near 6600 6800 7100 7160: vineyard
+near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
+near 6560 6800 7100 7290: place-kit vineyard feldhausen st-bernards
 bowl-towers
 camps-beach
 atlantic
+roadside
+fynbos
 chapmans-peak
 houtbay-homes
 uct
+observatory-pool
 // fences, directions, the harbour, the edge of the map, statues and murals
 site-fences-data
 site-fences
@@ -159,8 +189,13 @@ splash
 footsteps-data
 footsteps
 flow
+boxing
+ragdoll
 combat
+batons
 climbers
+climbing
+ladders
 bodies
 // what the player can do, and the people who mind
 paragliding
@@ -180,9 +215,12 @@ knock
 crash
 carjack
 bailout
+breakin
 garage
 seated
 passenger
+rank-life
+rank-people
 tempers
 bystanders
 mugging
