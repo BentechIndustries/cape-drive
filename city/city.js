@@ -351,10 +351,11 @@ function laneLines(marks){
 const paintMat=onLand(roadPaint(.86))
 function paintMesh(paint){let g=new T.BufferGeometry(),n=paint.v.length/3,N=new Int8Array(n*4);for(let i=0;i<n;i++)N[4*i+1]=127;let P=new T.BufferAttribute(new Float32Array(paint.v),3);g.setAttribute('position',P);g.computeBoundingSphere();P.onUpload(free);attribute(g,'normal',N,4,true);attribute(g,'color',new Float32Array(paint.c),3);attribute(g,'mark',new Float32Array(paint.m),4);attribute(g,'lie',new Float32Array(paint.r),1);sink(g);let o=new T.Mesh(g,paintMat);o.receiveShadow=true;return o}
 const signMat=onLand(signMaterial(),false)
-const leafDepth=new Map(),PAINTS=[PAINT,YELLOW,0xa23a2c]
-function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic that arrives along r
+const leafDepth=new Map(),PAINTS=[PAINT,YELLOW,0xa23a2c,0x8a5a4c]
+function signal(x,z,r){ // a set of lights on the left kerb, facing the traffic that arrives along r, on a black board with a white edge
  if(!fitsUnder(x,z,4))return
  let nx=-sin(r),nz=-cos(r);pole(0xe4ad30,x,1.7,z,.105,3.4,.105);shape(airCube,0x262b2c,x,3.25,z,.46,1.25,.27,0,r)
+ for(let [w,o,c] of [[.7,.1,0xe9e9e4],[.6,.115,0x1d2122],[.71,.085,0x1d2122]])shape(airCube,c,x+o*nx,3.25,z+o*nz,w,w+.8,.02,0,r)
  for(let j=-1;j<=1;j++)rock([0x31ff99,0x634326,0x712a20][j+1],x+.17*nx,3.25+j*.38,z+.17*nz,.26,.26,.2)}
 function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
  if(!fitsUnder(x,z,h,w*.45))return
@@ -526,7 +527,7 @@ function* closeOf(q){
   ...(t.local||[]).map(([x,z,r,fn])=>()=>piece(parts,['trim','rail'],x,z,r,()=>work(fn))),
   ...steps(trees.map(r=>[t.trees.indexOf(r),...r]),12,(nth,x,z,kind,high,wide)=>{let [h,w]=sizeOf(x,z,kind,high,wide);kind>3?CITY.plants[kind](x,z,h,w):kind===1?(wide?fanPalm(x,z,h,w):tree(x,z,h)):kind===2?bluegum(x,z,h,w):kind===3?plainTree(x,z,h,w):streetTree(x,z,h,w)
    for(let a of batches.values())for(let i=a.length;i--&&a[i][2]===undefined;)a[i][2]=nth}),...steps(t.marks,60,(x,z,r,len,wid,c)=>paintLine(x,z,r,len,wid,PAINTS[c])),
-  ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let n=Math.ceil(l/9);for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
+  ...steps(t.curbs,6,(...path)=>each(path,(x,z,l,r)=>{if(l<.21)return;let bw=path[0][2],n=Math.ceil(l/(bw?1:9));for(let i=0;i<n;i++){let e=((i+.5)/n-.5)*l;box(bw?i%2?0xd8d8d2:0x2a2b2c:i%2?0x98948a:0x8f8b80,x+e*sin(r),.028,z+e*cos(r),.2,.13,l/n+.004,0,r)}})),
   ...steps(t.things,10,(x,z,r,kind,row)=>{
    if(kind==='bus_stop'&&CITY.buses.isStop(x,z)||!fitsUnder(x,z,2.9))return
    let e=CITY.kerbside(kind,x,z,{walls:edges,solids,gateway,placed:q.placed,shelter:!!row?.[3]});if(!e)return

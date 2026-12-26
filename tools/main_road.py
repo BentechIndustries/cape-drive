@@ -31,10 +31,18 @@ WHOLE = [[(23,-1.2),(45,-1.2),(52,-1),(58,-.5),(65,.4),(69,.9),(78,.9),(95,.6),(
          [(23,1.4),(39,1.3)],[(23,4.2),(39,4.1)],[(233,-3),(248.6,-3.1)],[(233,-5.9),(248.6,-6.1)],[(275.4,1),(283,1)],[(275.4,4.3),(283,4.2)],[(453.4,3.4),(459,3.3)],[(617,-2.2),(634,-2.8)]]
 BROKEN = [[(28,7.2),(60,7),(80,6.6)],[(41,4.1),(80,3.7),(118,3.2),(150,3),(205,2.7),(247,2.6)],[(41,1.3),(62,1)],[(46,-4.4),(70,-3.5),(100,-3.1),(117,-3.1)],[(128,-3.1),(180,-3.2),(205,-4.5),(215,-5.3),(231,-5.8)],[(191,-.7),(205,-1.7),(220,-2.6),(231,-2.9)],
           [(285,4.2),(300,3.6),(312,3.1),(350,2.9),(413,2.9)],[(285,1),(299,1.1)],[(278,-5),(290,-4.1),(310,-3.1),(350,-2.8),(413,-2.8)],[(461,3.3),(530,3.3),(630,3.5)],[(453,-2.4),(573,-2.2)],[(588,-2.1),(615,-2.1)]]
-YELLOW = [[(297,.4),(315,.42)],[(324,.42),(344,.38)],[(17,10.6),(45,10.2),(65,9.7)],[(326,-5.4),(342,-5.3)],[(390,-5),(434,-4.9)],[(519,-5.4),(570,-5.1)],[(588,-5.2),(592,-5)],[(566,6.1),(628,6.4)]]
-REDS = [[(272,6.2),(290,5.5),(345,5.5),(374,5.3)],[(228,5),(248,4.9)],[(226,-7.9),(252,-8.4)],[(277,-7.7),(292,-6),(312,-5.2)],[(56,-6.6),(63,-6.1)]]
-ACROSS = [(23,-1.2,10.8,.3),(248.6,.1,-8.4,.3),(275.4,-2,6.2,.3),(414,-.1,-5.2,.3),(453.4,.5,5.9,.3),(574.3,.5,-5.3,.3),(635,-.5,-5.6,.3)]
+YELLOW = [[(297,.4),(315,.42)],[(324,.42),(344,.38)],[(17,10.6),(45,10.2),(65,9.7)],[(326,-5.4),(342,-5.3)],[(390,-5),(434,-4.9)],[(519,-5.4),(570,-5.1)],[(588,-5.2),(592,-5)],[(566,6.1),(588,6.2)]]
+REDS = [[(272,6.2),(290,5.5),(345,5.5),(374,5.3)],[(228,5),(248,4.9)],[(226,-7.9),(252,-8.4)],[(277,-7.7),(292,-6),(312,-5.2)],[(56,-6.6),(63,-6.1)],[(596,5.6),(620,5.5),(634,5.9)]]
+ACROSS = [(23,-1.2,10.8,.3),(248.6,.1,-8.4,.3),(275.4,-2,6.2,.3),(414,-.1,-5.2,.3),(453.4,.5,5.9,.3),(574.3,.5,-5.3,.3),(523.9,.4,-5.5,.35),(543.2,.6,5.7,.35)]
 WALK = [(18.5,14,-8),(249.8,5.2,-8.6),(253.2,7,-9),(271.8,6.6,-10.6),(274,6.4,-9.6),(415.6,5.9,-5.2),(418,6.4,-5.2),(449,6,-6.4),(451.8,6,-6.2)]  # the two broken lines of a crossing with lights
+ZEBRAS = [(527.2, 530.9, -5.4, 5.6, 10)]  # s from, to, d of the first and the last bar, how many
+# the junction with Stanhope Road and Brooke Street, line by line: from s, d to s, d, how wide, and the colour (0 white, 1 yellow, 3 the red that the crossing is painted with)
+JUNCTION = [*[((638.8 + t, 7.4 + t * .5), (641.6 + t * 1.25, -5.5), .95, 3) for t in (.5, 1.35, 2.2)], ((638.8, 7.5), (641.6, -5.4), .14, 0), ((641.4, 9), (645.2, -5.1), .14, 0), ((637.9, .4), (638.6, -5.3), .35, 0),
+            ((641.4, 13.7), (646.4, 15), .14, 0), ((641.7, 11.7), (647.5, 13), .14, 0), ((641.4, 9.1), (651.1, 10.9), .14, 0), ((643.7, 1), (675.4, 5.1), .14, 1), ((675.4, 5.1), (677.3, -4.8), .14, 1), ((677.3, -4.8), (645.2, -5), .14, 1), ((645.2, -5), (643.7, 1), .14, 1),
+            ((680.9, -3.9), (680.9, 4.4), .14, 0), ((680.9, 7.2), (680.9, 14.4), .14, 0), ((682.4, 7.2), (682.4, 14.4), .3, 0), ((674, 13.8), (675.4, 6.4), .14, 0), ((653.2, -8.9), (676.6, -5.4), .14, 0), ((656.6, -12.2), (672.2, -10.7), .14, 0)]
+LATTICE = [(643.7, 1), (675.4, 5.1), (677.3, -4.8), (645.2, -5)]  # the yellow box, with lines across it that nobody may stop on
+SWEPT = (634, 684, -9, 16)  # where the lines of the map give way to these
+PAINTED = [(537, 548.5, 5, 12)]  # kerbs painted black and white: s from, to, d from, to
 # arrows: s, d, which way it points (1 south), left -1, straight 0, right 1 as the driver sees it, yellow or not
 ARROWS = [(26,9.2,-1,-1,1),(27,5.6,-1,0,1),(27,2.9,-1,0,1),(27,.2,-1,1,1),(50,9,-1,-1,0),(50,5.5,-1,0,0),(50,2.6,-1,0,0),(201,-2.7,1,1,0),(238,-7.2,1,-1,1),(238,-4.5,1,0,1),(238,-1.5,1,1,1),(221.5,1.3,-1,0,1),(242,1.3,-1,0,1),(287,5.3,-1,-1,1),(287,2.6,-1,0,1),(287,-.2,-1,1,1),(316,4.5,-1,-1,0),(316,1.6,-1,1,0)]
 BOXES = [(577.5,585.5,.4,-5.2),(262.8,266.5,-13.6,-19.5)]  # a cross in a frame: keep clear
@@ -58,6 +66,15 @@ SQUARE = [(TAN, plaza((60, 60), (1060, 60), (1250, 200), (1400, 600), (1400, 840
           *[(GREY, plaza((a - 6, b), (a + 7, b), (c + 7, d), (c - 6, d))) for a, b, c, d in ((290, 90, 336, 218), (377, 90, 470, 340), (571, 90, 636, 280), (672, 90, 722, 215), (690, 395, 850, 800), (776, 350, 945, 765), (555, 455, 700, 820))]]
 CHURCHYARD = [(PAVEMENT, [(636, 7), (714, 7), (716, 17), (714.7, 18.9), (710.6, 18.7), (687, 18.1), (675, 17.9), (669.3, 17.5), (651.7, 20.8), (646.9, 22.6), (646, 28), (640, 28)]), (RED_BRICK, [(714.7, 18.9), (716, 17), (722, 16), (731, 22), (727.6, 25.6), (720.3, 27.9)])]  # tar round St Saviour's, and brick before its lychgate
 GARDENS = [(GRAVEL, [(1077, 13), (1091, 13), (1089, 20), (1086, 24), (1085.4, 29), (1088, 36), (1088, 41), (1083, 41), (1082, 34), (1081, 28), (1080.8, 24), (1078.6, 20)]), (LAWN, [(998.6, 18.8), (1031, 18), (1031, 30.4), (998, 30.4)]), (PAVEMENT, slab(1031.4, 1036.2, 15, 44))]
+# Old Stanhope Road beside Mazda, in metres of the game: brick up to the houses, and bays for cars on both sides
+STANHOPE = [(BRICK, [(7443, 7408), (7451, 7406), (7455, 7411.6), (7499.2, 7424.2), (7504.5, 7424.4), (7518, 7428.6), (7530, 7432.4), (7530, 7446), (7500, 7437), (7471, 7428), (7461, 7424), (7446, 7420)]),
+            (BRICK, [(7451.5, 7436.5), (7453.4, 7452), (7457, 7450.5), (7459.4, 7443.6), (7466.5, 7442), (7474.6, 7443.5), (7475.2, 7449.2), (7483.8, 7448.2), (7484.9, 7455), (7488.4, 7454.7), (7490, 7452.5), (7495, 7450.7), (7516.5, 7455.8), (7516.5, 7446), (7500, 7440), (7472, 7432), (7461, 7433.5)]),
+            *[(TAR, q) for q in ([(7473.4, 7428), (7475.4, 7422.4), (7488.7, 7426.4), (7487.2, 7432.5)], [(7493.4, 7434.2), (7495, 7428.2), (7530, 7438.4), (7530, 7446)], [(7470, 7439), (7471.4, 7433), (7487.4, 7437.6), (7484.6, 7443.2)],
+                                 [(7491.2, 7437), (7489.9, 7444.4), (7512, 7450.4), (7511.4, 7452.6), (7517, 7454.4), (7530, 7458), (7530, 7447)])]]
+STREET = [(7443, 7408), (7451, 7406), (7530, 7430), (7530, 7458.5), (7486, 7456), (7453.4, 7452), (7451.5, 7437), (7446, 7421)]  # where its kerbs are laid again
+# the lines of its bays: from the first to the last, how many there are, and how far they reach away from the road. Then the yellow boxes, corner by corner
+BAYS = [((7479.6, 7429.4), (7486.8, 7431.6), 4, -4.9), ((7503.4, 7436.6), (7529, 7444.2), 11, -4.9), ((7474.4, 7434.4), (7486.2, 7437.8), 6, 4.6), ((7491.8, 7439.6), (7499, 7441.7), 4, 4.6)]
+HATCHED = [[(7473.8, 7427.6), (7475.4, 7422.7), (7479.8, 7424), (7478.4, 7428.9)], [(7493.7, 7433.4), (7495.2, 7428.5), (7503.6, 7431), (7502.2, 7436)], [(7470.3, 7439), (7471.6, 7434.4), (7473.6, 7435), (7472.4, 7439.7)]]
 PAVED = [(FROM, 640, -75, 95)]     # between the shops, where the map knows nothing and lets grass grow
 
 
@@ -111,7 +128,7 @@ def solid(g): return shapely.union_all([p for p in polys(g) if p.area > .02])  #
 def paint():
     marks, r3 = [], lambda v: round(float(v), 3)
     def stroke(x, z, u, v, wide, colour):
-        l = math.dist((x, z), (u, v)); marks.append([r3((x + u) / 2), r3((z + v) / 2), round(math.atan2(u - x, v - z), 4), r3(l), wide, colour])
+        l = math.dist((x, z), (u, v)); marks.append([r3((x + u) / 2), r3((z + v) / 2), round(math.atan2(u - x, v - z), 4), r3(l), wide, colour, 1])  # 1: placed by hand
     def along(line, colour, on, off, wide):
         path = LineString(smooth(line)); s = 0
         while s < path.length - .3:
@@ -121,9 +138,21 @@ def paint():
     for l in YELLOW: along(l, 1, 6, 0, .11)
     for l in REDS: along(l, 2, 6, 0, .11)
     for s, a, b, w in ACROSS: stroke(*spot(s, a), *spot(s, b), w, 0)
+    for s0, s1, a, b, n in ZEBRAS:
+        for d in np.linspace(a, b, n): stroke(*spot(s0, d), *spot(s1, d), .6, 0)
+    for p, q, w, c in JUNCTION: stroke(*spot(*p), *spot(*q), w, c)
+    box_ = Polygon(LATTICE)
+    for way in (1, -1):
+        for s in np.arange(626, 690, 4.7):
+            for l in lines(LineString([(s, -8 * way), (s + 31, 8 * way)]).intersection(box_)): stroke(*spot(*l.coords[0]), *spot(*l.coords[-1]), .12, 1)
     for s, a, b in WALK: along([(s, a), (s + .001, b)], 0, .5, .5, .11)
     for a, b, c, d in BOXES:
         for p, q in (((a, c), (b, c)), ((b, c), (b, d)), ((b, d), (a, d)), ((a, d), (a, c)), ((a, c), (b, d)), ((a, d), (b, c))): stroke(*spot(*p), *spot(*q), .12, 1)
+    for (x, z), (u, v), n, far in BAYS:
+        l = np.hypot(u - x, v - z)
+        for t in np.linspace(0, 1, n): stroke(x + (u - x) * t, z + (v - z) * t, x + (u - x) * t - (v - z) / l * far, z + (v - z) * t + (u - x) / l * far, .1, 0)
+    for a, b, c, d in HATCHED:
+        for p, q in ((a, b), (b, c), (c, d), (d, a), (a, c), (b, d)): stroke(*p, *q, .12, 1)
     for s, d, way, turn, colour in ARROWS:  # a shaft 3 m long, and two short strokes for the head
         side = -way * turn  # the driver's left lies on the side of the mountain when he drives north
         at = lambda f, a: spot(s + way * f, d + a)
@@ -146,8 +175,8 @@ def main():
     tar = shapely.union_all([Polygon(smooth(MOUNTAIN) + smooth(RAILWAY)[::-1]).buffer(0), lane])
     zone = shapely.union_all([band(FROM, TO, -20, 20), lane.buffer(1.6)])
     grey = shapely.union_all([band(*q) for q in GREY_SIDE] + [lane.buffer(1.6)]); red = band(FROM, 434, 3, 20)
-    region = shapely.union_all([band(a, min(b, a + 100), c, d) for a0, b0, c, d in PAVED for a in range(a0, b0, 100) for b in [b0]]); marks = paint(); reach = zone.buffer(.3); changed = 0
-    laid = [(k, Polygon([spot(*q) for q in p]), hold) for part, hold in ((SURFACES, ()), (SQUARE, (PAVEMENT,)), (GARDENS, ()), (CHURCHYARD, ())) for k, p in part]; ground = shapely.union_all([p for _, p, _ in laid])
+    region = shapely.union_all([band(a, min(b, a + 100), c, d) for a0, b0, c, d in PAVED for a in range(a0, b0, 100) for b in [b0]]); marks = paint(); reach = zone.buffer(.3).union(Polygon(STREET)); changed = 0; painted = shapely.union_all([band(*q) for q in PAINTED]); swept = zone.union(band(*SWEPT))
+    laid = [(k, Polygon([q if q[0] > 5000 else spot(*q) for q in p]), hold) for part, hold in ((SURFACES, ()), (STANHOPE, ()), (SQUARE, (PAVEMENT,)), (GARDENS, ()), (CHURCHYARD, ())) for k, p in part]; ground = shapely.union_all([p for _, p, _ in laid])
     edge = shapely.union_all([box(i * 500, j * 500, i * 500 + 500, j * 500 + 500).boundary for i in (14, 15) for j in (13, 14, 15)]).buffer(.3)
     loose = lambda layer: [v / 10 for n in layer[1] for v in layer[0][2 * n:2 * n + 2]] if layer[1] else []
     for name, tiles in (('claremont', area['tiles']), ('south', south[1]['tiles'])):
@@ -181,9 +210,11 @@ def main():
             for k in range(len(g)): g[k][:] = gp.packed(keep[k] + gp.tris(whole[k]))
             kerbs = [l for c in data['curbs'] for l in lines(LineString([q[:2] for q in c]).difference(reach)) if l.length > .5]
             kerbs += [l for p in polys(whole[TAR]) for r in (p.exterior, *p.interiors) for l in lines(LineString(r.coords).intersection(reach).difference(edge)) if l.length > .4]
-            data['curbs'] = [[[round(x, 1), round(z, 1)] for x, z in l.coords] for m in lines(shapely.line_merge(shapely.MultiLineString(kerbs))) for l in (shapely.ops.substring(m, a, a + 40) for a in np.arange(0, m.length - .3, 40))]
+            merged = lines(shapely.line_merge(shapely.MultiLineString(kerbs))); data['curbs'] = []
+            for paint_, part in ((0, [r for m in merged for r in lines(m.difference(painted))]), (1, [r for m in merged for r in lines(m.intersection(painted))])):  # a third value of 1 at its first corner: a kerb painted black and white
+                data['curbs'] += [[[round(x, 1), round(z, 1)] + [1] * (paint_ and not i) for i, (x, z) in enumerate(l.coords)] for m in part for l in (shapely.ops.substring(m, a, a + 40) for a in np.arange(0, max(.1, m.length - .3), 40)) if l.geom_type == 'LineString']
             shapely.prepare(Z); at = lambda q: Point(q[:2])
-            data['marks'] = [q for q in data.get('marks', []) if not Z.contains(at(q))] + [q for q in marks if here.contains(at(q)) and cell.contains(at(q))]
+            data['marks'] = [q for q in data.get('marks', []) if not swept.contains(at(q))] + [q for q in marks if here.contains(at(q)) and cell.contains(at(q))]
             for k in ('trees', 'cars', 'lamps', 'signs', 'things'):
                 if data.get(k): data[k] = [q for q in data[k] if not (len(q) > 1 and isinstance(q[0], (int, float)) and T_.contains(at(q)))]
             write(path, h, data, t); changed += 1

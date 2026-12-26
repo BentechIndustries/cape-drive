@@ -950,6 +950,60 @@ const small=C.small={
  // brown boards that show the way
  brownSign(){let W=wall(1093.4,1094.7,15.4),c=tone(0x5d3a2e);for(let s of [1093.55,1094.55])W.column(s,0,2.5,.035,0x9a9c9a);W.box(1093.4,1094.7,1.65,2.5,.06,c,{from:.03});W.sign('Arderne',1094,2.24,.95,.17,0xe6e2da,.07);W.sign('Gardens',1094,1.94,.95,.17,0xe6e2da,.07)}}
 
+// ================================================================ what stands in the street between Harpers and Mazda
+// Places are s and d, or metres of the game. All of it is drawn by CITY.claremont.small, with what city/claremont-main.js gives in its list
+const place=(s,d)=>s>5e3?[s,d]:C.spot(s,d),stop_=(x,z,r,u=x,v=z)=>furniture.push([x,z,u,v,r,false]),between2=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]
+// a sheet of plastic hung between poles from a to b: folds as wide as a hand is long, each in a shade of its own, seen from both sides
+const cloth=(a,b,low,high,col,seed=0)=>{let l=hypot(b[0]-a[0],b[1]-a[1]),n=max(2,round(l/.4)),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,c=new T.Color(col),P=(i,y)=>{let [x,z]=between2(a,b,i/n),o=i%2?.045:-.045;return [x-uz*o,gnd(x,z)+y,z+ux*o]}
+ for(let i=0;i<n;i++){let k=i%2?.22:-.22,q=tone(c.clone().multiplyScalar(.84+.3*hash(i,l+seed)).getHex());for(let w of [1,-1])face('trim',[P(i,low),P(i+1,low),P(i+1,high),P(i,high)],[w*(k*ux-uz),0,w*(k*uz+ux)],q,13)}}
+Object.assign(small,{
+ // a trader's stall: poles, sheets round three sides and over the top, and what is for sale on the side of the shops. s0 to s1 and d0 to d1, where d0 is the side of the road
+ stall(s0,s1,d0,d1,h,col,roof=col,seed=0){
+  let A=place(s0,d0),B=place(s1,d0),E=place(s1,d1),F=place(s0,d1),up=(p,y)=>[p[0],gnd(...p)+y,p[1]];level(0)
+  cloth(A,B,.03,h,col,seed);cloth(F,A,.03,h-.05,col,seed+1);cloth(B,E,.03,h-.05,col,seed+2);cloth(F,E,h*.7,h-.1,roof,seed+3)
+  for(let p of [A,B,E,F])bar(up(p,-.1),up(p,h+.05),.05,0x8d8f8c)
+  let n=5,c=new T.Color(roof),line=(p,q,y,o)=>Array.from({length:n+1},(_,i)=>{let t=-.05+1.1*i/n;return up(between2(p,q,t),y+(i%2?-.05:.04)*o)}),far=(p,q,t)=>between2(p,q,t),R=[line(far(F,A,1.1),far(E,B,1.1),h-.12,1),line(far(F,A,.5),far(E,B,.5),h+.2,1),line(far(F,A,-.1),far(E,B,-.1),h-.2,1)]
+  for(let j=0;j<2;j++)for(let i=0;i<n;i++){let q=[R[j][i],R[j][i+1],R[j+1][i+1],R[j+1][i]],shade=tone(c.clone().multiplyScalar(.9+.22*hash(i+j*7,seed+h)).getHex()),out=j?[F[0]-A[0],3,F[1]-A[1]]:[A[0]-F[0],3,A[1]-F[1]];face('trim',q,out,shade,13);face('trim',q.map(v=>[v[0],v[1]-.02,v[2]]),out.map(v=>-v),shade,13)}
+  // a table with crates of fruit and packets of sweets
+  let S=far(A,F,.8),V=far(B,E,.8),l=hypot(V[0]-S[0],V[1]-S[1]),f=grid((S[0]+V[0])/2,(S[1]+V[1])/2,V[0]-S[0],V[1]-S[1]);level(gnd(...S));box_('trim',f,0,0,.68,l-.3,.05,.7,0x7a6a55)
+  for(let i=0,m=round((l-.4)/.42);i<m;i++)box_('trim',f,-l/2+.4+i*.42,0,.73,.36,.1+.12*hash(i,seed),.5,tone([0xc9772c,0x5f8a3a,0xb8392f,0xd2b04a,0x3f6fa8,0xc9c4b8][(i*5+round(seed))%6]))
+  let M=far(A,F,.45),N=far(B,E,.45),r=hypot(F[0]-A[0],F[1]-A[1])*.45,e=min(.45,r/hypot(N[0]-M[0],N[1]-M[1]));stop_(...far(M,N,e),r,...far(M,N,1-e))},
+ // bins of the city: green ones with a hood, pale domed ones, and a black one on wheels
+ bin(s,d,col=0x2f7d49){let [x,z]=place(s,d);level(gnd(x,z));turned('trim',x,z,[[.2,-.05],[.22,.68],[.26,.7],[.26,.9],[.2,1.02],[.09,1.08],[.01,1.09]],12,tone(col));let f=grid(x,z,1,0);for(let k of [0,1])box_('trim',f,0,0,.76,k?.54:.2,.12,k?.2:.54,0x15181a);stop_(x,z,.25)},
+ dome(s,d,col=0xa4aaac){let [x,z]=place(s,d);level(gnd(x,z));turned('trim',x,z,[[.27,-.05],[.27,.56],[.29,.58],[.29,.66],[.23,.82],[.12,.92],[.01,.94]],10,tone(col));stop_(x,z,.28)},
+ wheelie(s,d,col=0x2a2d2f){let [x,z]=place(s,d),[u,v]=place(s>5e3?s+1:s+1,d),f=grid(x,z,u-x,v-z);level(gnd(x,z));box_('trim',f,0,0,.12,.56,.86,.6,col);box_('trim',f,0,0,.98,.62,.07,.68,0x33373a);box_('trim',f,0,.3,.02,.5,.18,.12,0x15171a);stop_(x,z,.3)},
+ // the steel cabinets of the power and telephone companies: l along the road, t deep
+ cabinet(s,d,l,t,h,col){let [x,z]=place(s,d),[u,v]=place(s+1,d),f=grid(x,z,u-x,v-z);level(gnd(x,z));box_('trim',f,0,0,-.3,l,h+.3,t,tone(col));box_('trim',f,0,0,h,l+.06,.05,t+.06,tone(col));for(let k of [-1,1]){box_('trim',f,0,k*(t/2+.004),.1,.015,h-.2,.01,0x4a4a42);box_('trim',f,.12,k*(t/2+.012),h*.55,.05,.12,.02,0x33352f)}
+  let e=max(0,l/2-t/2),p=f.at(-e,0),q=f.at(e,0);stop_(...p,t/2,...q)},
+ // bollards: 'gravel' ones of washed concrete, thick and round, others of timber or of steel
+ bollard(s,d,kind='steel'){let [x,z]=place(s,d),[r,h,c]={gravel:[.17,1.12,0x9c8562],timber:[.14,1.02,0xa98353],steel:[.075,.92,0xb6babb]}[kind];level(gnd(x,z));turned('trim',x,z,[[r,-.1],[r*.96,h-.06],[r*.8,h],[.01,h+.015]],kind==='steel'?8:12,tone(c),kind==='gravel'?25:13);if(kind==='timber')turned('trim',x,z,[[r*1.01,h-.2],[r*1.01,h-.14]],12,0x5a452e);stop_(x,z,r+.03)},
+ // round tubs of washed concrete with something growing in them
+ pot(s,d,r,h,col=0x9c8562,plant='green'){let [x,z]=place(s,d);level(gnd(x,z));turned('trim',x,z,[[r*.72,-.05],[r,h*.86],[r*1.05,h*.88],[r*1.05,h],[r*.9,h],[.01,h-.05]],16,tone(col),col===0x9c8562?25:13);stop_(x,z,r)
+  if(plant==='aloe'){let H=h+1.5;shape(stem,0xffffff,x,h+.7,z,.2,1.5,.2,0,s);for(let i=0;i<16;i++)hang_(x,H,z,i*2.39996,-.35+1.25*i/16,.75,new T.Color(.8,.95,.86).multiplyScalar(.7+.35*i/16))}
+  else for(let i=0;i<5;i++){let a=i*2.4+s,q=.8+.5*hash(i,s);shape(shrub,new T.Color([0xa3bd6c,0xb8cc80,0x8fa865][i%3]).multiplyScalar(1.3),x+r*.5*cos(a),h+.22*q,z+r*.5*sin(a),r*1.1*q,.7*q,r*1.1*q,0,a)}},
+ // a tree aloe: a pale trunk that forks low down, and a rosette of narrow leaves at the end of every branch
+ treeAloe(s,d,h,n){let [x,z]=place(s,d),k=hash(x,z)*6,F=[x,.35,z];bough(gumTrunk,0xb3a58e,x,-.2,z,...F,.34);treeFoot(x,z,.2,[[x,0,z,.2],[...F,.17]])
+  for(let i=0;i<n;i++){let a=k+i*2.39996,r=h*(.1+.24*(i+.5)/n),y=h-.5-h*.22*(i+.5)/n,m=[x+r*.5*cos(a),y*.52,z+r*.5*sin(a)],e=[x+r*cos(a),y,z+r*sin(a)];bough(gumTrunk,0xb3a58e,...F,...m,.2);bough(gumTrunk,0xa89a82,...m,...e,.13)
+   for(let j=0;j<17;j++){let t=j/17;hang_(e[0],y,e[2],j*2.39996,-.5+1.7*t,.72+.12*hash(i,j),new T.Color(.78,.98,.9).multiplyScalar(.62+.4*t))}}},
+ // a cage of steel round a young tree
+ cage(s,d){let [x,z]=place(s,d),g=gnd(x,z);for(let i=0;i<8;i++){let a=i*PI/4,X=x+.32*cos(a),Z=z+.32*sin(a),b=a+PI/4;bar([X,g-.05,Z],[X,g+1.55,Z],.025,0x50565a);for(let y of [.12,.85,1.5])bar([X,g+y,Z],[x+.32*cos(b),g+y,z+.32*sin(b)],.03,0x50565a)}},
+ // three stakes round a sapling, tied together
+ stakes(s,d){let [x,z]=place(s,d),g=gnd(x,z);for(let i=0;i<4;i++){let a=i*PI/2+.6,b=a+PI/2,X=x+.42*cos(a),Z=z+.42*sin(a);bar([X,g-.1,Z],[x+.36*cos(a),g+1.75,z+.36*sin(a)],.06,0xb99c72);bar([x+.38*cos(a),g+1.55,z+.38*sin(a)],[x+.38*cos(b),g+1.55,z+.38*sin(b)],.05,0xb99c72)}},
+ // a grey post with what is on it: [height, width, how high, colour, words, their colour] for a plate, [height, radius, 'no entry' or 'parking'] for a round sign. s1, d1: a point the signs look at
+ post(s,d,h,s1,d1,plates=[],col=0x8f9698){let [x,z]=place(s,d),[u,v]=place(s1,d1),l=hypot(u-x,v-z),f=grid(x,z,-(v-z)/l,(u-x)/l),Y=gnd(x,z),W=wallOn(f,2,a=>a,Y);if((u-x)*W.n[0]+(v-z)*W.n[2]<0){f=grid(x,z,(v-z)/l,-(u-x)/l);W=wallOn(f,2,a=>a,Y)}
+  level(Y);W.column(0,0,h,.04,tone(col));for(let [y,w,a,c,words,ink] of plates){
+   if(typeof a==='string'){W.disc(0,y,w,0x9a9d9e,-.065);W.disc(0,y,w,a==='no entry'?0xb7302a:0xb7302a,.06);if(a==='no entry')W.box(-w*.68,w*.68,y-w*.17,y+w*.17,.075,0xe9e7e2,{from:.065});else{W.disc(0,y,w*.8,0xe9e7e2,.07);W.text(a==='parking'?'P':'S',0,y,w*1.1,w*1.3,0x20262c,.08)};continue}
+   W.box(-w/2,w/2,y-a/2,y+a/2,.07,tone(c),{from:.045,type:13});if(words)W.sign(words,0,y,w*.86,a*.6,ink??0xe9e7e2,.08)}},
+ // a white board on two posts that shows drivers the way, from one post to the other; it is read from the side of s1, d1
+ board2(s0,d0,s1,d1,y0,y1,words,look,col=0xe6e7e3){let a=place(s0,d0),b=place(s1,d1),[X,Z]=place(...look),W=between(a,b,[a[0]+b[0]-X,a[1]+b[1]-Z],max(gnd(...a),gnd(...b))),l=hypot(b[0]-a[0],b[1]-a[1]);level(W.Y)
+  for(let t of [l*.12,l*.88])W.column(t,0,y1,.045,0x8f9698);W.box(-.12,l+.12,y0,y1,.07,tone(col),{from:.045,type:13});W.box(-.12,l+.12,y0,y1,.045,0x6e7476,{from:.03,type:13});for(let [q,y,w,h] of words||[])W.sign(q,l/2,y,w,h,0x1d2226,.08)},
+ // a folding board in front of a shop
+ aframe(s,d,s1,d1,col=0x23272a,rim=0xc9a03a){let [x,z]=place(s,d),[u,v]=place(s1,d1),l=hypot(u-x,v-z),f=grid(x,z,-(v-z)/l,(u-x)/l);level(gnd(x,z));for(let k of [-1,1]){let P=(a,y,o)=>at3(f,a,k*(.27*(1-y/1.05)+.02+o),y);for(let [w,c,o] of [[.34,rim,0],[.28,col,.012]]){let y0=w===.34?.04:.12,y1=w===.34?1.05:.98;for(let j of [1,-1])face('trim',[P(-w,y0,o),P(w,y0,o),P(w,y1,o),P(-w,y1,o)],[...ahead(f,k*j)].map((q,i)=>i===1?.25*j:q),j>0?c:0x6b5a45,13)}}
+  stop_(x,z,.3)},
+ // the white hut on wheels of a security company
+ hut(s,d){let [x,z]=place(s,d),[u,v]=place(s+1,d),f=grid(x,z,u-x,v-z),W=tone(0xdfe1e0);level(gnd(x,z));box_('trim',f,0,0,.42,1.5,2,2.1,W,13);box_('trim',f,0,0,2.42,1.6,.06,2.2,W);for(let k of [-1,1]){box_('trim',f,k*.755,0,.62,.012,.14,2.1,0x27479a);box_('trim',f,k*.755,0,.8,.012,.07,2.1,0xb8392f);box_('trim',f,k*.755,0,1.4,.014,.62,.9,0x2b3136);box_('trim',f,0,k*1.055,.62,1.5,.14,.012,0x27479a);box_('trim',f,0,k*1.055,1.45,.55,.62,.014,0x2b3136);box_('trim',f,k*.72,0,.06,.16,.56,.56,0x1b1d1f)}
+  box_('trim',f,0,-1.5,.36,.08,.06,.95,0x3a3d40);stop_(...f.at(0,-.35),.78,...f.at(0,.35))}})
+
 // ---------------------------------------------------------------- what grows in Arderne Gardens and along them
 const hang_=(x,y,z,a,up,l,c)=>{shape(fan,c,x,y,z,1,1,1);let m=batches.get(fan).at(-1)[0];dummy.position.set(x,y,z);dummy.scale.set(l,l,l);dummy.rotation.set(0,a,up,'YZX');dummy.updateMatrix();m.copy(dummy.matrix)}
 // a bush clipped into a smooth cushion, from [x, z] to [u, v] and `wide` across, as closed as a wall but round at its ends and on top
