@@ -39,7 +39,8 @@ const SPOTS=[[6701,5915.6,8,'cricket nets, open where the bowler runs in'],[3448
  [-727.3,4207.5,1.5,'the wall beside the brick steps to the parking area behind the shopping centre in Camps Bay, which ends on the top step'],
  [6812.8,6660.7,1.5,'where a solid fence takes over from the wall'],[6412,6567.2,1.5,'the gate across the drive at the end of Finsbury Avenue'],
  [3278.4,12657.6,2,'the white wall beside the oaks of Groot Constantia, which ends among the trees by the farm track'],
- [7186.6,6945.6,3,'a letting board on posts, at the corner of Protea Road and Corwen Street'],[7254,6995.6,3,'a brick wall to sit on, under the offices at that end of Corwen Street']]
+ [7186.6,6945.6,3,'a letting board on posts, at the corner of Protea Road and Corwen Street'],[7254,6995.6,3,'a brick wall to sit on, under the offices at that end of Corwen Street'],
+ [7715.3,6946.3,1.5,'the gate of the park in Stegmann Road, which stands open'],[7613.4,6980,1.5,'the gate of the car park at the railway end of Stegmann Road, which stands open']]
 
 // ---- runs in the page, right after quad() and shape() are defined, so that what is built while it loads is seen as well
 function watch(){

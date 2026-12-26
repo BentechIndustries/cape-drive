@@ -154,6 +154,9 @@ sunclare
 dreyer-houses
 corwen-street
 dreyer-street
+stegmann-houses
+stegmann-east
+stegmann-road
 protea-houses
 protea-road
 kingsbury
