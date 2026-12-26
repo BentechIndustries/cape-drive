@@ -60,8 +60,8 @@ CITY.kerbside=(kind,x,z,{walls=[],solids=[],placed=[],gateway,shelter=false}={})
 
 // ---- a board on a post: a street name 2.4 to 2.6 m up, a stop sign 1.8 to 2.6 m up
 // What stands on the kerb already can reach out to where the board would be: the roof of a stoep, an awning, a gate pillar,
-// a street lamp, a tree. A board that would stick through it goes a little nearer to the road or along the kerb. Gives back
-// {x, z}, or null where there is no room for it.
+// a street lamp, a tree. A board that would stick through it goes a little nearer to the road or along the kerb, and
+// on a divider along its middle. Gives back {x, z}, or null where there is no room for it.
 // turn: the way the board runs. half: half its width. low: its lower edge. facing: the way its readers drive, if they come from one side only.
 // drawn: the parts of buildings in this quarter, with the pieces that piece() in city/city.js notes. posts and leaves: [x, z, radius].
 // Leaves are avoided too, but a sign in the leaves is better than none.
@@ -91,6 +91,13 @@ CITY.boardSpot=(x,z,turn,half,low,{drawn=[],posts=[],leaves=[],solids=[],placed=
  let all=faces(7),[a,b]=foot(s,x,z),dx=sin(s.r),dz=cos(s.r),own=(x-a)*dz-(z-b)*dx<0?-1:1,tries=[];solids=near(solids,40)
  for(let t=0;t<=6;t+=.4)for(let k of t?[-1,1]:[1])for(let e of [0,.3,.55])if(d-e>=NEAREST||!e)tries.push([t*k,e,t+e*1.2+(facing!==null&&t*k*cos(s.r-facing)>0?.8:0)])
  tries.sort((p,q)=>p[2]-q[2])
+ // on a divider it moves along that, in the middle between the two kerbs
+ let tar=(x,z)=>roadAt(x,z)[0]<0,middle=(x,z)=>CITY.middle?CITY.middle(x,z,tar,9):CITY.median(x,z)?[x,z]:null
+ if(middle(x,z))for(let green of [leaves,[]]){
+  for(let t=0;t<=9;t+=.4)for(let k of t?[-1,1]:[1]){let at=middle(x+k*t*dx,z+k*t*dz);if(!at)continue
+   let [X,Z]=at;if(roadAt(X,Z)[0]<.2||!fitsUnder(X,Z,2.9)||solids.some(e=>within(X,Z,.12,e))||boards.some(e=>hypot(e.x-X,e.z-Z)<1)||!clear(X,Z,all,green))continue
+   return {x:X,z:Z}}
+  if(!green.length)return null}
  for(let green of [leaves,[]]){
   if(!green.length&&clear(x,z,all,green))return {x,z}
   for(let [t,e] of tries){
