@@ -114,6 +114,8 @@ function plan(){
    list.push({out:a.out,rule,q:{x:X,z:Z,r,w:a.o.w,way:!!a.e.way,name:a.o.name,on:best.arms[0].o.name||best.arms[1].o.name,area:a.o.area,p:begin(a.p),len:a.e.len,far,ring:!!a.e.ring,light,yields,mapped,through:free&&!light&&!mapped&&(!!a.e.ring||!yields),stop:false,post:null,span:null}})}
   let known=list.filter(o=>o.q.mapped) // where the map has some of the stops, the rule only adds the one on the other side
   for(let {q,rule,out} of list){q.stop=q.mapped||rule&&(!known.length||known.some(k=>abs(turn(k.out,out))>2.4));all.push(q)}}
+ // a line further back than the corner, as seen from above: [x, z of the junction, the heading of those who arrive, how many metres before it]
+ for(let [x,z,r,far] of CITY.laterStops||[]){let q=all.find(q=>hypot(q.x-x,q.z-z)<3&&cos(q.r-r)>.95);if(q){back(q,far-q.far);q.stop=true;q.through=q.yields=false}}
  let near=bucket(9);for(let q of all)if(q.stop){if(near.at(q.x,q.z).some(o=>hypot(o.x-q.x,o.z-q.z)<4.5))q.stop=false;else near.add(q.x-5,q.z-5,q.x+5,q.z+5,q)} // where two areas meet, both can have the street
  cells=bucket(20)
  for(let q of all){

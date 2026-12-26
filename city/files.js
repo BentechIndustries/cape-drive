@@ -76,6 +76,9 @@ trail
 // the ground and the coast. The ground of a new area goes after the last one
 land
 rondebosch-ground
+uct-junction-ground
+stanhope-crossing-ground
+slip-roads
 baxter-ground
 rustenburg-gates
 island
@@ -130,7 +133,9 @@ kloof
 kloof-plots
 wale
 strand
+burg
 darling
+buitengracht-upper
 buitengracht
 fuel
 annandale
@@ -151,6 +156,7 @@ rondebosch
 rondebosch-main
 rondebosch-road
 rondebosch-sides
+uct-junction
 riverside-mall
 rosendale-road
 claremont-blocks
@@ -218,6 +224,7 @@ worn-data
 who
 lions-head
 underpasses
+steurhof-subway
 near 3700 -920 8660 13600: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
@@ -230,6 +237,7 @@ near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
 place-kit
+near 7780 5360 8060 5580: rouwkoop-churches
 near 7800 11330 8330 11660: lidford-road
 near 8330 5630 9200 6560: rondebosch-boys
 near 7770 4400 8000 4680: baxter college-of-music
@@ -248,6 +256,9 @@ near 5250 11450 5750 11900: constantia-village
 near 4900 10500 6250 12700: constantia-east
 near 3850 11750 4500 12350: high-constantia
 near 6560 6800 7100 7290: vineyard feldhausen st-bernards
+genadendal-plan
+near 7350 5270 7565 5710: genadendal
+bowl-tall
 bowl-towers
 camps-beach
 atlantic
@@ -356,9 +367,11 @@ parkour
 car-guards
 sixty60-life
 strollers
+genadendal-guards
 mall
 cavendish-inside
 cavendish
+cavendish-west
 warehouse
 baboon-data
 baboon-body
