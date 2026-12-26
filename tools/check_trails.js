@@ -17,9 +17,9 @@ const {chromium}=require('playwright'),path=require('path')
   const tick=(n,k={})=>{Object.assign(keys,k);for(let i=0;i<n;i++)draw()},still=()=>{for(let k in keys)keys[k]=false}
   const long=l=>l.reduce((s,q,i)=>i?s+hypot(q[0]-l[i-1][0],q[1]-l[i-1][1]):0,0)
   const even=(l,d)=>{let out=[l[0]];for(let i=1;i<l.length;i++){let [a,b]=[l[i-1],l[i]],n=Math.max(1,Math.ceil(hypot(b[0]-a[0],b[1]-a[1])/d));for(let k=1;k<=n;k++)out.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}return out}
-  const put=(x,z)=>{walk=true;still();pos.set(x+6,0,z);person.set(x,0,z);vx=vy=vz=0;for(let i=0;i<40;i++)CITY.distance(x,z);CITY.step(x,z,0);onfoot.arrive();person.x=x;person.z=z;h.y=h.top=onfoot.floor(x,z,gnd(x,z)+1);h.grounded=true;onfoot.settle()}
-  const stroll=l=>{let stops=[];l=even(l,4);put(...l[0]);for(let i=1;i<l.length;i++){let [x,z]=l[i],best=1e9,stuck=0;for(;;){let dx=x-person.x,dz=z-person.z,d=hypot(dx,dz);if(d<.9)break;if(d<best-.05){best=d;stuck=0}else if(++stuck>50){stops.push(at());put(x,z);break}yaw=Math.atan2(-dx,-dz);pitch=0;tick(1,{w:true,shift:true})}
-    if(CITY.combat.state().health<1){stops.push('hurt at '+at());CITY.combat.state().health=1;put(x,z)}}still();return stops}
+  const put=(x,z,[u,w]=[x-1,z])=>{walk=true;still();let l=hypot(u-x,w-z)||1;pos.set(x-(u-x)/l*14,0,z-(w-z)/l*14);person.set(x,0,z);vx=vy=vz=0;for(let i=0;i<40;i++)CITY.distance(x,z);CITY.step(x,z,0);onfoot.arrive();person.x=x;person.z=z;h.y=h.top=onfoot.floor(x,z,gnd(x,z)+1);h.grounded=true;onfoot.settle()}
+  const stroll=l=>{let stops=[],life=CITY.combat.state().health;l=even(l,4);put(...l[0],l[1]);for(let i=1;i<l.length;i++){let [x,z]=l[i],best=1e9,stuck=0;for(;;){let dx=x-person.x,dz=z-person.z,d=hypot(dx,dz);if(d<.9)break;if(d<best-.05){best=d;stuck=0}else if(++stuck>50){stops.push(at());put(x,z,l[i+1]);break}yaw=Math.atan2(-dx,-dz);pitch=0;tick(1,{w:true,shift:true})}
+    let now=CITY.combat.state().health;if(now<life-.01)stops.push('hurt at '+at());life=now}still();return stops}
   const drive=l=>{let stops=[],p=even(l,3),i=0,wait=0,far=0,top=0;walk=false;let set=k=>{let [x,z]=p[k],q=p[Math.min(p.length-1,k+2)];still();v=0;pos.set(x,0,z);a=Math.atan2(-(q[0]-x),-(q[1]-z));setDown();for(let n=0;n<40;n++)CITY.distance(x,z);CITY.step(x,z,0)};set(0)
    for(let n=0;n<60000&&i<p.length-3;n++){while(i<p.length-1&&hypot(p[i][0]-pos.x,p[i][1]-pos.z)<Math.max(4,v*.45))i++
     let [x,z]=p[i],turn=Math.atan2(-(x-pos.x),-(z-pos.z))-a;turn=Math.atan2(sin(turn),cos(turn));tick(1,{w:v<7,s:v>10,a:turn>.04,d:turn<-.04});top=Math.max(top,Math.abs(v))

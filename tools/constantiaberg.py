@@ -34,6 +34,7 @@ LEDGE = 200              # below this the rock is granite, without beds
 CAVE = (923, 15995)      # Elephant's Eye. What it looks like is in city/constantiaberg.js
 WIDE, OPEN, DEEP = 9, 6, 34  # half its width, how far the shelf reaches out in front of its mouth, and how deep it goes in
 MAST_ROAD = ('paved', 3000)  # the only paved track of that length
+FRONT = (932, 16005.7)   # where the paths to it arrive, so that they go in by the mouth and not over its edge
 # The real trails to the cave run where the flank is now, so these take their place: from the end of a path near the first
 # point to the cave, along the way that is the easiest to walk
 TO_CAVE = [(748, 15868), (1069, 15771)]
@@ -125,6 +126,14 @@ def link(H, a, b):
     return LineString(l)
 
 
+def eased(l, H):
+    """Outside the finer grids nothing is dug out for a path. Where one is too steep to walk there, it takes an easier way round."""
+    fine = shapely.union_all([box(*g) for g in GRIDS]); s = np.arange(0, l.length, 4.); p = shapely.get_coordinates(shapely.line_interpolate_point(l, s)); y = sample(H, p)
+    bad = [i for i in range(len(s) - 1) if abs(y[i + 1] - y[i]) > 4 * 1.2 and not fine.contains(Point(p[i]))]
+    if len(bad) < 3: return l
+    a, b = max(0, bad[0] - 8), min(len(s) - 1, bad[-1] + 9); return LineString([*p[:a], *link(H, p[a], p[b]).coords, *p[b + 1:]])
+
+
 def eye(g, h):
     """Cuts the floor of the cave into the slope. Returns the ground, and for the game how the cave lies and the slope over it."""
     from scipy.ndimage import map_coordinates
@@ -143,9 +152,9 @@ def main():
     mine = max(gp.polys(land.intersection(box(*BOX)).difference(others)), key=lambda p: p.area)
     D, i0, j0, real = raised(H, grounds, land); H[j0:j0 + D.shape[0], i0:i0 + D.shape[1]] += D / 20
     R = H.copy(); R[j0:j0 + D.shape[0], i0:i0 + D.shape[1]] = np.where(D > 0, real, R[j0:j0 + D.shape[0], i0:i0 + D.shape[1]])
-    tar = streets(mine); paths = [[k, n, p] for k, n, l in walkable(ways(mine), H, R) for p in gp.lines(l.difference(tar)) if p.length > 4]
+    tar = streets(mine); paths = [[k, n, p] for k, n, l in walkable(ways(mine), H, R) for p in gp.lines(l.difference(tar)) if p.length > 4]; paths = [[k, n, eased(l, H)] for k, n, l in paths]
     for a in TO_CAVE:
-        near = min((shapely.ops.nearest_points(l, Point(a))[0] for _, _, l in paths), key=lambda p: p.distance(Point(a))); paths.append([PATH, "Elephant's Eye Trail", link(H, (near.x, near.y), CAVE)])
+        near = min((shapely.ops.nearest_points(l, Point(a))[0] for _, _, l in paths), key=lambda p: p.distance(Point(a))); paths.append([PATH, "Elephant's Eye Trail", LineString([*link(H, (near.x, near.y), FRONT).coords, CAVE])])
         l = paths[-1][2]; y = sample(H, shapely.get_coordinates(l)); print('to the cave', round(l.length), 'm, from', round(y[0]), 'to', round(y[-1]))
     # the outline reaches into the neighbours, so that the game joins it to theirs
     edge = max(gp.polys(mine.union(mine.buffer(6).intersection(others)).buffer(.2)), key=lambda p: p.area); edge = Polygon(edge.exterior).simplify(.8)
