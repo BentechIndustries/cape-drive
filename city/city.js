@@ -147,6 +147,7 @@ CITY.pond=(x,z)=>covers(basinCells(),x,z)||covers(pondCells(GP),x,z)||tablesAt(x
 CITY.park=(x,z)=>{for(let d of tablesAt(x,z))if(covers(parkCells(d),x,z))return true;return false}
 CITY.tile=(area,i,j,data)=>{
  let sq=squares.get(key(area,i,j));if(!sq)return
+ CITY.roundKerbs(area,i,j,data);CITY.lanes.tile(area,i,j,data)
  data.B=untangle(data.B)
  let green=parkCells(data) // before a garden that is laid out by hand puts its lawn into the same layer
  if(data.walls)data.walls=data.walls.filter(([x,z,r,side])=>![-1,0,1].some(k=>touches(wetCells(data),x+k*sin(r),z+k*cos(r),.2))&&!covers(green,x+4*side*cos(r),z-4*side*sin(r))) // no garden wall through a pool
@@ -172,6 +173,7 @@ CITY.tile=(area,i,j,data)=>{
   if(shut.length)data.walls=data.walls.filter(w=>!ruled.has(w)||!faces(w))}
  for(let cells of [wetCells,pondCells,pavedCells])cells.again(data) // they may have given up a pool
  CITY.layStops(area,i,j,data)
+ CITY.lanes.clear(data,i,j)
  for(let b of data.B)addHouse(b[2],b)
  let near=([x,z])=>x>sq.x-HALF-6&&x<sq.x+HALF+6&&z>sq.z-HALF-6&&z<sq.z+HALF+6,shelters=CITY.stopPosts(near)
  CITY.spread(data,[CITY.older,...beside(sq).filter(o=>o!==sq&&o.data).map(o=>o.data)],shelters.map(([x,z,room])=>({x,z,room})))
@@ -182,6 +184,7 @@ CITY.tile=(area,i,j,data)=>{
   data.trees=data.trees.flatMap(t=>{let p=roadAt(t[0],t[1])[0]>.1?t:CITY.offRoad(t[0],t[1],.4,4);return p===t?[t]:p?[[...p,...t.slice(2)]]:[]}) // none stands in a road
   data.trees=CITY.clearPosts(data.trees,posts,CITY.besideRoad)}
  if(data.trees?.some(t=>t[2]===7))data.trees=data.trees.filter(([x,z,kind,,w])=>kind!==7||!touches(pavedCells(data),x,z,w*.4)) // low bushes of the slopes
+ data.ground=data.ground?.map(([v,index])=>[new Float32Array(v),new (v.length>131072?Uint32Array:Uint16Array)(index)]) // half the memory of lists
  setTable(sq,data);sq.state='ready';scrub.cell='' // the shrubs round the player are planted again, off the paving
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
  // A building belongs to one quarter, but its far walls may be several quarters away.
@@ -192,7 +195,6 @@ CITY.tile=(area,i,j,data)=>{
   let q=quarter((x0+x1)/2,(z0+z1)/2)
   for(let cell of [sq,q])cell.reach=Math.max(cell.reach,3+Math.max(cell.x-x0,x1-cell.x,cell.z-z0,z1-cell.z))
   q.B.push(b)}
- data.marks=laneLines(data.marks||[])
  for(let kind of ['lamps','walks','cars','trees','marks','signs','signals','stops','things','local','woods','rest'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
  // a kerb is cut where it leaves a quarter, or it would only be there for those who are near its first stone
  for(let c of data.curbs||[]){let from=0,was=quarter(...c[0]);for(let n=1;n<c.length;n++){let now=quarter(...c[n]);if(now!==was||n===c.length-1){(was.things.curbs??=[]).push(c.slice(from,n+1));from=n;was=now}}}
@@ -347,16 +349,6 @@ function* shellOf(q){
  q.shell=o||new T.Group();q.shell.userData.solid=false;S.add(q.shell);if(q.blocks)q.blocks.visible=false;if(shadowed(q))if(q.blocks)shadowsRough=true;else shadowsStale=true;standIns(q.sq)}
 
 // ---------------------------------------------------------------- close by: everything you can touch
-// Lane lines come in pairs beside each other in the tables, 3 m long every 9 m like the line in the middle of a two-way
-// street. Between lanes that go the same way they are 1.5 m long with gaps of 3 m
-function laneLines(marks){
- let near=new Map(),key=(i,j)=>i*4096+j
- for(let m of marks)if(m[3]===3&&m[4]===.11){let k=key(Math.floor(m[0]/8),Math.floor(m[1]/8));near.has(k)?near.get(k).push(m):near.set(k,[m])}
- return marks.flatMap(m=>{
-  if(m[3]!==3||m[4]!==.11)return [m]
-  let [x,z,r]=m,s=sin(r),c=cos(r),i=Math.floor(x/8),j=Math.floor(z/8),twin=false
-  for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(let o of near.get(key(i+a,j+b))||[])if(o!==m&&o[2]===r&&Math.abs((o[0]-x)*s+(o[1]-z)*c)<.25)twin||=Math.abs(hypot(o[0]-x,o[1]-z)-4.5)<1.5
-  return twin?[-2.25,2.25].map(t=>[x+t*s,z+t*c,r,1.5,.11,m[5]]):[m]})}
 const paintMat=onLand(roadPaint(.86))
 function paintMesh(paint){let g=new T.BufferGeometry(),n=paint.v.length/3,N=new Int8Array(n*4);for(let i=0;i<n;i++)N[4*i+1]=127;let P=new T.BufferAttribute(new Float32Array(paint.v),3);g.setAttribute('position',P);g.computeBoundingSphere();P.onUpload(free);attribute(g,'normal',N,4,true);attribute(g,'color',new Float32Array(paint.c),3);attribute(g,'mark',new Float32Array(paint.m),4);attribute(g,'lie',new Float32Array(paint.r),1);sink(g);let o=new T.Mesh(g,paintMat);o.receiveShadow=true;return o}
 const signMat=onLand(signMaterial(),false)

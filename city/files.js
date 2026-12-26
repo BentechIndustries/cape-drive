@@ -95,6 +95,8 @@ rondebosch-main
 claremont-blocks
 claremont-main
 vineyard-road
+kerbs
+lanes
 kingsbury
 // what drives and where it stops
 taxis

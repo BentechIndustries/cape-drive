@@ -8,7 +8,7 @@
 const {grid,at3,ahead,aside,up,face,box_,turned,hip,opening,flat,look,mass,gable,cross,level}=CITY.mason
 const WHITE=0xf1f0ec,BRICK=0x63402f,BLUE=0x1b378f,METAL=0x93a3ad,GLASS=0x23292d
 // s metres along the road towards the mountain from the corner of Hatfield Street, o from the middle of the side the station is on
-const spot=(s,o)=>[2724+.519*s+.854*o,1844.4+.854*s-.519*o]
+const spot=(s,o)=>[2724+.519*s+.854*o,1844.4+.854*s-.519*o],along=(x,z)=>[(x-2724)*.519+(z-1844.4)*.854,(x-2724)*.854-(z-1844.4)*.519]
 const ALONG=Math.atan2(.519,.854),ACROSS=Math.atan2(.854,-.519)
 const within=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!=(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
 
@@ -116,8 +116,6 @@ function street(){
  for(let s of [47,60]){arrow(s,-11.5-.012*s,-1,PAINT,1);for(let o of [-14.2,-17.6])arrow(s,o-.012*s,-1)}
  for(let o of [-3.3,0])arrow(61,o,1)
  for(let [s,o] of [[33,0],[34.5,3.3],[72,0],[73.5,3.2]])arrow(s,o,1,YELLOW)
- // where people cross the other half, and the line the cars wait at
- for(let [s,w] of [[24.6,.12],[27.3,.12],[29.2,.3]])line(s,-10.4,s,-19.6,w,PAINT)
  // keep left: the round blue sign at the head of the strip
  {let [x,z]=spot(35.5,-7.6),g=gnd(x,z);pole(0x6f5236,x,1.15,z,.09,2.3,.09)
   let at=(a,y,o)=>[x+a*.854-o*.519,g+y,z-a*.519-o*.854],disc=(r,o,c)=>face('trim',Array.from({length:18},(_,i)=>at(r*cos(i*PI/9),2.35+r*sin(i*PI/9),o)),[-.519,0,-.854],c,13)
@@ -223,6 +221,9 @@ CITY.local.push((area,i,j,data)=>{
  // nothing by rule on the forecourt, on the strip or in front of the hall
  let kept=[YARD,[spot(0,-5),spot(88,-5),spot(88,-10.4),spot(0,-10.4)],[[-1,.5],[-1,-6],[20,-6],[20,.5]].map(q=>CROSS.at(...q)),[[33,-3],[33,-7],[73,-6.5],[73,-2.4]].map(q=>CROSS.at(...q))],clear=t=>!kept.some(p=>within(t[0],t[1],p))
  for(let k of ['trees','cars','walls'])if(data[k])data[k]=data[k].filter(clear)
+ // no lane line beside the bay of the bus stop. Then where people cross the other half, and the line the cars wait at
+ data.marks=(data.marks||[]).filter(m=>{let [s,o]=along(m[0],m[1]);return m[4]!==.11||s<53||s>71||o<0||o>4})
+ for(let [s,w] of [[24.6,.12],[27.3,.12],[29.2,.3]])data.marks.push([...spot(s,-15),ACROSS,9.2,w,0,1])
  data.trees.push([...spot(17.6,10.6),2,12,8],[...strip(76),7+1,5.6,6],[2789.4,1919.2,0,7.5,6],...[[.12,7.5],[.32,8.4],[.5,7.2],[.68,8.8],[.88,7.8]].map(([t,h],i)=>[2756.6+19*t,1835.2+20*t,i%2*2,h,5.2])) // the gum at the corner, a milkwood on the strip, and the tree at the way out
  let taken=(l,free)=>l.filter((_,i)=>!free.includes(i));data.cars.push(...taken(FRONT,[5]),...taken(BACK,[0,4]))
  let local=data.local??=[];local.push([...strip(24),26,()=>planting(9,42)],[...strip(60),26,()=>planting(42,79)],[...CROSS.at(9,-3),14,garden],[...CROSS.at(53,-6),24,front])})

@@ -483,9 +483,7 @@ CITY.local.push((area,i,j,data)=>{
  let clear=(x,z)=>data.B.some(b=>b.front&&inside(x,z,b[2]))
  if(data.trees)data.trees=data.trees.filter(([x,z])=>{let [s,d,on]=near(x,z);if(clear(x,z))return false;if(!on)return true;return s>640&&d>18&&s<722||s>1045&&d>17&&s<1185||s>1186&&abs(d)>12})
  if(first&&!(area==='claremont'&&j===13))for(let [s,d,h,w,kind] of TREES){let [x,z]=spot(s,d);if(mine(x,z))(data.trees??=[]).push([round(x*10)/10,round(z*10)/10,kind,h,w])}
- if(first&&i===14&&(j===15||j===16))grove(data,mine)
- // the table rounds places to 10 cm, as much as the middle line is wide, which made it jump from side to side
- if(data.marks)data.marks=data.marks.map(m=>{let [s,d]=along(m[0],m[1]);if(m[3]<4||abs(d)>.9||s<2||s>640)return m;let [x,z]=spot(s,0),[u,v]=spot(s+.5,0),[a,b]=spot(s-.5,0);return [x,z,atan2(u-a,v-b),4.12,...m.slice(4)]})})
+ if(first&&i===14&&(j===15||j===16))grove(data,mine)})
 
 let named=ROWS.flatMap(([,,f])=>[f,...(f.cut||[]).map(q=>q[2])]).flatMap(f=>f.shops||[])
 CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...named])]

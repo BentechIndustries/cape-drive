@@ -17,6 +17,7 @@ The README explains how the game is put together. These rules are easy to miss:
   * `node tools/check_steps.js --at x,z,radius` where there are public steps: nothing may stand on one or shut it off from its street
   * `node tools/check_traffic.js --at x,z,radius` for roads without traffic, after adding streets
   * `node tools/check_water.js` after adding water or an area with ponds: no car may get onto a pond or a dam, and whoever falls in has to get out
+  * `node tools/check_lines.js --at x,z,radius` for lane lines, stop lines and zebras that cross, jump or lie where they shouldn't, after adding or changing streets
   * `node tools/check_map.js map.jpg` after adding or changing an area: look at the picture of the map, and nothing may lie over the sea
   * `node tools/check_memory.js` for the memory an older iPhone needs is **not** part of this. It is run once, at the end, when all the features of the first version are in, and no change waits for it. Do let a big landmark wait until somebody is near, with a `near` line in `city/files.js`
 * **A new file gets a line of its own in `city/files.js`**, where it has to load, and no script tag in `index.html`. Git keeps the lines of both sides when two branches are joined, so nobody has to sort them out by hand.
