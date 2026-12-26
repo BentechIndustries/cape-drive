@@ -18,6 +18,7 @@ const within=([a,b,c,d,e,f],x,z)=>{let p=(c-a)*(z-b)-(d-b)*(x-a),q=(e-c)*(z-d)-(
 function openSea(x,z){
  if(!sheets){let p=water.geometry.attributes.position,ix=water.geometry.index;sheets=[];for(let i=0;i<ix.count;i+=3)sheets.push([0,1,2].flatMap(k=>[p.getX(ix.getX(i+k)),p.getZ(ix.getX(i+k))]))}
  return sheets.some(t=>within(t,x,z))}
+CITY.openSea=openSea
 // metres of water above the feet of someone at height y, or 0 where it is dry
 CITY.waterDepth=(x,z,y)=>{
  if(mall?.on)return 0
