@@ -48,6 +48,7 @@ const {outOf,aboard,send,goHome,climbTo}=p
 // ---------------------------------------------------------------- how much trouble
 // combat.js calls this for every blow of the player that lands
 function hit(h){
+ if(h.party)CITY.strollers.struck(h) // their bodyguards see to it at once, whoever else comes later
  if(mall?.on)mall.struck?.(h) // city/mall-guards.js: security sees or hears it
  if(h.keeper){CITY.stadiumGuards.struck(h);return} // guards with a place of their own look after themselves
  quiet=0;if(!mall?.on&&CITY.police?.struck(h)||h.police)return // no longer a matter for a private company

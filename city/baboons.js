@@ -540,10 +540,10 @@ function kicked(k){ // the kicks of city/combat.js, as long as the leg is out
  if(!alive.length)return
  let reach=k.kind==='slide'?1.35:1.6,b=ahead(reach,.45);if(!b||k.hit.has(b))return
  if(strike(k.kind,reach))k.hit.add(b)}
-function shotBy(p,u,far){ // a bullet of the player's, from p along u: the nearest one in its way
+function shotBy(p,u,far,blow=4){ // a bullet of the player's, or something thrown, from p along u: the nearest one in its way
  let best=null,d=far;for(let b of alive){if(b.mode==='out')continue;let x=b.at.x-p.x,y=b.at.y+.38*b.size-p.y,z=b.at.z-p.z,s=x*u.x+y*u.y+z*u.z;if(s>0&&s<d&&hypot(x-u.x*s,y-u.y*s,z-u.z*s)<.3*b.size+.08){d=s;best=b}}
  if(!best)return null
- hit(best,u.x,u.z,4,5,2);return {d}}
+ hit(best,u.x,u.z,blow,5,2);return {d}}
 function tear(){ // R: whatever hangs on to the player, or is about to, is torn off and thrown
  if(!walk)return false
  let lx=-sin(yaw),lz=-cos(yaw),b=hanging()[0]||alive.find(b=>b.act==='spring'&&b.mode==='hop'&&off(b.at,person)<1.9&&(b.at.x-person.x)*lx+(b.at.z-person.z)*lz>0);if(!b)return false
