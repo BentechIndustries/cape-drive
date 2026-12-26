@@ -68,7 +68,7 @@ function hall(){
  // the way in, towards the place where the road ends, under a slab on two posts
  let [x,z]=HALL.at(HW,0),n=aside(HALL,1);for(let t of [-2.6,0,2.6])opening(x+t*n[2],z-t*n[0],.02,2.2,2.7,n[0],n[2],0x5d6467,{round:false,nxw:2,nyw:2,rim:.1})
  box_('shell',HALL,HW+1.6,0,3.15,3.2,.28,10,0xe4e3dd,13);for(let b of [-4.5,4.5])box_('trim',HALL,HW+2.8,b,-.2,.24,3.4,.24,BLUE,13)
- let g=grid(...HALL.at(HW+3.22,0),-HALL.uz,HALL.ux);words('YSTERPLAAT',g,0,HIGH-1.02,7,.62);let m=grid(...HALL.at(0,-HD-.12),HALL.ux,HALL.uz);words('YSTERPLAAT',m,0,HIGH-1.02,7,.62)
+ let g=grid(...HALL.at(HW+.12,0),-HALL.uz,HALL.ux);words('YSTERPLAAT',g,0,HIGH-1.02,7,.62);let m=grid(...HALL.at(0,-HD-.12),HALL.ux,HALL.uz);words('YSTERPLAAT',m,0,HIGH-1.02,7,.62)
  {let [X,Z]=HALL.at(0,-HD),q=ahead(HALL,-1);opening(X,Z,.02,2.4,2.7,q[0],q[2],0x5d6467,{round:false,nxw:2,nyw:2,rim:.1})}
  CITY.mason.flat([[-HW,-HD],[HW,-HD],[HW,HD],[-HW,HD]].map(q=>HALL.at(...q)),HIGH-.05,0xa9aba8);for(let [a,b] of [[-5,3],[-2.6,3],[4,-4]])box_('trim',HALL,a,b,HIGH-.1,1.7,1.1,1.2,0xc9ccca,13)}
 // the roof over the footbridge, from the goods line to the south platform, open at the sides
