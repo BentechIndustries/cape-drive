@@ -67,6 +67,7 @@ rondebosch-ground
 island
 table-data
 devils-peak-data
+karbonkelberg-data
 edge
 map-view
 bakoven-land
@@ -74,6 +75,7 @@ llandudno-land
 victoria-land
 houtbay-land
 tafelberg-land
+karbonkelberg-land
 houtbay-harbour-data
 kirstenbosch-land
 newlandsforest-land
@@ -162,6 +164,7 @@ bowl-towers
 camps-beach
 atlantic
 table
+paths
 cableway
 roadside
 fynbos
