@@ -84,6 +84,8 @@ function involve(h,fights,style){
  h.hides??=CITY.knives?.has(h)?'knife':CITY.spray?.has(h)?'spray':'';if(fights&&h.hides&&!tool(h))h.spare=clock+chance(...things(h).SOON)
  h.brawl.hp0=h.brawl.hp;h.idle=false;h.dir=1;if(was_back(h))h.r+=PI
  h.brawl.pace=fights?chance(3.9,4.8):chance(3.7,5.4);brawlers.add(h);return h.brawl}
+// What somebody has in a pocket comes out soon, also for one who turns on the player only later: city/chasers.js
+const draws=h=>{if(h.hides&&!tool(h))h.spare=clock+chance(...things(h).SOON)}
 const was_back=h=>h.brawl.was.dir<0
 // back on their own route, as if nothing had happened
 function release(h){
@@ -1831,6 +1833,6 @@ function maul(h,dx,dz,much){
  letsGo(h,dx,dz);front.delete(h);topple(h,dx,dz,'punch');b.rag=h.rag;b.out=true;b.t=0;b.wait=chance(14,22);b.act='down'}
 // a hard landing: n is the share of the health it costs
 const fell=(n,how)=>{if(out)return;health-=n;hurtAt=clock;flash=1;knockedOut();if(out)out.rest=how==='fall'?onfoot.rested:how?.wake}
-const api={moves:PUNCHED,tool,gang,grip,held,baton,MOST,arrest,fighting,go,face,unwatch,resume,count:k=>{let n=0;for(let h of brawlers)if(h.brawl?.act==='watch'&&(k==='near'?h.brawl.near:h.brawl.kind9===k))n++;return n},COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,shot,kickOff,stone,pelt,willFight,STYLES,styleOf,free,blocked,reach,alarm,attack,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},hands:h=>toss?.h===h||barge?.h===h||parry?.h===h||loose?.h===h||kick?.h===h||!!kick?.hit.has(h),focus:slowDown,shoulders,dodge,grab:seize,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
+const api={moves:PUNCHED,tool,gang,grip,held,baton,MOST,arrest,fighting,go,face,unwatch,resume,count:k=>{let n=0;for(let h of brawlers)if(h.brawl?.act==='watch'&&(k==='near'?h.brawl.near:h.brawl.kind9===k))n++;return n},COUNTER,ledge,carried:h=>!!holds(h)?.over,hurt:fell,shot,kickOff,stone,pelt,willFight,STYLES,styleOf,free,blocked,reach,alarm,attack,draws,brawlers,live,land,move,punch,blow,press:()=>{pressed=clock},hands:h=>toss?.h===h||barge?.h===h||parry?.h===h||loose?.h===h||kick?.h===h||!!kick?.hit.has(h),focus:slowDown,shoulders,dodge,grab:seize,arm,step,draw,tempo,hint:'',isWoman,gritOf,involve,release,state:()=>({health,kick:kick?.kind,out:!!out,falling:falling.length,toss:toss&&{t:toss.t,hit:!!toss.h,back:!!toss.back},parry:parry&&{t:parry.t,strike:parry.strike},ready,slow})}
 Object.assign(api,{maul,knockOff,weight,safe:()=>clock<safeUntil}) // for city/baboons.js
 return api})()

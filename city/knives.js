@@ -8,8 +8,8 @@
 CITY.knives=(()=>{
 const {weapons,boxing,combat:fight}=CITY,V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 // Who has one. Of the weapons that victims of street robberies told Stats SA about, 62 % were knives and 37 % guns (Victims of Crime
-// 2018/19). For others who hit back it is a guess.
-const SHARE={robber:.62,other:.12},SOON=[.5,1.6] // SOON: seconds until it comes out
+// 2018/19). For the tikkop (city/chasers.js) and for others who hit back it is a guess.
+const SHARE={robber:.62,tikkop:.4,other:.12},SOON=[.5,1.6] // SOON: seconds until it comes out
 const BIG=1.3 // so much bigger in the hands of others, or nobody would see it coming
 const ASKEW=.72 // it lies across the palm, so it points so much further forward than the thumb does, in radians
 
@@ -53,16 +53,17 @@ const SLASH={hand:[GUARD.hand,[.44,.06,.14],[.34,.02,.54],[-.18,-.06,.5],[.6,-.1
  other:[GUARD.other,[.12,-.04,.46],[.16,-.08,.3],[.2,-.12,.16]]}
 const hands=b=>b.kind==='slash'?SLASH:STAB
 // Asked once for each person, when they first get into a fight
-const has=h=>!(h.guard||h.tough||h.crew||h.pistol||h.peaceful||fight.isWoman(h)||Math.random()>SHARE[h.jacker||h.robber?'robber':'other'])
+const has=h=>!(h.guard||h.tough||h.crew||h.pistol||h.peaceful||fight.isWoman(h)||Math.random()>SHARE[h.tikkop?'tikkop':h.jacker||h.robber?'robber':'other'])
 const stock=[];let told=0
 function out(h){
  let o=stock.find(o=>!o.userData.by);if(!o){o=make();o.scale.setScalar(BIG);o.visible=false;S.add(o);handheld.push(o);stock.push(o)}
  weapons.give(h,'knife',o)
- let {x,z}=h,rob=!!(h.jacker||h.robber);clicks(V3(x,cam.position.y,z));CITY.tempers?.shout(h,rob?'blade':'keepoff');fight.alarm(x,z,true,1)
+ let {x,z}=h,rob=!h.tikkop&&!!(h.jacker||h.robber); // the tikkop is after nobody's phone
+ clicks(V3(x,cam.position.y,z));CITY.tempers?.shout(h,rob?'blade':'keepoff');fight.alarm(x,z,true,1)
  CITY.response.tell(told++<3?'They have a knife! Run, or press R on red to take it':'They have a knife!')}
 const away=h=>weapons.takeBack(h,'knife')
 // Taken off them, or dropped. Without it robbers often run
-function lost(h){away(h);h.hides='';let b=h.brawl;if(b&&(h.jacker||h.robber)&&Math.random()<.5)b.fights=false}
+function lost(h){away(h);h.hides='';let b=h.brawl;if(b&&!h.tikkop&&(h.jacker||h.robber)&&Math.random()<.5)b.fights=false}
 
 // ---------------------------------------------------------------- in the player's hand
 const HOLD=[.2,-.25,-.42,-.3,.5,-.85]

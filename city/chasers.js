@@ -266,7 +266,7 @@ function bothered(h,dt){
 function says(h,words){impactSound('land',3,h);CITY.tempers?.shout(h,words)}
 // He goes for the player. The others who hang about there come along, each in their own time, but seldom all of them
 function rage(h,why){
- let b=h.brawl,o=h.trip,first=!mob().length;h.angry=true;h.jacker=true;if(h.move===drift)h.move=null;b.fights=true;b.hp=b.hp0=Math.min(b.hp,h.grit);b.pace=PACE;o.blind=0;o.due=0;o.whim=null;o.off=false;h.lostHim=false
+ let b=h.brawl,o=h.trip,first=!mob().length;h.angry=true;h.jacker=true;if(h.move===drift)h.move=null;b.fights=true;b.hp=b.hp0=Math.min(b.hp,h.grit);b.pace=PACE;fight.draws(h);o.blind=0;o.due=0;o.whim=null;o.off=false;h.lostHim=false
  if(b.act==='go'||b.act==='still'||b.act==='flee'){b.act='square';b.t=0;b.wait=0;b.cool=chance(.1,.4)}
  if(first){
   if(why)CITY.response.tell(why)
@@ -342,8 +342,8 @@ function live(h,dt){
 // street run under both bridges too, so places() leaves out the tracks, the platforms, the road and the strip between its two
 // halves. They come and go where the player can't see it.
 // at: the middle of that ground. round: how far it goes. most: how many of them there are at once.
-// home: where the others live, x, z and how far round it he keeps away (city/rough.js)
-const THERE=[{at:[4200,1112],round:34,most:2,home:[4201,1130.5,10]},{at:[4465,1182],round:66,most:3,home:[4459.5,1213.5,12]}]
+// home: where the others live, x, z and how far round it he keeps away (city/rough.js). knife: where one lies on the ground
+const THERE=[{at:[4200,1112],round:34,most:2,home:[4201,1130.5,10]},{at:[4465,1182],round:66,most:3,home:[4459.5,1213.5,12],knife:[4462,1197]}]
 const STEP=3,KERB=1.5 // metres from one possible place to the next, and from the road
 const APART=6,TOGETHER=24,NEAR=112,NEXT=[20,45] // how far from one another at least and at most, from how near the player, and seconds after a knockout until somebody else comes
 const locals=[]
@@ -361,12 +361,22 @@ function outside(h){ // gone, or due to go
  let b=h.brawl,p=you(),d=hypot(h.x-p.x,h.z-p.z);if(d>NEAR+4)return true
  if(h.climb||!b.out&&!h.angry&&hypot(h.x-h.trip.base[0],h.z-h.trip.base[1])<20||(h.trip.look=(h.trip.look||0)-1)>0)return false
  h.trip.look=15;return !(h.angry&&!b.out||b.out&&b.t<4||!hidden(h))}
+// An Okapi on the ground among them (city/weapons.js). Once it has been taken, the next is there after the player has been away
+function lay(s){
+ let {weapons}=CITY
+ if(s.laid)return
+ s.laid=true
+ if(weapons.lying.some(l=>l.o===s.blade))return
+ let [x,z]=s.knife;s.blade=weapons.make('knife')
+ weapons.loose(s.blade,look.set(x,gnd(x,z)+.05,z),new T.Quaternion(),[0,0,0])}
 function people_(){
+ if(mall?.on)for(let s of THERE)s.laid=false // whatever lay outside is cleared away indoors
  if(intro||arriving||mall?.on||mall?.mission)return
  let p=you()
  for(let s of THERE){
-  if(hypot(s.at[0]-p.x,s.at[1]-p.z)>s.round+NEAR)continue
+  if(hypot(s.at[0]-p.x,s.at[1]-p.z)>s.round+NEAR){s.laid=false;continue}
   if(!s.spots)places(s)
+  if(s.knife)lay(s)
   let here=locals.filter(h=>h.site===s);for(let h of here)if(h.brawl?.out&&!h.trip.floored){h.trip.floored=true;s.next=clock+chance(...NEXT)}
   if(!s.spots.length||clock<s.next||here.filter(h=>!h.brawl?.out).length>=s.most||here.length>s.most+2)continue
   for(let n=0;n<20;n++){
