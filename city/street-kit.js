@@ -130,7 +130,8 @@ function kit(e,m,ring){
   return front}
  // how far round each end of this wall a band goes: 1.1 round a square corner, .8 only where the wall bends. wrap: 'n', 's' or 'ns', the ends of the front it goes round
  let ends=wrap=>[-1,1].map(q=>{if(road)return wrap.includes((a(here+1)>0)===(q>0)?'s':'n')?1.1:.8;let far=q=>abs(along(x+q*l/2*tx,z+q*l/2*tz)[1]);return far(q)<far(-q)?1.1:.8})
- let k={l,m,e,a,y0,part,V,ends,top:m.top-y0,first:m.ground-y0,road,edge,s:here,south:!road&&nx*ux+nz*uz>0,north:!road&&nx*ux+nz*uz<0,on:s=>abs(a(s))<l/2-.2,
+ // near: which end of this wall is nearer the road, 1 or -1, for the walls that do not face it
+ let k={l,m,e,a,y0,part,V,ends,near:abs(along(x+tx,z+tz)[1])<abs(along(x-tx,z-tz)[1])?1:-1,top:m.top-y0,first:m.ground-y0,road,edge,s:here,south:!road&&nx*ux+nz*uz>0,north:!road&&nx*ux+nz*uz<0,on:s=>abs(a(s))<l/2-.2,
   // the place to give for a point that many metres from the middle of this wall, whichever way it faces
   at:q=>road?here+q/(tx*ux+tz*uz||1):q,
   // a flat piece on the wall between two places, from height y, h high, standing out as far as `out`; `from`: only its outer part, from that distance on
@@ -197,6 +198,16 @@ function kit(e,m,ring){
    for(let o of [-1,1]){let at=V(q+o*(thick/2+.03),y+h/2,out+w/2);if(level)write(ink,text,at,[-nx*o,0,-nz*o],[0,1,0],[tx*o,0,tz*o],w*share,size,c,face);else write(ink,text,at,[0,1,0],[nx*o,0,nz*o],[tx*o,0,tz*o],h*share,size,c,face)}},
   // an open railing, `out` from the wall
   rail(s0,s1,y,h,out,c){let r=run(s0,s1);if(!r)return;let [X,,Z]=V(r[0],0,min(out,edge));panel(store('rail',X,Z),X,Z,y0+y,y0+y+h,r[1],nx,nz,seen(c),NOWIN,[17,.3,0,0],h)},
+  // A balcony of any plan: its edge as [s, metres out] from the wall round to the wall again. c and `high`: its front, 'brick' as a type too;
+  // rail: [colour, height] of a railing on that front, or in place of it when `high` is 0; cap: a coping; slab: [thickness, colour] of its floor
+  balcony(line,y,{c=0xe9e7e0,high=.95,thick=.12,cap,rail,slab=[.2,0xe9e7e0],type=8}={}){
+   let P=line.map(([s,o])=>[a(s),min(o,road?edge:9)]);if(P.some(([q])=>abs(q)>l/2+1.3))return;if(P[0][0]>P.at(-1)[0])P.reverse()
+   let C=seen(c),F=seen(slab[1]),low=y-slab[0],brick=type==='brick',up=y+high,tri=T.ShapeUtils.triangulateShape((turn(P)<0?[...P].reverse():P).map(v=>new T.Vector2(...v)),[]),Q=turn(P)<0?[...P].reverse():P
+   for(let t of tri)for(let [v,n] of [[y,1],[low,-1]])piece(t.map(i=>V(Q[i][0],v,Q[i][1])),[0,n,0],F,13)
+   P.slice(1).forEach((q,i)=>{let p=P[i],L=hypot(q[0]-p[0],q[1]-p[1]);if(L<.05)return;let u=(q[0]-p[0])/L,v=(q[1]-p[1])/L,N3=[-v*tx+u*nx,0,-v*tz+u*nz],at=(e,h,o)=>V(e[0]-v*o,h,e[1]+u*o),wall_=(h0,h1,o,k,c_,ty,b)=>piece([at(p,h0,o),at(q,h0,o),at(q,h1,o),at(p,h1,o)],N3.map(n=>n*k),c_,ty,b)
+    wall_(low,y,0,1,F,13);if(high){wall_(y,up,.012,1,C,brick?8:type,brick);wall_(y,up,-thick,-1,C,brick?8:type,brick);let [e,o]=cap===undefined?[C,0]:[seen(cap),.03];piece([at(p,up+o,.012+o),at(q,up+o,.012+o),at(q,up+o,-thick-o),at(p,up+o,-thick-o)],[0,1,0],e,13);if(o)for(let [k,b] of [[1,.012+o],[-1,-thick-o]])wall_(up-.05,up+o,b,k,e,13)}
+    if(rail&&L>.25){let [X,,Z]=V((p[0]+q[0])/2+v*.05,0,(p[1]+q[1])/2-u*.05);panel(store('rail',X,Z),X,Z,y0+up,y0+up+rail[1],L,N3[0],N3[2],seen(rail[0]),NOWIN,[17,.3,0,0],rail[1])}})
+   made.push([P[0][0],P.at(-1)[0],low,up,max(...P.map(q=>q[1])),.02])},
   // a strip along a line on the wall, corner by corner as s and height: the coping of a gable
   line(p,w,c,out=.12,thick=.3){for(let i=1;i<p.length;i++){let [a0,b0]=p[i-1],[a1,b1]=p[i],n=hypot(a1-a0,b1-b0),u=(a1-a0)/n*w*.35,v=(b1-b0)/n*w*.35,p_=-(b1-b0)/n*w/2,q_=(a1-a0)/n*w/2;k.shape([[a0-u-p_,b0-v-q_],[a1+u-p_,b1+v-q_],[a1+u+p_,b1+v+q_],[a0-u+p_,b0-v+q_]],c,out+i%2*.012,13,thick)}},
   // a gable on top of the wall with its coping: the right half of its outline, as shares of half its width and of its height
@@ -378,7 +389,7 @@ const things={
  // the steel hoops round a young street tree
  guard:(s,d,c=0x8b9298)=>placed(s,d,1,({x,z,g})=>{for(let i=0;i<6;i++){let t=i*PI/3;block(store('trim',x,z),x+.36*cos(t),z+.36*sin(t),g-.05,1.1,.035,.035,1,0,seen(c),13,.3)}let {level,turned}=CITY.mason;level(g);for(let y of [.5,.98])turned('trim',x,z,[[.35,y],[.385,y],[.385,y+.04],[.35,y+.04]],10,seen(c).getHex());solidAt(x,z,.4)}),
  // a board on posts beside the road, from s0 to s1, its foot at height y: words are [text, share of the length from its north end where the middle is, y, size, width, colour]
- billboard:(s0,s1,d,y,h,c,words=[],{posts=3,post=0x8b9094,r=.05,back=0xb9bcbe}={})=>placed((s0+s1)/2,d,(s1-s0)/2+1,({ux,uz})=>{
+ billboard:(s0,s1,d,y,h,c,words=[],{posts=3,post=0x8b9094,r=.05,back=0xb9bcbe}={})=>placed((s0+s1)/2,d,(s1-s0)/2+1,function billboard({ux,uz}){
   let [A,B]=[spot(s0,d),spot(s1,d)],L=hypot(B[0]-A[0],B[1]-A[1]),tx=(B[0]-A[0])/L,tz=(B[1]-A[1])/L,o=d>0?-1:1,n=[-tz*o,tx*o],mx=(A[0]+B[0])/2,mz=(A[1]+B[1])/2,g=max(gnd(...A),gnd(...B),gnd(mx,mz)),R=[n[1],0,-n[0]],ink=scribe()
   box(mx,mz,g+y,h,L,.07,...n,c);box(mx-n[0]*.05,mz-n[1]*.05,g+y+.02,h-.04,L-.04,.04,-n[0],-n[1],back)
   for(let i=0;i<posts;i++){let t=posts>1?.06+.88*i/(posts-1):.5,x=A[0]+(B[0]-A[0])*t-n[0]*.1,z=A[1]+(B[1]-A[1])*t-n[1]*.1,e=gnd(x,z);box(x,z,e-.15,g+y+h*.9-e+.15,r*2,r*2,...n,post);solidAt(x,z,r+.02)}
@@ -395,7 +406,7 @@ const things={
   piece(top,n,seen(c),type);piece(low,n.map(v=>-v),seen(under),13);top.forEach((a,i)=>{let b=top[(i+1)%4],e=[(a[0]+b[0])/2-mid[0],0,(a[2]+b[2])/2-mid[1]],t=[b[0]-a[0],b[2]-a[2]],m=[t[1],0,-t[0]];if(m[0]*e[0]+m[2]*e[2]<0)m=m.map(v=>-v);piece([a,b,low[(i+1)%4],low[i]],m,seen(c),13)})
   let [ux,uz]=way((s0+s1)/2);for(let i=0;i<posts[0];i++)for(let j=0;j<posts[1];j++){let u=posts[0]>1?i/(posts[0]-1):.5,v=posts[1]>1?j/(posts[1]-1):one,[X,Z]=spot(s0+.25+(s1-s0-.5)*u,d0+(d1-d0)*(.06+.88*v)),e=gnd(X,Z);box(X,Z,e-.15,g+y-fall*(.06+.88*v)-e+.2,r*2,r*2,-uz,ux,post);solidAt(X,Z,r+.02)}}),
  // a steel box of the electricity works or a meter box on the pavement
- cabinet:(s,d,c=0x2f8f57,{w=1.3,h=1.35,deep=.5}={})=>placed(s,d,1,({x,z,g,ux,uz,at})=>{let o=Math.sign(d)||1,n=[uz*o,-ux*o];box(x,z,g-.1,h+.1,w,deep,...n,c);box(x,z,g+h,.07,w+.08,deep+.08,...n,c);for(let e of [-.25,.25]){let [X,Z]=at(e*w,-o*(deep/2+.012));box(X,Z,g+.12,h-.24,w*.44,.02,...n,new T.Color(c).multiplyScalar(.86).getHex())}let [a,b]=[at(-w/2,0),at(w/2,0)];furniture.push([...a,...b,deep/2,false])}),
+ cabinet:(s,d,c=0x2f8f57,{w=1.3,h=1.35,deep=.5}={})=>placed(s,d,1,function cabinet({x,z,g,ux,uz,at}){let o=Math.sign(d)||1,n=[uz*o,-ux*o];box(x,z,g-.1,h+.1,w,deep,...n,c);box(x,z,g+h,.07,w+.08,deep+.08,...n,c);for(let e of [-.25,.25]){let [X,Z]=at(e*w,-o*(deep/2+.012));box(X,Z,g+.12,h-.24,w*.44,.02,...n,new T.Color(c).multiplyScalar(.86).getHex())}let [a,b]=[at(-w/2,0),at(w/2,0)];furniture.push([...a,...b,deep/2,false])}),
  // a plain box, such as an office in a yard: s from, s to, d from, d to, and its two heights
  box_:(s0,s1,d0,d1,y0,y1,c,type=8)=>placed((s0+s1)/2,(d0+d1)/2,hypot(s1-s0,d1-d0)/2+1,({x,z,g,ux,uz})=>{box(x,z,g+y0-(y0?0:.3),y1-y0+(y0?0:.3),s1-s0,abs(d1-d0),-uz,ux,c,type);let [a,b]=[spot(s0+.3,(d0+d1)/2),spot(s1-.3,(d0+d1)/2)];if(!y0)furniture.push([...a,...b,abs(d1-d0)/2,false])}),
  // pointed shade nets over parked cars, n along the road and m deep, on posts
@@ -436,8 +447,8 @@ function fenced(line){
   let L=hypot(own(q)[0]-P[0],own(q)[1]-P[1]),n=p[2]==='house'||p[2]==='way'||p[2]==='gate'?1:ceil(L/24)
   for(let j=0;j<n;j++)out.push([...(j?at(p,q,j/n)||P:P),p[2]==='way'?'open':p[2],p[3]])
   if(p[2]==='way'){let look=p[3]||line[i-1]?.[3]||{},Q=own(q),d=[(Q[0]-P[0])/L,(Q[1]-P[1])/L],[X,Z]=spot((p[0]+q[0])/2,0),n=[-d[1],d[0]];if((X-P[0])*n[0]+(Z-P[1])*n[1]>0)n=[d[1],-d[0]];ways.push([(P[0]+Q[0])/2,(P[1]+Q[1])/2,L,function gateway(){
-   let h=min(2.1,look.h||1.8),bars=(a,b)=>K.stretch(a,b,'gate',{type:17,col:look.foot||look.wall||look.solid?0x2b2f31:look.col??0x2b2f31,h:h-.1})
-   if(L>3.6)bars([P[0]+n[0]*.45,P[1]+n[1]*.45],[P[0]+n[0]*.45-d[0]*L*.9,P[1]+n[1]*.45-d[1]*L*.9]);else bars(P,[P[0]+n[0]*(L-.1),P[1]+n[1]*(L-.1)])}])}})
+   let h=min(2.1,look.h||1.8),gateLeaf=(a,b)=>K.stretch(a,b,'gate',{type:17,col:look.foot||look.wall||look.solid?0x2b2f31:look.col??0x2b2f31,h:h-.1})
+   if(L>3.6)gateLeaf([P[0]+n[0]*.45,P[1]+n[1]*.45],[P[0]+n[0]*.45-d[0]*L*.9,P[1]+n[1]*.45-d[1]*L*.9]);else gateLeaf(P,[P[0]+n[0]*(L-.1),P[1]+n[1]*(L-.1)])}])}})
  let under=out.some(p=>p[3]?.low)?K.parts(out.map(p=>p[3]?.low&&p[2]!=='open'?[p[0],p[1],'wall',{h:p[3].low[0],col:p[3].low[1],cap:p[3].low[2]??p[3].low[1],t:.2}]:p[2]?[p[0],p[1],'house']:p)):[]
  return [...K.parts(out),...under].map(([p,r,fn])=>[p[0],p[1],r+1,fn]).concat(ways)}
 // Places for parked cars, [s from, s to, d from, d to, width of one, how]: 'along' the road, nose in ('in' or 'out') or at an angle
@@ -454,7 +465,7 @@ function stalls([s0,s1,d0,d1,w,how='along',colour=0]){
 // `strokes`, any other paint, [s, d, s, d, width, colour]; `bays`, see stalls()
 function build({areas,rows=[],fronts=[],wipe=[],gone=[],paved=[],plain=[],pieces=[],trees=[],lines=[],lamps,cars=[],fences=[],centre=[],strokes=[],bays=[],keep=()=>false,colours={}}){
  CITY.local=CITY.local||[]
- let ss=[...rows.map(r=>spot(r[0],r[1])),...fronts.flatMap(f=>[spot(f[0]),spot(f[1])]),...paved.flatMap(([a,b])=>[spot(a),spot(b)])],box=[min(...ss.map(q=>q[0]))-150,max(...ss.map(q=>q[0]))+150,min(...ss.map(q=>q[1]))-150,max(...ss.map(q=>q[1]))+150],mark=Symbol()
+ let ss=[...rows.map(r=>spot(r[0],r[1])),...fronts.flatMap(f=>[spot(f[0]),spot(f[1])]),...paved.flatMap(([a,b])=>[spot(a),spot(b)]),...(rows.length||fronts.length||paved.length?[]:P)],box=[min(...ss.map(q=>q[0]))-150,max(...ss.map(q=>q[0]))+150,min(...ss.map(q=>q[1]))-150,max(...ss.map(q=>q[1]))+150],mark=Symbol()
  pieces=[...pieces,...fences.flatMap(fenced)];for(let b of bays){let [l,c]=stalls(b);strokes=[...strokes,...l];cars=[...cars,...c]}
  for(let [a,b,d,kind] of centre)if(kind==='dash')for(let s=a;s+3<=b+.1;s+=4.5)strokes.push([s,d,s+3,d,.12,0]);else for(let s=a;s<b;s+=12)for(let [e,c] of kind==='double'?[[-.2,0],[.2,0]]:[[0,0]])strokes.push([s,d+e,min(b,s+12.02),d+e,.12,c])
  CITY.local.push((area,i,j,data)=>{
