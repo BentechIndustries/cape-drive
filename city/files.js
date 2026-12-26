@@ -153,6 +153,11 @@ dreyer-street
 protea-houses
 protea-road
 kingsbury
+// kerbs and road lines for all of them, then what drives and where it stops
+kerbs
+lanes-data
+lanes
+arrows
 // what drives and where it stops
 taxis
 myciti-stops

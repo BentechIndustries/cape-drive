@@ -226,7 +226,9 @@ Paint on the road goes through `paintLine`, `stopWord` and `roadArrows` in `inde
 
 **Lane lines** are worked out in `city/lanes.js` for the whole map, from the street tables. The lines in the squares' files only say which streets have any. The pieces of a street that go on into each other count as one, so a line runs on without a jump, and streets know who lies beside them.
 
-* A two-way street of 10 m or more has a solid white line down the middle, a smaller one dashes, and streets of homes nothing. One-way streets of 10 m have as many lanes as fit at 2.9 m or more. Which lines are solid follows what is usual in South Africa. The lane counts come from the width in the tables, not from the real street.
+* A two-way street of 10 m or more has a solid white line down the middle, a smaller one dashes, and streets of homes nothing. Which lines are solid follows what is usual in South Africa.
+* **How many lanes** each way, and which way their arrows point, comes from OpenStreetMap: `tools/lanes.py` writes `city/lanes-data.js` from what `tools/osm_tags.py` fetched. Run it again after adding an area. Where the map doesn't say, the width decides. `city/arrows.js` paints the arrows.
+* `CITY.lanes.place(x, z, r)` tells how the lanes lie for a driver. The cars take their line from it (`ruled9` in `city/traffic.js`).
 * Where a road splits into two halves on one piece of tar, the middle line runs on between them. A lane starts beside it once there is room for the whole lane, and the others keep their line.
 * Where one street runs into another at a slant, only the bigger one has lines on the tar they share.
 * A mark is `[x, z, heading, length, width, colour]`. A street modelled by hand that paints its own lines gives them a seventh value of 1, and they stay as they are.
@@ -555,7 +557,7 @@ Scenic roads along the coast and over the mountain have just a car now and then,
 
 `node tools/check_traffic.js` fails when a drivable road has no traffic, and names it. Run it after adding streets, for the whole map or with `--at x,z,radius` around one place. `KNOWN` in it lists the few short ramps that are left out. It also hints at roads that run on for a kilometre or more with hardly a street beside them and still have the traffic of a town: such a road may belong in `SCENIC`.
 
-* **Motorways** such as Philip Kgosana Drive use all three painted lanes of each half (`files` and `pickFile`). Cars change lanes when the one in front is slow, and get back on the middle line before they turn off or the road narrows.
+* **Motorways** such as Philip Kgosana Drive use all three painted lanes of each half (`files` and `pickFile`), and so do cars on other streets with several lanes, where the way ahead is clear for 130 m. Cars change lanes when the one in front is slow, and get back on the middle line before they turn off or the road narrows.
 * **Stop streets:** everybody but the minibus taxis halts with the nose just behind the line, for about a second. The lines come from `CITY.stopAt` where there is one.
 * **Nose to nose:** when two cars have blocked each other for 25 seconds, one backs up and lets the other through (`giveWay`).
 

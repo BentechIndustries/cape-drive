@@ -197,7 +197,7 @@ CITY.tile=(area,i,j,data)=>{
   let q=quarter((x0+x1)/2,(z0+z1)/2)
   for(let cell of [sq,q])cell.reach=Math.max(cell.reach,3+Math.max(cell.x-x0,x1-cell.x,cell.z-z0,z1-cell.z))
   q.B.push(b)}
- for(let kind of ['lamps','walks','cars','trees','marks','signs','signals','stops','things','local','woods','rest'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
+ for(let kind of ['lamps','walks','cars','trees','marks','arrows','signs','signals','stops','things','local','woods','rest'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
  // A kerb runs on through several quarters, and each draws its own part. Left whole, it was drawn with the quarter it begins
  // in, so that one half a kilometre long was missing beside the player and stopped dead at the edge of the square.
  for(let path of data.curbs||[]){let run=null,own=null
@@ -581,6 +581,7 @@ function* closeOf(q){
   let e=roadAt(x,z)[0]>=0?{x,z}:CITY.kerbside('street sign',x,z,near);e&&=CITY.boardSpot(e.x,e.z,r,.72,2.375,near)
   if(e){plates.push([e.x,e.z,r,name]);let post={kind:'street sign',x:e.x,z:e.z,from:[x,z],turn:r,half:.72};q.placed.push(post);near.placed.push(post)}yield}
  if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o);topplingNames(o)});yield
+ if(t.arrows){let o=CITY.drawArrows(t.arrows);o.geometry.boundingSphere=mid;group.add(o);yield}
  if(t.stops)work(()=>{for(let r of t.stops)CITY.stopLine(r[2]);let n=near.placed.length,{words,signs}=CITY.drawStops(t.stops.map(r=>r[2]),near);q.placed.push(...near.placed.slice(n));for(let o of [words,signs])if(o){o.geometry.boundingSphere=mid;group.add(o)}if(signs)topplingNames(signs)});yield
  let cover=(t.trees||[]).reduce((a,[,,,,w=5])=>a+PI*w*w/4,0)/HALF**2
  work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
