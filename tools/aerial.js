@@ -14,7 +14,8 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path')
 const root = path.join(__dirname, '..'), out = root + '/city/aerial'
 const BOX = [-9600, -8000, 13400, 17000], SCALE = 10 // the whole picture in game metres (west, north, east, south), and metres a pixel
-const TILE = 800, OPEN = 3200, NEAR = 700, WORKERS = 3 // flying tiles over the city and over open country, half the width of a close-up
+const TILE = 800, OPEN = 3200, NEAR = 700 // flying tiles over the city and over open country, half the width of a close-up
+const WORKERS = 2, LAPS = 25 // copies of the game at once, and after how many tiles each starts afresh: it keeps what it has built, and three of them ran out of 16 GB
 const PIXELS = 768, LEVELS = [['mid', 4.5], ['fine', 1.5]] // the squares of the map on M, and metres a pixel
 const args = process.argv.slice(2), places = args.flatMap((a, i) => a === '--at' ? [args[i + 1].split(',').map(Number)] : [])
 const some = args.includes('--new') || places.length > 0 // the rest stays as it is in the pictures there are
@@ -110,7 +111,9 @@ async function open(browser) {
   let done = 0; const began = Date.now(), share = Math.ceil(flights.length / WORKERS)
   console.log(`${flights.length} tiles for ${fresh.length} of ${sheets.length} pictures`)
   await Promise.all(pages.map(async (page, n) => {
+    let laps = 0
     for (const [x, z, size, city] of flights.slice(n * share, n * share + share)) {
+      if (laps++ === LAPS) { await page.close(); page = await open(browser); laps = 1 }
       const from = Date.now()
       const url = await page.evaluate(a => photo(...a), [x + size / 2, z + size / 2, size / 2, 1600, city])
       if (Date.now() - from > 6e4) console.log(`${Math.round((Date.now() - from) / 1000)} s for ${x},${z}: is something there never ready?`)

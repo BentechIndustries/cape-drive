@@ -32,7 +32,9 @@ newlands-cricket
 railway
 signal
 east
+paarden
 kirstenbosch
+newlandsforest
 constantia
 kenilworth
 wynberg
@@ -72,14 +74,17 @@ land
 rondebosch-ground
 island
 table-data
+devils-peak-data
 back-table-data
 karbonkelberg-data
+constantiaberg-data
 edge
 map-view
 bakoven-land
 llandudno-land
 victoria-land
 east-land
+paarden-land
 constantia-land
 kirstenbosch-land
 kenilworth-land
@@ -89,9 +94,12 @@ houtbay-land
 tafelberg-land
 karbonkelberg-land
 houtbay-harbour-data
+newlandsforest-land
+constantiaberg-land
 ground
 // names, places, shops and how the buildings of the tables look
 rails
+paarden-data
 newlands-rugby
 newlands-rugby-outside
 newlands-rugby-kelvin
@@ -142,12 +150,18 @@ claremont-main
 vineyard-road
 riverlands
 m5-places
+paarden-places
 goods-yard-tracks
 street-kit
 wynberg-main
 main-road
+main-road-kenilworth
+kenilworth-station
 main-road-wynberg
+wynberg-village
+main-road-diep-river
 wynberg-station
+diep-river-stations
 by-hand
 sunclare
 dreyer-houses
@@ -187,7 +201,7 @@ worn-data
 who
 lions-head
 underpasses
-near 3700 220 8660 13600: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
+near 3700 -920 8660 13600: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
 ponds
@@ -197,6 +211,9 @@ thibault-bridge
 near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
+place-kit
+near 8330 5630 9200 6560: rondebosch-boys
+near 2470 13490 2760 13850: klein-constantia
 constantia-streets
 near 5350 9400 6450 14350: constantia-m3
 near 1700 10800 5200 14700: vineyards-data vineyards
@@ -206,12 +223,16 @@ near 4600 10500 6250 12900: constantia-east-kit
 near 5250 11450 5750 11900: constantia-village
 near 4900 10500 6250 12700: constantia-east
 near 3850 11750 4500 12350: high-constantia
-near 6560 6800 7100 7290: place-kit vineyard feldhausen st-bernards
+near 6560 6800 7100 7290: vineyard feldhausen st-bernards
 bowl-towers
 camps-beach
 atlantic
 table
 paths
+devils-peak
+newlands-forest
+constantiaberg
+constantiaberg-forest
 back-table
 orangekloof-forest
 forest
