@@ -2095,7 +2095,7 @@ function raise(item){ // one building, from its row in the table
   if(lit)wall(low-base,low,[bay,frac,.5,base-.4],[4,seed+.61,darkFrame,brk],base)
   let ground=y0+fh
   if(shop){
-   let units=Math.max(1,Math.round(l/6.2)),uw=l/units,rows=[];shopfronts.push([x,z,units])
+   let units=Math.max(1,Math.round(l/(known.unit||6.2))),uw=l/units,rows=[];shopfronts.push([x,z,units])
    // Each shop stands on the pavement in front of it, with its door at the higher end. Neighbours on nearly the
    // same level share the line of their signs and canopy, and the line steps down where the street falls away.
    for(let i=0;i<units;i++){
@@ -2103,7 +2103,7 @@ function raise(item){ // one building, from its row in the table
     let way=Math.abs(fall)>.08?Math.sign(fall):pick<.35?-1:pick<.7?1:0,floor=Math.min(at(way*reach),ground-2.85),row=rows.at(-1)
     if(!row||Math.max(row.hi,floor)-Math.min(row.lo,floor)>.3)rows.push(row={from:i,hi:floor,lo:floor,shops:[]})
     row.hi=Math.max(row.hi,floor);row.lo=Math.min(row.lo,floor);row.shops.push({X,Z,floor,pick,door:way*reach||.01})}
-   let out=e.cover=Math.min(2.6,e.gap-1.6,space(2.6)-.2),posts_=look==='main'&&rnd()<.55,named=0
+   let out=e.cover=Math.min(2.6,e.gap-1.6,space(2.6)-.2),posts_=look==='main'&&rnd()<.55,named=known.unit?item.named||0:0
    if(known.cover!==undefined)posts_=known.cover==='posts'
    if(known.cover===0||within>ground)out=e.cover=0
    // a balcony, a veranda or a cornice at the first floor hides what is behind it, so the signs end below it
@@ -2124,6 +2124,7 @@ function raise(item){ // one building, from its row in the table
      block(trim,X+nx*.08,Z+nz*.08,sign,deep,uw-.1,.16,nx,nz,C3(board),13)
      let fit=Math.min(1,(deep-.1)/(name?.74:.5))
      if(uw>2.6)shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6)*fit,(name?.74:.5)*fit,nx,nz,sold,framed?null:[uw-.14,deep-.04,board])}
+    if(known.unit)item.named=named // in a shopping centre the names go on round the corner
     // covered pavement on posts, or a canopy hung from the wall
     if(out>1.1&&l>4){
      // a balcony or a cornice at the same height would fight with it

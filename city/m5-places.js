@@ -143,7 +143,7 @@ function yards(data,mine){
 
 // ================================================================ fronts of places that people know, and of buildings whose use the map tells
 const plain={look:'late',brick:false,flat:true,rails:false}
-const SHOP={...plain,floors:1,high:5.4,wall:0x8a9194,trim:0x6d7478,board:0x25282a,slab:0x2a2c2e,kind:0,top:.6,dark:1,cover:'posts',faces:()=>true}
+const SHOP={...plain,floors:1,high:5.4,wall:0x8a9194,trim:0x6d7478,board:0x25282a,slab:0x2a2c2e,kind:0,top:.6,dark:1,cover:'posts',unit:9,faces:(x,z,nx,nz)=>![3,5].some(d=>houseAt(x+nx*d,z+nz*d))}
 const FRONTS=[ // a point in the building, and what it looks like
  [9510,7942,{...SHOP,shops:['ASICS','Sneaker Factory','Sole Connection','Puma','Factorie','Falco Milano','Street Fever']}],
  [9616,7990,{...SHOP,shops:['Adidas Outlet','Levi\'s','Nike Factory Store','Cotton On','Reebok','Mr Price','Under Armour','Crocs','JAM Clothing']}],

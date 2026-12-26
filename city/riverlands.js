@@ -276,11 +276,11 @@ const LAMPS=[];for(let a=6;a<112;a+=17.6)LAMPS.push([a,46.7],[a+8.8,64.3])
 for(let [x,z] of [[8264.2,1938.2],[8224,1926],[8252,1914.5],[8268.6,1893],[8289.5,1880],[8268,1862],[8284.6,1857],[8258.6,1836],[8267.2,1796.3],[8236,1773],[8290,1755],[8312,1764],[8345,1744.6],[8366,1713],[8391.5,1680],[8391,1650],[8367.5,1606],[8377.8,1600]])LAMPS.push(back(x,z))
 const POTS=[[93.4,45],[96.6,45],[104,45],[93,65],[107.4,65],[110.4,65]]
 function pot(a,b){stand(a,b);slab(a-.8,a+.8,b-.8,b+.8,-.1,.95,0xb9b4a8,'trim',8,false);slab(a-.68,a+.68,b-.68,b+.68,.9,.97,0x4b4336,'trim',8,false);let [x,z]=at(a,b);furniture.push([x,z,x,z,.8,false])}
-function rampWall(){ // at its south end the street runs down into the parking under the mall, between two walls
- stand(147,57);const W=55.15,E=59.35;slab(136.4,163,W-.3,W,-.2,1.1,PALE);slab(133.6,163,E,E+.3,-.2,1.1,PALE);slab(162.7,163,W,E,-.2,2.9,PALE);slab(136,162.7,W,E,.02,.05,0x3a3b3d,'trim',8,false)
- slab(151,163,W-.3,E+.3,2.6,2.95,PALE);for(let b of [W-.15,E+.15])slab(151,163,b-.15,b+.15,1.1,2.6,0x55585a);slab(162.4,162.7,W,E,.05,2.6,0x17181a)
- for(let b of [W-.15,E+.15])post(136.6,b,-.2,4.6,.24,INK,'trim');slab(136.4,136.8,W-.4,E+.4,4,4.9,INK,'trim');sign(moved(wall('n',136.4,W-.4,E+.4),.12),'P   PARKING',4.45,4,.6)
- for(let [a0,b0,a1,b1] of [[136.4,W-.15,163,W-.15],[133.6,E+.15,163,E+.15],[162.8,W,162.8,E],[137.2,W,137.2,E]])furniture.push([...at(a0,b0),...at(a1,b1),.15,false])}
+function rampWall(){ // the parking under the mall is reached down a ramp beside the street, between two walls
+ stand(148,61.7);const W=60,E=63.4;for(let [b0,b1] of [[W-.3,W],[E,E+.3]])slab(134,163,b0,b1,-.2,1.1,PALE);slab(134.2,162.7,W,E,.02,.05,0x3a3b3d,'trim',8,false)
+ slab(151,163,W-.3,E+.3,2.6,2.95,PALE);for(let b of [W-.15,E+.15])slab(151,163,b-.15,b+.15,1.1,2.6,0x55585a);slab(162.7,163,W-.3,E+.3,-.2,2.6,0x17181a)
+ for(let b of [W-.15,E+.15])post(134.2,b,-.2,4.6,.24,INK,'trim');slab(134,134.4,W-.4,E+.4,4,4.9,INK,'trim');sign(moved(wall('n',134,W-.4,E+.4),.12),'P   PARKING',4.45,3.6,.55)
+ for(let [a0,b0,a1,b1] of [[134,W-.15,163,W-.15],[134,E+.15,163,E+.15],[162.8,W,162.8,E],[134.6,W,134.6,E]])furniture.push([...at(a0,b0),...at(a1,b1),.15,false])}
 const PATIO=[[-9,79.5],[-9,86],[2.6,86.4],[2.6,74.5]]
 function parasols(){ // tables under parasols between black railings, open towards the restaurant
  stand(-3,81);for(let [a,b] of [[-6.6,82.6],[-2.6,80.4],[-2.4,84.2],[.8,77.6],[.9,82]]){let [x,z]=at(a,b);turned('trim',x,z,[[1.7,2.25],[.05,2.95]],8,0xe9e4d6);turned('trim',x,z,[[.04,0],[.04,2.4]],5,0x5b5d5e);turned('trim',x,z,[[.42,.7],[.42,.75],[.02,.75]],8,0x8a5b3c)
@@ -300,7 +300,7 @@ function stones(k){let [x,z]=HALVES[k],[u,v]=HALVES[k+1],l=Math.hypot(u-x,v-z),g
 const HAND=[ // a place inside the building, how many storeys the table gives it, and what draws it
  ['east',-250,320,2,terrace],['east',-268,325,9,westBlock],['east',-277,390,7,eastBlock],['east',-262,250,8,gridOffice],['east',-196,134,8,()=>blueOffice(-213.9,-179,81,187.5,134)],['east',-246,160,8,()=>blueOffice(-262.5,-231,107,212.5,160)],['east',-230,52,7,westOffice],
  ['east',110,95,0,mall],['woodstock',70,10,0,sunbird],['east',-24,112,2,p=>pavilion(p,'Dashi')],['east',-9,94.6,2,p=>pavilion(p,'The Mussel Monger')],['east',-30,145,0,heritage],['east',-65,42,5,kingfisher]]
-const PLACES=[[-54,42,62,hoarding],[-96,44,52,()=>crane(-96,44,42,.9)],[-59,73.5,52,()=>crane(-59,73.5,36,2.6)],[147,57,22,rampWall],[-3,81,14,parasols],[-261,288,17,gatehouse],...HALVES.slice(1).map((q,k)=>[...back(...q),13,()=>stones(k)]),...LAMPS.map(([a,b])=>[a,b,1,()=>lamp(a,b)]),...POTS.map(([a,b])=>[a,b,2,()=>pot(a,b)])]
+const PLACES=[[-54,42,62,hoarding],[-96,44,52,()=>crane(-96,44,42,.9)],[-59,73.5,52,()=>crane(-59,73.5,36,2.6)],[148,61.7,20,rampWall],[-3,81,14,parasols],[-261,288,17,gatehouse],...HALVES.slice(1).map((q,k)=>[...back(...q),13,()=>stones(k)]),...LAMPS.map(([a,b])=>[a,b,1,()=>lamp(a,b)]),...POTS.map(([a,b])=>[a,b,2,()=>pot(a,b)])]
 const N0=Math.atan2(U[0],U[1]) // the way the streets run here
 const ZEBRAS=[[...at(1.5,59.3),N0,8],[...at(100,50.7),N0,6.4],[...at(100,59.3),N0,8],[8273.6,1915.6,-.58,7],[8266.8,1908.8,-.53,7],[8268.7,1849.7,N0,7],[8277.5,1849.6,N0,7],[8319.6,1744.2,2.07,7],[8326.9,1749.7,-1.07,7],[8373.8,1640.6,N0,7],[8385.9,1640.4,N0,7]]
 // what grows here: along a line of places, one every `gap` metres, up to `loose` metres beside it
