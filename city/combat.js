@@ -1801,10 +1801,10 @@ function drawFocus(){
 // What is about to hit the player flashes red for as long as R will counter it
 const GLINT={size:.34,color:0xff2417}
 let glintOn=null,glintFor=null
+{let c=document.createElement('canvas');c.width=c.height=64;let g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.18,'#ffb0a8');r.addColorStop(.42,'#ffffff70');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64)
+  glintOn=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),color:GLINT.color,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));glintOn.userData.solid=false;glintOn.renderOrder=5;glintOn.visible=false;S.add(glintOn)} // there from the start, so that the first blow doesn't wait for the graphics card
 function glint(h){
- let on=h&&timing(h)!=='none'&&!quick(h.brawl)?h:null;if(!on){if(glintOn)glintOn.visible=false;glintFor=null;return}
- if(!glintOn){let c=document.createElement('canvas');c.width=c.height=64;let g=c.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.18,'#ffb0a8');r.addColorStop(.42,'#ffffff70');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64)
-  glintOn=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),color:GLINT.color,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}));glintOn.userData.solid=false;glintOn.renderOrder=5}
+ let on=h&&timing(h)!=='none'&&!quick(h.brawl)?h:null;if(!on){glintOn.visible=false;glintFor=null;return}
  let home=on.body?.lods[0].parent||S;if(glintOn.parent!==home)home.add(glintOn)
  if(glintFor!==on){glintFor=on;glintOn.userData.at=clock}
  let b=on.brawl,j=b.kind==='kick'?b.hand?8:5:b.kind==='charge'?1:b.hand?14:11,p=glintOn.position.copy(on.q[j]);p.y+=on.up??ground(on.x,on.z)
