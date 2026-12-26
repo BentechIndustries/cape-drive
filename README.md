@@ -857,7 +857,10 @@ The garden is modelled by hand in `city/kirstenbosch-garden.js`. One can walk ev
 
 * **The Boomslang**, the tree canopy walkway, follows its line on OpenStreetMap. The rest follows [what was published about it](https://www.architectmagazine.com/?p=121690): about 130 m on slender columns up to 12 m high, curved steel ribs on a tube, a timber deck 1.4 to 3 m wide, wire mesh and timber rails. `walk()` works out its height: it leaves the slope where the slope falls away. Trees under it are cut off below the rails, so that one looks out over them.
 * **The conservatory** is glass on all sides with a baobab in the middle. Its outline is mapped, its height and its beds are estimates.
-* The concert stage, the ponds, Colonel Bird's Bath, the hedge of wild almonds, the protea beds, the sculptures and Gate 1 stand where the map has them. Their shapes and heights are estimates, made without pictures.
+* The concert stage, the ponds, Colonel Bird's Bath, the hedge of wild almonds, the protea beds and the sculptures stand where the map has them. Their shapes and heights are estimates, made without pictures.
+* **The visitors' centre at Gate 1** is in `city/kirstenbosch-gate.js`: the ticket hall with its pergola, the court between the shops and the steps up to the conservatory. The court lies on `CITY.shelves`, and `floorAt` holds its three levels. The car park is paved with bricks from edge to edge (`PAVED` in `tools/city.py`). Set out from aerial pictures and Street View, which were only looked at; heights are estimates.
+
+**Edinburgh Drive** has its two lanes each way, turning lanes, hard shoulder and guard rails from the tables `DUAL`, `THIRD` and `SHOULDER` in `tools/city.py`. `city/bishopscourt.js` adds the trees and hedges down the middle, every tree at its real place, the footbridge with its round ramp, the swan-necked lamps, and the walls of the gardens beside it as they look on Street View (`FRONTS`, `CITY.wallLooks`). The other streets of Bishopscourt follow the rules for quiet streets of homes.
 
 ## People
 
