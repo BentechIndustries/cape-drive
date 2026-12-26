@@ -155,6 +155,8 @@ goods-yard-tracks
 street-kit
 wynberg-main
 main-road
+main-road-kenilworth
+kenilworth-station
 main-road-wynberg
 main-road-plumstead
 wynberg-station
