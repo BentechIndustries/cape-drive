@@ -15,6 +15,7 @@
 //   reach(p)                the place to go to for a player at p: p itself, or the foot of what no guard goes up
 //   stays(h)                this one stays at his post when all the others are called
 //   entrance()              where the police come in, as {x, y, z, nx, nz}
+//   called                  how the message says where the police are, if not 'in the building'
 //   still()                 the seconds that the player has stood still, and arrest()
 // A guard h has: aware (knows of the player), hunch (0 to 1, how near he is to noticing), duty (what he is doing) and
 // radio (false once it is broken). `known` is where security believes the player to be, never more than they have seen or heard.
@@ -306,7 +307,7 @@ function comeIn(kind,two=(kind==='adt'?CITY.response:CITY.police)?.crew){
   h.was_??=h.move;h.move=kind==='adt'?crewMove:move;h.down=false
   extras.push(h);people.push(h)})
  climbers.forget()
- say(kind==='adt'?'ADT armed response is in the building':assault?'The police are in the building, and they will shoot':'The police are in the building. Don\u2019t fight',5);impactSound('radio',9,person)
+ {let spot_=own?.called||'in the building';say(kind==='adt'?'ADT armed response is in the building':assault?`The police are ${spot_}, and they will shoot`:`The police are ${spot_}. Don\u2019t fight`,5)};impactSound('radio',9,person)
  return true}
 function doorFor(){
  let doors=place.doors.map(d=>({d,at:{x:d.in[0],y:place.levels[d.level||0],z:d.in[1]}})).map(o=>({...o,far:hypot(o.at.x-person.x,o.at.z-person.z)})).sort((a,b)=>a.far-b.far)
