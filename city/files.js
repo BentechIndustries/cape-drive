@@ -163,6 +163,7 @@ camps-beach
 atlantic
 table
 paths
+back-table
 orangekloof-forest
 forest
 cableway

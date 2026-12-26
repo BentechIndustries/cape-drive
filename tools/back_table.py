@@ -140,7 +140,7 @@ def main():
     open(path, 'w', encoding='utf8').write('// The back of Table Mountain, the Twelve Apostles and Orange Kloof. Made by tools/back_table.py from Overture Maps (OpenStreetMap contributors, ODbL) and Copernicus GLO-30.\n'
         + f'CITY.heights.push(...{J(moved)})\n' + ''.join(f'CITY.fine.push({J(g)})\n' for g in out)
         + f'CITY.grounds.push({J(dict(name="back-table", i=0, j=0, w=1, h="", decks=[], edge=pts(edge.exterior.coords)[:-1], more=[]))})\n'
-        + f'CITY.backTable={J(dict(paths=loose, dams=low, huts=huts, spots=spots))}\n')
+        + f';(CITY.trails??=[]).push(...{J(loose)})\n' + f'CITY.backTable={J(dict(dams=low, huts=huts, spots=spots))}\n')
     print(len(ways), 'paths,', round(sum(l.length for *_, l in ways) / 1000, 1), 'km;', total // 1000, 'k points,', len(moved), 'moved,', len(huts), 'huts,', len(spots), 'spots, region', round(region.area / 1e6, 1), 'km2,', os.path.getsize(path) // 1000, 'kB'); print('left out:', *gone, sep='\n  ')
 
 
