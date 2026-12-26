@@ -2327,7 +2327,7 @@ function raise(item){ // one building, from its row in the table
    for(let i=0;i<n;i++){
     let d=.32*(i+.5),px=X+nx*d,pz=Z+nz*d,bottom=Math.min(grade,base,gnd(px,pz))-.4
     block(trim,px,pz,bottom,landing-bottom-i*(landing-base)/n,width,.32,nx,nz,C3(0xbdb5a6),8,0,false)}}
-  if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62){ // stoep with a lean-to roof, shallower where its posts would stand on the pavement
+  if(look==='house'&&isFront&&l>5&&(e===door)&&rnd()<.62&&known.stoep!==false){ // stoep with a lean-to roof, shallower where its posts would stand on the pavement
    let d=Math.min(1.9,space(2.6)-.6),Y=entryHeight+2.55,col=C3([0x5d6d66,0x8b8f8d,0x7a3a2c,0x38484a][Math.floor(rnd()*4)])
    if(d>=1.2&&!houseAt(x+nx*2.4,z+nz*2.4,item)&&!CITY.wallBefore(x,z,nx,nz,l,d+.2)&&!CITY.wetBefore?.(x,z,nx,nz,l,d+.2)){
     roofSlope(trim,[[x-l/2*tx+nx*d,Y,z-l/2*tz+nz*d],[x+l/2*tx+nx*d,Y,z+l/2*tz+nz*d],[x+l/2*tx,Y+.5,z+l/2*tz],[x-l/2*tx,Y+.5,z-l/2*tz]],col,12,seed,.07)
