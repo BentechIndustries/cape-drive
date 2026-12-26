@@ -968,11 +968,12 @@ def build(name):
     sport = lambda x: x['tags'].get('sport', '')
     pitch = [x for x in rows['land_use'] if x['class'] == 'pitch' and poly(x)]
     hard = [x['w'].buffer(0) for x in pitch if re.search('tennis|basket|skate|padel|netball', sport(x))]
-    turf = [x['w'].buffer(0) for x in pitch if not re.search('tennis|basket|skate|padel|netball', sport(x))]
+    tracks = [x for x in rows['land_use'] if x['class'] == 'track' and poly(x)]; races = [x['w'].buffer(0) for x in tracks if 'horse' in sport(x)]  # a racecourse is grass, whatever the map says
+    turf = [x['w'].buffer(0) for x in pitch if not re.search('tennis|basket|skate|padel|netball', sport(x))] + races
     pools = [x['w'].buffer(0) for x in rows['water'] if poly(x) and x['class'] == 'swimming_pool'] + [x['w'].buffer(2.2, quad_segs=2) for x in rows['water'] if x['w'].geom_type == 'Point' and x['class'] == 'swimming_pool']
     ponds = [x['w'].buffer(0) for x in rows['water'] if poly(x) and x['class'] in ('pond', 'reservoir', 'water', 'canal') and 'Basin' not in x['name'] and x['tags'].get('covered') != 'yes' and name != 'tafelberg']  # lawns lie over the covered ones. The one by Platteklip Gorge is on a slope
     cover = [(4, flat(p, w, 0)) for n, w, p in P if w in (4, 5) and name != 'port'] + [(5, flat(p, w, 0)) for n, w, p in P if w == 2]
-    cover += [(11, g) for g in ponds] + [(9, g) for g in hard + pools] + [(12, g) for g in turf] + [(10, g) for g in use('track')]
+    cover += [(11, g) for g in ponds] + [(9, g) for g in hard + pools] + [(12, g) for g in turf] + [(10, x['w'].buffer(0)) for x in tracks if 'horse' not in sport(x)]
     cover += [(6, x['w'].buffer(0)) for x in rows['land'] if x['class'] in ('beach', 'sand')] + [(14, x['w'].buffer(0)) for x in rows['infrastructure'] if x['class'] == 'parking' and poly(x)]
     cover += [(13, g) for g in use('railway')] + [(13, l.buffer(3, quad_segs=2)) for l in rails(rows)]  # ballast
     cover += [(2, g) for g in use('pedestrian', 'plaza')] + [(7, g) for g in use('park', 'grass', 'village_green', 'garden', 'dog_park', 'playground', 'recreation_ground', 'cemetery')]

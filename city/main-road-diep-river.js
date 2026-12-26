@@ -246,4 +246,8 @@ road.build({areas:['plumstead'],fronts:FRONTS,rows:ROWS,fences:FENCES,pieces:PIE
   [13426,13444,8.8,13.2,2.7,'slant'],[13639.4,13657,-13.4,-8.8,2.6,'in',null],[13822,13876,10.6,15.2,2.6,'in'],[13985,14012,-20,-15.4,2.6,'in'],[13948,13961.6,-10.2,-6.8,2.7,'slant',null]],
  // cars for sale, in rows
  cars:[...sale(12550,12562,5,13.6),...sale(12568,12592,9,13.8),...sale(12607,12625,7,13.6),...sale(12633,12655,8,13.4),...sale(12738,12761,9,13.2),...sale(12738,12755,7,19.4),...sale(12741,12760,6,25.4),...sale(12778,12786,3,13.2),...sale(12748,12776,6,-11.4),...sale(12788,12818,7,16,'slant'),...sale(13564,13581,8,11.6),...sale(13564,13581,8,16.8),...sale(13564,13581,8,21.8),...sale(13564,13581,7,26.8),...sale(13601,13623,6,-10.4,'slant'),...sale(13767,13787,5,-10.6,'slant'),...sale(13686,13699,4,12.6),...sale(13702,13712,3,12.6),...even(13275,13304,10).map(s=>[s,11,'in'])]})
+// A thin gap in the pavement near the cottages, where two squares of the map don't quite meet: tar for it, in tenths of a metre
+const GAPS={'14,25':[74083,129999,74093,130000,74081,130000],'14,26':[74087,130000,74110,130003,74111,130000]}
+CITY.local.push((area,i,j,data)=>{let gap=area==='plumstead'&&GAPS[i+','+j],tar=gap&&data.ground?.[4];if(!tar?.[1]||data.gapped)return
+ let n=tar[0].length/2;data.ground[4]=[[...tar[0],...gap],[...tar[1],n,n+1,n+2]];data.gapped=true})
 }
