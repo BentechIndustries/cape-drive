@@ -34,12 +34,13 @@ const outline=([a,b,c,e])=>[[b,c],[a,c],[a,e],[b,e]]
 const within=(p,d,o)=>{let hit=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>o!==p[j][1]>o&&d<(p[j][0]-p[i][0])*(o-p[i][1])/(p[j][1]-p[i][1])+p[i][0])hit=!hit;return hit}
 
 // ---------------------------------------------------------------- single faces
-// corners in the world, the way it faces, and for the pattern how far along and how far up every corner is
+// corners in the world, the way it faces, and for the pattern how far along and how far up every corner is.
+// extra: the last number of the pattern, or [what a shop sells, where its door is] for a shopfront
 function face(kind,p,n,col,type=8,uv=null,win=NOWIN,seed=.3,extra=0){
  let a=[0,1,2].map(i=>p[1][i]-p[0][i]),b=[0,1,2].map(i=>p[2][i]-p[0][i]),c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
  uv??=p.map((_,i)=>[i>0&&i<3?1:0,5+(i>1?1:0)])
  if(c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0){p=[...p].reverse();uv=[...uv].reverse()}
- quad(store(kind,p[0][0],p[0][2]),p,n,paint(col),uv,win,[type,seed,0,extra])}
+ quad(store(kind,p[0][0],p[0][2]),p,n,paint(col),uv,win,[type,seed,...Array.isArray(extra)?extra:[0,extra]])}
 const box=(d,o,y,h,wide,deep,col,{type=8,kind='trim',seed=.3,bottom=true}={})=>{let [x,z]=at(d,o);block(store(kind,x,z),x,z,y,h,wide,deep,...toWorld(0,1),paint(col),type,seed,bottom)}
 const bar=(p,q,w,col)=>CITY.stairs.bar(P(...p),P(...q),w,paint(col))
 const round=(d,o,y0,y1,r,col,n=10)=>{let M=CITY.mason,[x,z]=at(d,o);M.level(0);M.turned('trim',x,z,[[r*1.25,y0],[r*1.25,y0+r*.7],[r,y0+r],[r,y1-r],[r*1.25,y1-r*.7],[r*1.25,y1]],n,paint(col).getHex())}

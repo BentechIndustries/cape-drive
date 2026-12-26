@@ -538,6 +538,10 @@ function kicked(k){ // the kicks of city/combat.js, as long as the leg is out
  if(!alive.length)return
  let reach=k.kind==='slide'?1.35:1.6,b=ahead(reach,.45);if(!b||k.hit.has(b))return
  if(strike(k.kind,reach))k.hit.add(b)}
+function shotBy(p,u,far){ // a bullet of the player's, from p along u: the nearest one in its way
+ let best=null,d=far;for(let b of alive){if(b.mode==='out')continue;let x=b.at.x-p.x,y=b.at.y+.38*b.size-p.y,z=b.at.z-p.z,s=x*u.x+y*u.y+z*u.z;if(s>0&&s<d&&hypot(x-u.x*s,y-u.y*s,z-u.z*s)<.3*b.size+.08){d=s;best=b}}
+ if(!best)return null
+ hit(best,u.x,u.z,4,5,2);return {d}}
 function tear(){ // R: whatever hangs on to the player, or is about to, is torn off and thrown
  if(!walk)return false
  let lx=-sin(yaw),lz=-cos(yaw),b=hanging()[0]||alive.find(b=>b.act==='spring'&&b.mode==='hop'&&off(b.at,person)<1.9&&(b.at.x-person.x)*lx+(b.at.z-person.z)*lz>0);if(!b)return false
@@ -655,7 +659,7 @@ function chat(dt){ready();if((talk-=dt)>0)return;let near=alive.filter(b=>b.d<45
 // They move with the fight, so that they slow down with it, and are drawn when the camera has found its place
 const stepped=fight.step;fight.step=dt=>{stepped(dt);if(mall?.on||!(dt>0))return;for(let left=Math.min(dt,.15);left>1e-5;left-=.05)turn(Math.min(left,.05));owed+=dt;api.hint=hint}
 const before=CITY.step;CITY.step=(...q)=>{let r=before(...q);show();return r}
-const api={get list(){return alive},homes,hint:'',close:false,strike,kicked,tear,rage,scatter,voice,
+const api={get list(){return alive},homes,hint:'',close:false,strike,kicked,tear,shot:shotBy,rage,scatter,voice,
  // for the browser's console: the troop nearest to the player goes wild
  now(){let h=homes.filter(h=>h.all.length).sort((a,b)=>off(a,me())-off(b,me()))[0];if(!h)return 'There are no baboons near here. They live at: '+HOMES.map(h=>h[0]).join(', ');h.mood='calm';h.till=0;rage(h);return h.name}}
 return api})()

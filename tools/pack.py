@@ -7,7 +7,8 @@ The squares of the city are a file each. Here the ones that lie together, two by
 first and only as many as it takes, because a phone then has to fetch a whole pack for one square of it. When all of
 them are packed and there are still too many files, the lightest packs become bigger ones, four by four. city/city.js
 in that folder learns where to find them. A square that was not asked for is left alone, so nothing more is kept in
-memory than before. Run it on a copy: the game in the repository stays as it is.
+memory than before. If that is not enough either, the tables that load one after the other anyway go into one file, and
+city/files.js in that folder lists that one in their place. Run it on a copy: the game in the repository stays as it is.
 """
 import os, re, sys
 from collections import defaultdict
@@ -65,4 +66,39 @@ const packOf=({area,i,j})=>[`${area}/q${i>>2}_${j>>2}`,`${area}/p${i>>1}_${j>>1}
 CITY.pack=(area,all)=>{for(let q of squares.values())if(q.area===area&&q.state==='asked')all[q.i+'_'+q.j]?.()}
 function fetchSquare(sq){''')
 open(path, 'w', encoding='utf-8').write(code)
-print(sum('/p' in p for p in packs), 'packs of four,', sum('/q' in p for p in packs), 'of sixteen,', files, 'files')
+
+# Tables only: a file that does nothing but hand over its numbers can stand behind another one in the same file. Those with
+# code of their own stay alone, because functions and 'use strict' reach over a whole file.
+def table(name):
+    text = re.sub(r'^\s*//.*$', '', open(os.path.join(root, name + '.js'), encoding='utf-8').read(), flags=re.M).strip()
+    text = re.sub(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'', '""', text)
+    return re.match(r'CITY\.[\w.]+(=|\()', text) and not re.search(r'=>|`|/\*|\b(function|let|const|var|class|if|for)\b', text)
+
+path, bundles = os.path.join(root, 'files.js'), 0
+listing = open(path, encoding='utf-8').read()
+def together(m):
+    global files, bundles
+    rows, run, seen = [], [], set()
+    def close():
+        global files, bundles
+        if len(run) > 1:
+            bundles += 1; name = f'tables-{bundles}'
+            with open(os.path.join(root, name + '.js'), 'w', encoding='utf-8') as out:
+                for n in run:
+                    out.write(open(os.path.join(root, n + '.js'), encoding='utf-8').read().rstrip().rstrip(';') + ';\n'); os.remove(os.path.join(root, n + '.js'))
+            files -= len(run) - 1; run[:] = [name]
+        rows.extend(run); run.clear()
+    for row in m[2].split('\n'):
+        row = row.strip()
+        if row.startswith('near'): close(); rows.append(row); seen.update(row.split(':')[1].split('//')[0].split()); continue
+        for name in row.split('//')[0].split():
+            if name in seen: continue
+            seen.add(name)
+            if files - max(0, len(run) - 1) > FILES and table(name): run.append(name); continue
+            close(); rows.append(name)
+    close()
+    return m[1] + ':`\n' + '\n'.join(rows) + '\n`'
+if files > FILES:
+    listing = re.sub(r'\b(first|then):`([^`]*)`', together, listing)
+    open(path, 'w', encoding='utf-8').write(listing)
+print(sum('/p' in p for p in packs), 'packs of four,', sum('/q' in p for p in packs), 'of sixteen,', bundles, 'files of tables,', files, 'files')

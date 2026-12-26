@@ -190,7 +190,7 @@ for(let list of stones.values())many(lump,stoneMat,list,.7)
 // They are drawn from the town's height grid like everybody else, so `lift` makes up the difference to the mountain.
 {
  let onPath={pose(h){h.lift=footing(h.x,h.z)-townGnd(h.x,h.z)}}
- let add=h=>{if(h){h.manner=onPath;h.habits={sea:1};h.rank=hash(h.homeX,h.homeZ)}return h}
+ let add=h=>{if(h){h.habits={sea:1};h.rank=hash(h.homeX,h.homeZ);if(!h.rest)CITY.who?.dress(h);h.manner=onPath}return h}
  let long=trails.filter(t=>t.kind!=='steps'&&t.rows.length>40)
  for(let {rows} of long){
   let line=rows.map(q=>[q.x,q.z]),upper=gnd(...line[line.length>>1])>300
