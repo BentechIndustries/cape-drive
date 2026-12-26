@@ -269,7 +269,8 @@ class Batch{
  *[Symbol.iterator](){ // the same pair each time
   this.pack();let pair=[new T.Matrix4(),new T.Color()];for(let i=0;i<this.length;i++){this.read(i,...pair);yield pair}}}
 const batches=new Map(),batchOf=g=>{let a=batches.get(g);if(!a)batches.set(g,a=batches.plain?[]:new Batch());return a}
-const shade15=new T.Color(),inBatch=(g,c)=>{let a=batchOf(g);shade15.set(c);batches.plain?a.push([dummy.matrix.clone(),shade15.clone()]):a.add(dummy.matrix,shade15)}
+// What stands on a terrace of a house on a slope (city/villas.js) is lifted with it: the graphics card only knows the town's own ground
+const shade15=new T.Color(),inBatch=(g,c)=>{let a=batchOf(g),e=dummy.matrix.elements,up=CITY.terraces?.(e[12],e[14]);if(up)e[13]+=up;shade15.set(c);batches.plain?a.push([dummy.matrix.clone(),shade15.clone()]):a.add(dummy.matrix,shade15)}
 function shape(g,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
 dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz,'XYZ');dummy.scale.set(w,h,d);dummy.updateMatrix();inBatch(g,c)}
 const box=(...a)=>shape(cube,...a),pole=(...a)=>shape(cyl,...a),rock=(...a)=>shape(ball,...a)
@@ -969,7 +970,9 @@ const GROUND=[
  {tex:'asphalt_02',k:2.1,tint:0xc9bba8,gain:2.9,kind:0},{tex:'asphalt_02',k:5.4,tint:0xbcbfc0,gain:2.35,kind:0}, // the ballast of the railway and the concrete of the harbour
  {tex:'asphalt_02',k:5,tint:0x8a3f36,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x6f8a45,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x2f5a45,gain:.26,kind:5},
  {tex:'asphalt_02',k:5,tint:0x4fb4c4,gain:.7,kind:6}, // sports grounds: dark red round a court, olive and dark green turf, and a swimming pool
- {tex:'brick_pavement_02',k:3.3,tint:0xd98f78,gain:2.1,kind:1}] // the dark red brick of the village of Hout Bay
+ {tex:'brick_pavement_02',k:3.3,tint:0xd98f78,gain:2.1,kind:1}, // the dark red brick of the village of Hout Bay
+ {tex:'brick_pavement_02',k:1.7,tint:0xc2bebc,gain:2.75,kind:1}, // small worn setts, grey with some red in them
+ {tex:'asphalt_02',k:1.9,tint:0xcfcac2,gain:4.1,kind:0}] // pebbles in pale concrete, as on many a forecourt in Camps Bay
 // shore 'deck': the same surface on a raised road, which stands at its own height
 function groundMaterial(g,shore='top',city,wild){ // city: the town map of one square of the wider city; wild: that square lies on the open mountain
  let m=new T.MeshStandardMaterial({map:textures[g.tex],roughness:g.kind===6?.08:g.kind?.95:.86,metalness:0,envMapIntensity:.55});m.color.setHex(g.tint).multiplyScalar(g.gain);if(g.kind===6)wet.push([m,.55])
@@ -1574,7 +1577,7 @@ void facade(inout vec4 diffuse_){
  vec3 N=normalize(vN),V=normalize(cameraPosition-vAt),tg=normalize(cross(vec3(0.,1.,0.),N)+vec3(1e-5,0.,0.)),v=vec3(dot(V,tg),V.y,dot(V,N));
  fGlass=0.;fRough=.88;fAlpha=1.;fMetal=0.;fMirror=1.;fGlow=vec3(0.);fGlassN=vec3(0.);
  float far=max(px.x,px.y),grain=1.-smoothstep(.02,.12,far);
- if(type<=9){
+ if(type<=9||type==27){
   bool brick=vH.w>.85;
   if(brick&&(type<=4||type==8)){float row=floor(f.y/.075);vec2 b=vec2(f.x/.23+mod(row,2.)*.5,f.y/.075);
    float t=h21(floor(b)+vH.y);paint*=mix(.98,.76+.44*t,grain);
@@ -1628,6 +1631,17 @@ void facade(inout vec4 diffuse_){
   grain=1.-smoothstep(.05,.2,far);float joint=1.-smoothstep(.04,.14,b-a);
   paint*=mix(.93,.62+.66*id+.22*(vn(f*19.)-.5),grain);paint=mix(paint,paint*.35+vec3(.2,.185,.16),joint*.75*grain);paint*=mix(.8,1.,smoothstep(-.1,.5,f.y));fRough=.95;}
  else if(type==26){float n=vn(f*.8)*.45+vn(f*3.7)*.3+mix(.5,vn(f*vec2(33.,28.)),1.-smoothstep(.02,.09,far))*.45;paint*=.5+.9*n;fRough=.95;} // mown grass on a bank
+ else if(type==27)paint*=mix(1.,vG.w,bars(f.y-vG.z,vG.x,vG.y,px.y)); // plaster with grooves all the way up: how far apart, half as wide, where they start, how much of the light they keep
+ else if(type==28){ // the water of a swimming pool: the light that plays over its floor, and small waves that catch the sky
+  vec2 q=f*1.5+vec2(vn(f*1.1+vH.y*20.),vn(f*1.1+30.))*1.6;float net=1.-smoothstep(0.,.2,abs(vn(q*1.7)-vn(q.yx*1.7+7.7)));
+  paint*=.78+.34*vn(f*.45+vH.y*9.)+.42*net*(1.-smoothstep(.03,.2,far));fGlass=1.;fRough=.06;fMirror=.55;fGlassN=vec3(vec2(vn(f*2.3)-.5,vn(f*2.3+20.)-.5)*.07*grain,0.);}
+ else if(type==29){ // paving: length and width of a stone, how far every other row is shifted, width of the joints
+  float row=floor(f.y/vG.y);vec2 b=vec2(f.x/vG.x+mod(row,2.)*vG.z,f.y/vG.y);float t=h21(floor(b)+vH.y*7.),m=max(1.-cov(vG.w/vG.x*.5,1.-vG.w/vG.x*.5,fract(b.x),px.x/vG.x),1.-cov(vG.w/vG.y*.5,1.-vG.w/vG.y*.5,fract(b.y),px.y/vG.y)),fine=1.-smoothstep(.25,.9,far/vG.y);
+  paint*=(.9+.16*vn(f*.6+vH.y*30.)+.05*(vn(f*8.)-.5)*grain)*mix(1.,.86+.28*t,fine);paint*=1.-.42*m;fRough=.86;}
+ else if(type==30){ // a railing in panels, each with crossed bars and a ring where they meet
+  float h=vS.y,n=max(1.,floor(vS.x/.95+.5)),w=vS.x/n,x=(fract(f.x/w)-.5)*w,y=f.y-h*.5,k=(h-.22)/w,l=sqrt(1.+k*k),a=max(px.x,px.y);
+  float r=max(bar((y-x*k)/l,.012,a),bar((y+x*k)/l,.012,a))*step(.1,length(vec2(x,y)))*step(abs(y),h*.5-.1);r=max(r,bar(length(vec2(x,y))-.1,.013,a));
+  r=max(r,bar(abs(x)-w*.5,.02,px.x));r=max(r,max(1.-cov(.045,h-.05,f.y,px.y),max(bar(f.y-.11,.012,px.y),bar(h-.14-f.y,.012,px.y))));fAlpha=r;fRough=.5;}
  else paint*=.95+.1*vn(f*2.);
  fGlassN*=1.-plain;fGlow*=1.-plain;
  diffuse_.rgb=paint;}

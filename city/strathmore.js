@@ -15,8 +15,8 @@ const mid=d=>-1+TURN*d,HALFWAY=d=>d<124?3.5:2.95 // the road is a metre narrower
 const kerb=(d,s)=>mid(d)+s*HALFWAY(d)
 const WHITE=0xf1efe9,CREAM=0xe9e1d0,BEIGE=0xd8ccb8,TAUPE=0xb5a998,GREY=0x9ea1a2,SLATE=0x8492a0,COAL=0x3d4043,BLACK=0x24282a,TEAK=0x7a5234,DARKWOOD=0x4c3a2c,PALEDOOR=0xe6e4de
 const SAND=0xc3a783,TAN=0xb59a77,ASHLAR=0x9b978e,WARM=0xc89a66
-const COBBLE=0x85817b,TAR=0x5d5b58,BRICKS=0x6f564c,TILE=0x938e86,VERGE=0x566038,ROAD=0x515461,SOIL=0x8d8068,GRAVEL=0xcbbd9f,EARTH=0x8d8069,SMOKE=0x5d636b
-const LUSH=[0xd4ea86,0xb8d674,0xe4f0a0,0xa6c668],DARK=[0x9cc070,0x88ac60,0x7fa05c],GREYLEAF=[0xc4d2c0,0xaec4b4,0xd6dcc8]
+const COBBLE=0x85817b,TAR=0x5d5b58,BRICKS=0x6f564c,TILE=0x938e86,VERGE=0x566038,ROAD=0x515461,SOIL=0x8d8068,GRAVEL=0xcbbd9f,SETTS=0x8d8078,EARTH=0x8d8069,SMOKE=0x5d636b
+const LUSH=[0xd4ea86,0xb8d674,0xe4f0a0,0xa6c668],DARK=[0x9cc070,0x88ac60,0x7fa05c],GREYLEAF=[0xc4d2c0,0xaec4b4,0xd6dcc8],THICKET=[0xe2dc96,0xccc87e,0xb6ba70,0xd6cf8c]
 const NONE=0,WIDE=[4.6,.86,.12,2.65],TALL=[2.6,.6,.12,2.6],RIBBON=[3.4,.8,1.1,2.2],SMALL=[3.4,.34,.95,2.2]
 const pane=(across=3,up=1,share=.25)=>[across,up,.035,share] // glazing in thin frames, for 'skins' of type 19
 
@@ -74,11 +74,7 @@ const HOUSES={
  red1:{wings:[{r:[136.8,149.8,9.8,28],h:3.3,f:1,roof:'hip',col:0x8f4138,pitch:.52,win:[2.9,.44,.6,2.3]}],stacks:[[143.4,23.8,6.8]]},
  red2:{wings:[{r:[154,167.6,12.2,28],h:3.3,f:1,roof:'hip',col:0x8f4138,pitch:.52,win:[2.9,.44,.6,2.3]}],stacks:[[153.6,24,6]]},
  red3:{wings:[{r:[171.4,185,10,28],h:3.3,f:1,roof:'hip',col:0x8f4138,pitch:.52,win:[2.9,.44,.6,2.3]}],stacks:[[178,24,6.8]]},
- behindhedge:{wings:[{r:[206.6,218.4,14.6,29.4],h:5.4,f:2,roof:'hip',col:0x44423f,win:TALL}]},
- classic:{stand:[229,7],wings:[{r:[221.6,238.6,10.8,25.4],h:6.7,f:2,roof:'hip',pitch:.5,col:0x74797d,win:[3.3,.42,.5,2.5]},{r:[227.4,232,6.8,10.8],h:4,f:1,roof:'flat',rim:.5,win:NONE,doors:[garage(R,229.7,2.4,0x33302c,7,2.9)]}]},
- twinclassic:{stand:[250,7],wings:[{r:[242,259,10.6,25.8],h:6.7,f:2,roof:'hip',pitch:.5,col:0x74797d,win:[3.3,.42,.5,2.5],on:[[254,257,16,22,'solar']]},{r:[248.4,252,8.4,10.6],h:3.4,f:1,roof:'flat',win:NONE,front:[[R,250.2,0xb9cbd6]]}]},
- pits:{stand:[283,7.2],wings:[{r:[279.6,290,10.4,16.6],h:6.2,f:2,roof:'flat',win:WIDE,dark:1},{r:[275.8,290,16.6,22.6],h:6.2,f:2,roof:'flat',win:WIDE,dark:1},{r:[286.6,292.8,8.6,19],h:6,f:2,roof:'flat',win:SMALL,doors:[garage(R,289.6,4.6,0xa87446,21)]}]},
- brownroof:{stand:[296,7],wings:[{r:[293,299.8,7.2,15],h:3.2,f:1,roof:'gable',run:'o',pitch:.34,shingle:0x4a4038,col:0x7a4a3a,win:NONE,doors:[garage(R,296.4,4.7)]},{r:[293,299.8,15,24],h:3.2,f:1,roof:'gable',run:'o',pitch:.34,col:0x9c4a34}]},
+ brownroof:{stand:[296,7],wings:[{r:[293.3,299.8,7.2,14.8],h:3.1,f:1,roof:'lean',to:['d+'],pitch:.2,wall:0xc3c1ba,col:0x86675a,win:NONE,doors:[garage(R,296.6,4.4)]},{r:[293.3,299.8,14.8,24],h:3.3,f:1,roof:'lean',to:['d+'],pitch:.2,col:0x86675a}]},
  lowsolar:{stand:[308,8],wings:[{r:[301.4,315,10,15.2],h:4.6,f:1,roof:'lean',to:['o+'],pitch:.16,col:0x7a4a3a,win:SMALL,on:[[303,309,10.8,13.4,'solar']]},{r:[306,314.6,15.2,23.2],h:5.4,f:2,roof:'flat',win:WIDE}]},
  rust:{stand:[326,7.6],wings:[{r:[317.4,335.6,9.8,21.8],h:6,f:2,roof:'hip',pitch:.36,col:0x8f8c86,win:[3.6,.4,.6,2.3],front:[[R,326.8,0x8a4a30]],skins:[319.6,323.2,330.6,334].flatMap(d=>[[R,d-1.05,d-.55,3.5,5.4,0xa55a3c,21],[R,d+.55,d+1.05,3.5,5.4,0xa55a3c,21]])}]},
  panes:{stand:[346,8.6],wings:[{r:[340.4,358,11,21],h:5.9,f:2,roof:'flat',win:WIDE,on:[[352,358,16,18.6,'solar']]},{r:[340.4,350.4,8.8,11],h:3.1,f:1,roof:'flat',win:NONE,doors:[garage(R,345.8,5)],skins:[[R,343.6,348,1.65,2.15,0xd7dbdb,19,pane(8)]]}]},
@@ -88,6 +84,7 @@ const HOUSES={
 }
 // one house stands at an angle to the street, so it has lines of its own: a runs along its terracotta roof
 const A2=[.7682,.6402],K2=CITY.kit(at(414.6,15.4),K.toWorld(...A2),{sparse:1})
+const MODELLED=CITY.strathmoreHouses(K) // the four houses in city/strathmore-houses.js
 const ANGLED={wings:[{r:[0,18.4,0,4.6],h:6.4,f:2,roof:'gable',run:'d',pitch:.4,col:0xa85f45,win:TALL},{r:[-1,18.4,4.6,15],h:6,f:2,roof:'flat',win:WIDE,dark:1}]}
 const angledSpot=(d,o)=>{let [a,b]=[d-414.6,o-15.4];return [a*A2[0]+b*A2[1],b*A2[0]-a*A2[1]]}
 
@@ -134,24 +131,24 @@ const LINES=[
  [[111.2,9,...w(1)],[111.2,5.6,'wall',{h:.9}],[117.6,5.6,...w(1.7)],[119.2,7.4,...w(1.7)],[119.2,35.8]],
  // the three red roofs behind one long wall
  [[132.6,29,...w(1.8)],[132.6,8,...w(1.8)],[134.2,6.2,...w(1.8)],[189,6.2,...w(1.8)],[189,29.4,...w(1.8)],[164,29.2,'gate',{h:1.8,type:17,col:BLACK,pier:WHITE}],[160,29.2]],[[160,29.2,...w(1.8)],[132.6,29]],[[151.8,6.2,...side],[151.8,29.1]],[[169.6,6.2,...side],[169.6,29.2]],
- // a hedge as high as the house behind it, two white houses with grey roofs, and the lane down to the sea
- [[202.6,32,...w(2.8)],[202.45,26.2,'gate',{h:2.2,col:WHITE,type:7,pier:WHITE}],[202.4,25.1,...w(2.9)],[202.3,20.3,...w(2.9)],[201.4,9,...leaf(2.6,1.6)],[203.4,5.6,...leaf(2.6,1.8)],[220.6,5.6]],[[202.6,32,...side],[241,32,...side],[255.4,32,...side],[255.4,25.8]],[[220.6,32,...side],[220.6,5.6,...w(1.9)],[221.6,6.6,'gate',{h:2.2,col:0x33302c,type:6,pier:WHITE}],[225.8,6.8,...w(1.5,{top:.9})],[227.4,6.9]],
- [[232,6.9,...w(1.5,{top:.9})],[241,6.8,...w(1.7)],[248.2,6.8,'gate',{h:1.8,col:0xb9cbd6,type:21,pier:WHITE}],[251.8,6.8,...w(1.7,{top:.6})],[258.8,6.8,...leaf(2.5,1.1)],[263.4,6.8]],[[258.8,6.8,'bars',{h:1.35}],[258.8,5.95,'bars',{h:1.35}],[264.2,5.95,'bars',{h:1.35}],[264.2,6.8,'bars',{h:1.35}],[263.4,6.8]],[[241,32,...side],[241,6.8]],
- [[258.95,25.6,...leaf(2.4,1.2)],[258.95,28.75,...leaf(2.8,1.2)],[263.4,28.75,...leaf(2.6,1)],[263.4,6.8]],[[266.98,29.9,...w(1.8,{col:SMOKE,cap:0x6b7077})],[270.6,29.9,...w(1.8,{col:SMOKE,cap:0x6b7077})],[270.6,28.4]],
- [[270.6,28.4,...leaf(1.9)],[270.6,9.4,...leaf(1.9)],[273,7.3,...w(1.7)],[276.4,7.3,'gate',{h:1.8,col:0xa87446,type:7,pier:WHITE}],[277.6,7.3,...w(1.7)],[286.6,7.4,...w(1.7)],[286.6,8.8]],[[270.6,28.4,...side],[300.4,28.4,...side],[336.6,28.4]],[[292.8,28.4,...side],[292.8,19]],
+ // a hedge as high as the house behind it, and the lane down to the sea. The four plots between them have walls of their own, in city/strathmore-houses.js
+ [[206,29.4,...w(2.9)],[203.7,29.4,...w(2.9)],[202.45,28.5,...w(2.9)],[202.45,25.3,'gate',{h:2.2,col:WHITE,type:7,pier:WHITE}],[202.4,24.2,...w(2.9)],[202.3,11.6,...leaf(2.6,1.6)],[203.4,6.4,'fence',{h:1.9,col:0xcdb98e,type:21}],[220.5,6.4]],
+ [[258.1,6.85,...leaf(2.7,1.1)],[263.4,6.85]],[[258.1,6.7,'bars',{h:1.3}],[258.1,6.05,'bars',{h:1.3}],[264.2,6.05,'bars',{h:1.3}],[264.2,6.85,'bars',{h:1.3}],[263.4,6.85]],
+ [[259.2,28.9,...leaf(2.9,1.2)],[263.4,28.9,...leaf(2.6,1)],[263.4,6.85]],[[266.98,29.9,...w(1.8,{col:SMOKE,cap:0x6b7077})],[270.6,29.9,...w(1.8,{col:SMOKE,cap:0x6b7077})],[270.6,28.4]],
+ [[270.6,28.4,...leaf(1.9)],[270.1,27,...leaf(1.9)],[270.1,8.4,...leaf(1.9)],[271.2,7.3]],[[270.6,28.4,...side],[300.4,28.4,...side],[336.6,28.4]],[[293.1,28.4,...side],[293.1,19.3]],
  [[299.8,7.6,...w(1.9)],[300.4,7.6,...w(1.9)],[316.2,7.6,...w(1.7,{stone:1,col:0xe2ded4})],[326,7.6,'gate',{h:1.9,col:0xa87446,type:21,pier:WHITE}],[327.6,7.6,...w(1.7,{stone:1,col:0xe2ded4})],[336.6,7.7,...w(1.9)],[339,8.8,...w(1.9)],[340.4,8.8]],[[300.4,28.4,...side],[300.4,7.6]],[[316.2,28.4,...side],[316.2,7.6]],[[336.6,28.4,...side],[336.6,7.7]],
  [[350.4,8.9,...w(1.8)],[358.6,8,...w(1.8)],[366,7.6,'mesh',{h:1.6}],[374.4,7.6,'gate',{h:1.6,type:22,col:0x3f6a52}],[377.6,7.6,'mesh',{h:1.6}],[379.4,7.6,...w(1.1)],[385.6,7.6,...w(.9)],[385.6,12.6]],[[358.6,30.6,...side],[358.6,8]],[[336.6,28.4,...side],[358.6,30.6,...side],[405.4,30.6]],[[379.4,30.6,...side],[379.4,7.6]],
  [[403.6,9.8,...leaf(2,1.2)],[405.4,7.9,...leaf(2,1.2)],[407.6,7.9,...w(2)],[411.6,7.9,'gate',{h:2,col:0x45484a,type:6,pier:WHITE}],[416,7.9,...w(2)],[430,8]],[[405.4,7.9,...side],[405.4,42.6]],[[405.4,42.6,...side],[441,43,...side],[453.6,43]],[[430,8,...side],[430,42.9]],
  [[430,8,'bars',{h:1.7,foot:.5}],[436,8,'gate',{h:1.7,type:17,col:BLACK,pier:WHITE}],[438.4,8,'bars',{h:1.7,foot:.5}],[443,8.6,'gate',{h:1.9,type:17,col:BLACK,pier:WHITE}],[449,8.6,...w(1.9)],[453.6,8.6,...w(1.9)],[453.6,43]],[[441,43,...side],[441,8.3]],
 ].map(l=>K.electrify(l,ELECTRIC))
-const POOLS=[[-28,-24.6,-22.6,-15.4],[137.6,147.4,-24.4,-19.4],[133.6,138,-12.4,-8.6,1],[182,186,-37.2,-29.6],[199.6,204,-20.2,-15.8],[212.9,215.4,-12,-7.6],[237.4,241.2,-31,-24.8],[309.6,314,-19.4,-15.4],[352,355.4,-15.6,-10.6],[-66,-60,12,20,1],[9.6,11.2,8.6,14],[69,75.4,24,30.4,1],[134,136.2,15,18.4,1],[275.6,277.8,8.4,12.6],[300.6,304.6,24.6,26.6]]
+const POOLS=[[-28,-24.6,-22.6,-15.4],[137.6,147.4,-24.4,-19.4],[133.6,138,-12.4,-8.6,1],[182,186,-37.2,-29.6],[199.6,204,-20.2,-15.8],[212.9,215.4,-12,-7.6],[237.4,241.2,-31,-24.8],[309.6,314,-19.4,-15.4],[352,355.4,-15.6,-10.6],[-66,-60,12,20,1],[9.6,11.2,8.6,14],[69,75.4,24,30.4,1],[134,136.2,15,18.4,1],[300.6,304.6,24.6,26.6]]
 // the drives, and what the pavements are made of: from the kerb to the wall, [from, to, wall, colour] for each side
-const DRIVES=[[-.4,10.2,-14.4,COBBLE],[27.4,33,-10.8,TAR],[59.6,64.2,-11.8,COBBLE],[283,290.4,-9.4,TAR],[274.7,279.7,-8.4,COBBLE],[378.8,386.4,-10.9,COBBLE],[-41.6,-32.2,9,COBBLE],[-31,-20.6,9.4,BRICKS],[-20.4,-10.4,9.4,BRICKS],[33,39.2,6.8,COBBLE],[69.9,76.3,9.6,BRICKS],[76.5,81,9,BRICKS],[95.1,101.9,9,COBBLE],[104.3,111.1,9,COBBLE],[221.6,225.8,10.8,BRICKS],[286.6,292.9,8.6,COBBLE],[293,299.8,7.2,BRICKS],[340.4,350.4,8.8,COBBLE],[390.4,403.6,9.6,BRICKS],[443.2,449,16,BRICKS],[411.8,415.8,16,COBBLE]]
+const DRIVES=[[-.4,10.2,-14.4,COBBLE],[27.4,33,-10.8,TAR],[59.6,64.2,-11.8,COBBLE],[283,290.4,-9.4,TAR],[274.7,279.7,-8.4,COBBLE],[378.8,386.4,-10.9,COBBLE],[-41.6,-32.2,9,COBBLE],[-31,-20.6,9.4,BRICKS],[-20.4,-10.4,9.4,BRICKS],[33,39.2,6.8,COBBLE],[69.9,76.3,9.6,BRICKS],[76.5,81,9,BRICKS],[95.1,101.9,9,COBBLE],[104.3,111.1,9,COBBLE],[293,299.8,7.2,BRICKS],[340.4,350.4,8.8,COBBLE],[390.4,403.6,9.6,BRICKS],[443.2,449,16,BRICKS],[411.8,415.8,16,COBBLE]]
 const PAVEMENT=[
  [-27,-12,-7.7,COBBLE],[-12,-.4,-7.7,TAR],[10.2,27.4,-7.4,COBBLE],[33,41,-7.4,TAR],[41,58,-9.3,COBBLE],[58,59.6,-7.3,COBBLE],[64.2,74,-7.3,TAR],[74,89.2,-7.2,TILE],[89.2,105,-7.2,COBBLE],[105,118.6,-7.1,COBBLE],
  [134,139.4,-7.3,VERGE],[139.4,150,-7.3,BRICKS],[150,165,-7.2,VERGE],[165,180.4,-7.1,BRICKS],[180.4,195.4,-7.3,COBBLE],[195.4,212.4,-6.4,TILE],[212.4,226.8,-6.4,TILE],[226.8,242.4,-6.8,COBBLE],[242.4,259.4,-6.7,COBBLE],[259.4,283,-8.3,VERGE],[290.4,304,-6.3,COBBLE],[304,321,-6,TILE],[321,342.6,-6.4,COBBLE],[342.6,356,-6.1,TILE],[356,378.8,-6.2,TILE],[386.4,396,-6.7,TILE],[396,409.6,-6.6,COBBLE],[409.6,430.8,-5.1,TILE],[430.8,453.6,-5.2,BRICKS],[453.6,475.6,-5.1,TILE],[475.6,490,-5,COBBLE],
  [-54,-41.6,5,TAR],[-10.4,-4,7.8,BRICKS],[9.4,33,5.5,COBBLE],[39.2,46,6.6,COBBLE],[46,58,5.6,TAR],[58,69.9,7,COBBLE],[81,95.1,5.6,COBBLE],[101.9,104.3,5.6,COBBLE],[111.1,118,5.6,COBBLE],
- [134.6,197,6.2,VERGE],[197,221.6,4.8,VERGE],[225.8,241,6.8,COBBLE],[241,264.35,6.8,COBBLE],[266.9,286.6,7.9,GRAVEL],[299.8,316,7.6,VERGE],[316,337,7.6,TILE],[350.4,358.6,8,VERGE],[358.6,379.4,7.6,VERGE],[379.4,390.4,7.6,BRICKS],[403.6,405.4,7.8,BRICKS],[405.4,411.8,7.9,COBBLE],[415.8,430,7.9,COBBLE],[430,443.2,8,VERGE],[449,453.6,8.6,BRICKS]]
+ [134.6,197,6.2,VERGE],[197,220.8,5.6,VERGE],[220.8,264.35,6.9,SETTS],[266.9,284.6,7.1,GRAVEL],[284.6,293.2,9.25,GRAVEL],[299.8,316,7.6,VERGE],[316,337,7.6,TILE],[350.4,358.6,8,VERGE],[358.6,379.4,7.6,VERGE],[379.4,390.4,7.6,BRICKS],[403.6,405.4,7.8,BRICKS],[405.4,411.8,7.9,COBBLE],[415.8,430,7.9,COBBLE],[430,443.2,8,VERGE],[449,453.6,8.6,BRICKS]]
 const PATHS=[[134.6,194.1,3.7,5,TAR],[-9.8,-9,-13,-7.6,TILE],[150.4,151,-7.3,-5,TILE]] // tar down the middle of the long verge
 const YARDS=[[134,150,-19,-12.4,BRICKS],[89.6,103.8,-14.2,-9,BRICKS],[269.4,270,28,30,TILE],[386,390.4,7.8,12.4,TILE],[62,69,21,24,TILE]]
 
@@ -183,10 +180,13 @@ const VERGES=[
  [119,6,()=>halt(119.4,1)],[132,6,()=>halt(132.6,-1)],
  [150,20,()=>{bed(134.4,150,7,8.4,.7,LUSH);bed(154,168,7,9.4,.7,LUSH);bed(155,163.6,-11.4,-8.4,1.1,DARK);tufts([135,-6.4],[139,-6.4],.12,.4,LUSH,.9);tufts([152,-6.4],[164,-6.4],.12,.4,LUSH,1)}],
  [178,16,()=>{bed(171,188,7,8.6,.7,LUSH)}],
- [214,16,()=>{bed(204,219.6,6.8,12.6,1.3,DARK);bed(219,226,-10.4,-7.4,1.2,DARK);bed(204.4,220,3.6,4.4,.8,[...LUSH,...GREYLEAF]);bed(215.8,217.4,-12,-7.4,.9,LUSH)}],
- [240,14,()=>{bed(233,240,7.8,9.6,.7,DARK);bed(238.8,241.8,-11.6,-7.8,.7,LUSH);bed(242.4,247.4,7.8,9.8,.6,LUSH);bed(252.6,259,7.8,9.8,.7,DARK);bed(247.6,249,-12,-7.6,.7,LUSH)}],
- [270,16,()=>{bed(262.4,273.4,-7.8,-4.9,1,DARK);tufts([259.6,-7],[259.6,-5.2],.35,.8,DARK,.8);tufts([262,-5.6],[262.2,-7.2],.3,.7,LUSH,.7);tufts([262.4,-9],[281,-9],5.2,1,[...DARK,...LUSH],.8);tufts([262.6,-10.4],[281,-10.4],5.4,1.3,DARK,1.1);bed(271.6,275,9,18,.9,DARK);bed(267.4,286,7.9,9.4,1.9,DARK)
-  for(let d of [274.6,277.8,281,284.2])pit(d,4.6)}],
+ [214,16,()=>{bed(219,226,-10.4,-7.4,1.2,DARK);bed(215.8,217.4,-12,-7.4,.9,LUSH)}],
+ // a thicket on the grass, with wild bananas behind it, hides the house with the black roof
+ [211.4,11,()=>{for(let [o,y,k,n] of [[5.5,.6,1.7,1],[5.7,1.9,2,1.2],[6.6,3,1.9,1.3],[7.6,3.3,1.8,1.6]])tufts([204.6,o],[217.8,o+.1],y,k,THICKET,n,o,.5);tufts([217.4,5.2],[219.9,5.5],.5,1.1,THICKET,.8)
+  for(let [d,o,h,n] of [[206.8,8.6,5.2,4],[210.4,8.9,5.8,5],[213.6,8.7,5.4,5],[216.4,9,5,4]])CITY.wildBanana(...at(d,o),h,{stems:n,turn:-ALONG})}],
+ [240,14,()=>{bed(238.8,241.8,-11.6,-7.8,.7,LUSH);bed(247.6,249,-12,-7.6,.7,LUSH)}],
+ [270,16,()=>{bed(262.4,273.4,-7.8,-4.9,1,DARK);tufts([259.6,-7],[259.6,-5.2],.35,.8,DARK,.8);tufts([262,-5.6],[262.2,-7.2],.3,.7,LUSH,.7);tufts([262.4,-9],[281,-9],5.2,1,[...DARK,...LUSH],.8);tufts([262.6,-10.4],[281,-10.4],5.4,1.3,DARK,1.1);bed(271.8,274.8,8.4,18,.9,DARK);bed(267.4,270.4,7.9,9.4,1.6,DARK)
+  for(let d of [271.1,274.3,277.4,279.9,283.8,287.3])pit(d,4.75)}],
  [298,16,()=>{bed(297.8,303.4,-9.8,-7.2,.9,DARK);bed(301,313.6,3.4,6.6,1.6,DARK)}],
  [313,14,()=>{bed(304.4,320,-9.6,-6.8,.7,[...GREYLEAF,...LUSH]);for(let i=0;i<9;i++)agave(305.4+i*1.7,-7.3-(i%2)*1.1,.9);bed(304.4,315,-14.6,-10.6,1,DARK)}],
  [328,12,()=>{for(let [d,o] of [[324.3,4.5],[329.3,4]]){oval(d,o,1.9,1.4,0x7d7466,.026);tufts([d-1.3,o-.8],[d+1.3,o-.8],.15,.5,[...GREYLEAF,...LUSH],.7);tufts([d-1.3,o+.8],[d+1.3,o+.8],.15,.5,LUSH,.7)}bed(334.4,337.8,4,6.4,1.4,DARK);bed(317.4,325,8.2,9.4,.5,LUSH)}],
@@ -198,10 +198,10 @@ const VERGES=[
 ]
 // steel lamp posts, all on the mountain side
 const LAMPS=[-22,25,69,94.6,140,166.2,196,227.4,[261.6,-4.9],290.6,320.8,357,396.2,427,454,476.2].map(d=>d.length?d:[d,kerb(d,-1)-.45])
-const LEAVES=[0x9cb464,0x86a056,0xaabf72],FIG={leaf:[0x8fb064,0x7a9a54,0x9cb86e],low:.3,round:.8,bark:0x8d8274,twigs:2},MAGNOLIA={leaf:[0x6f9250,0x5f8146,0x86a65e],low:.28,bark:0xa8a294},SMALLTREE={leaf:LEAVES,low:.4,limbs:4,twigs:1},QUIVER={leaf:GREYLEAF,low:.75,limbs:4,twigs:1,round:.6,bark:0xcbb58c}
+const LEAVES=[0x9cb464,0x86a056,0xaabf72],FIG={leaf:[0x8fb064,0x7a9a54,0x9cb86e],low:.3,round:.8,bark:0x8d8274,twigs:2},MAGNOLIA={leaf:[0x6f9250,0x5f8146,0x86a65e],low:.28,bark:0xa8a294},SMALLTREE={leaf:LEAVES,low:.4,limbs:4,twigs:1},OLIVE={leaf:[0xe8e4b4,0xd0d2a0,0xf0ecc8],low:.36,round:.75,bark:0x6f6353,thin:1},QUIVER={leaf:GREYLEAF,low:.75,limbs:4,twigs:1,round:.6,bark:0xcbb58c}
 const TREES9=[[-4,-5.9,{h:4.6,w:4.4,...FIG}],[11,-5.9,{h:3.6,w:3,...SMALLTREE}],[18.4,4.2,{h:9.4,w:7.6,...FIG,low:.46,lean:.6}],[21,-6,{h:5,w:5,...SMALLTREE}],[33.6,-6.1,{h:7,w:8,...FIG,leaf:GREYLEAF}],[50,-7.4,{h:12,w:13,...FIG,low:.46,lean:2.4,thick:.7}],[56,4.4,{h:12.6,w:12,...FIG,low:.5,lean:-.4,thick:.85}],[84.4,4.4,{h:10,w:9,...FIG,low:.48,thick:.6}],[90.4,-6.2,{h:7,w:7,...FIG}],[106.6,-6,{h:5,w:5.4,...FIG}],[116.6,4.4,{h:3.4,w:1.8,...SMALLTREE}],
- [128.8,-26,{h:6,w:6,leaf:[0xd8b0a8,0xc89c94],low:.35,twigs:2}],[153.6,3.2,{h:6.2,w:4.8,...FIG,low:.42,lean:1.5}],[163.6,3.2,{h:6,w:4.7,...FIG,low:.42,lean:1.4}],[173.4,3.2,{h:6.4,w:5,...FIG,low:.42,lean:1.6}],[191.8,8.7,{h:6.2,w:9,low:.44,limbs:6,twigs:1,thin:1,leaf:[0xb4c07c,0xd0b080,0xa6b46c],bark:0x8d8274}],[212,8.6,{h:6,w:6.4,...FIG}],[159,-9,{h:6,w:7,...FIG}],
- [220.6,-5,{h:4.4,w:3.2,bare:1,low:.35,bark:0xa89e92}],[247.8,-5.1,{h:4.6,w:4.6,...FIG}],[245.6,4.3,{h:5,w:5.4,...FIG}],[255.4,4.2,{h:6.4,w:7,...FIG}],[260.6,10.4,{h:6.2,w:5,...FIG,leaf:GREYLEAF}],[256.4,9.2,{h:6.4,w:5.4,...FIG}],[269.4,4.9,{h:3,w:3.4,...FIG,low:.42}],[264.3,-7,{h:8.8,w:6.6,...FIG,...MAGNOLIA}],[267.3,-6.9,{h:8.2,w:6.8,...FIG,...MAGNOLIA}],[272,4.4,{h:5,w:4,...SMALLTREE}],[284.2,4.6,{h:3.2,w:2.2,...SMALLTREE}],[281,4.6,{h:3,w:2.2,...SMALLTREE}],[277.8,4.6,{h:3.2,w:2.2,...SMALLTREE}],[274.6,4.6,{h:3,w:2,...SMALLTREE}],
+ [128.8,-26,{h:6,w:6,leaf:[0xd8b0a8,0xc89c94],low:.35,twigs:2}],[153.6,3.2,{h:6.2,w:4.8,...FIG,low:.42,lean:1.5}],[163.6,3.2,{h:6,w:4.7,...FIG,low:.42,lean:1.4}],[173.4,3.2,{h:6.4,w:5,...FIG,low:.42,lean:1.6}],[191.8,8.7,{h:6.2,w:9,low:.44,limbs:6,twigs:1,thin:1,leaf:[0xb4c07c,0xd0b080,0xa6b46c],bark:0x8d8274}],[204.6,9.4,{h:6.6,w:6,...FIG}],[208.6,8.8,{h:6,w:5.6,...FIG}],[215,8.4,{h:5.6,w:5.4,...FIG}],[203.4,14.4,{h:7,w:6.4,...FIG}],[203.6,18.8,{h:6.6,w:5.6,...FIG}],[219.3,12.6,{h:4.8,w:3.4,...FIG}],[159,-9,{h:6,w:7,...FIG}],
+ [220.6,-5,{h:4.4,w:3.2,bare:1,low:.35,bark:0xa89e92}],[247.8,-5.1,{h:4.6,w:4.6,...FIG}],[244.5,4.4,{h:4.8,w:5.2,...FIG,leaf:[0xc6cc7c,0xaeb868,0xd6d890]}],[253.5,4.5,{h:5.6,w:6,...FIG,...OLIVE}],[254.7,4.8,{h:5,w:5,...FIG,...OLIVE}],[260.6,10.4,{h:6.2,w:5,...FIG,leaf:GREYLEAF}],[264.3,-7,{h:8.8,w:6.6,...FIG,...MAGNOLIA}],[267.3,-6.9,{h:8.2,w:6.8,...FIG,...MAGNOLIA}],[238.6,33.9,{h:6.6,w:6.6,...FIG,leaf:LUSH}],[242.6,36.8,{h:8,w:8.4,...FIG}],[248,36.2,{h:7.4,w:7.6,...FIG}],[223.6,34.6,{h:4.8,w:4.8,...FIG,leaf:LUSH}],[219.4,36.6,{h:6,w:6,...FIG}],
  [306.4,5,{h:5.6,w:7.6,...FIG}],[361.4,6.2,{h:7,w:7,...FIG}],[366,10.4,{h:8,w:8,...FIG}],[371.4,9.4,{h:8,w:8,...FIG}],[376,16,{h:9,w:9,...FIG}],[389.4,-5,{h:10,w:11,...FIG,low:.46,lean:2.4,thick:.75}],[406.4,6.2,{h:5,w:4.4,...FIG}],[416.4,-4.1,{h:4.2,w:3.4,...SMALLTREE,lean:.8}],[424,-4.1,{h:4.4,w:3.4,...SMALLTREE,lean:.7}],[429.6,-4,{h:4.2,w:3.2,...SMALLTREE,lean:.8}],[417.4,6,{h:6,w:6,...FIG}],[433.4,6.2,{h:7,w:6.4,...FIG}],[439.6,6,{h:8,w:7.6,...FIG}],[452,5.6,{h:9.6,w:8,...FIG,low:.46}],[439,-7.6,{h:5.6,w:5.6,...FIG}],[434.6,-8,{h:5,w:5,...FIG}],[456,18,{h:9,w:9,...FIG}],
  [-60.6,4.6,{h:3.6,w:2.4,...QUIVER}],[-50.6,6.4,{h:3.4,w:2.2,...QUIVER}],[-30.2,4.2,{h:3.4,w:2.4,...QUIVER}],[239,-8.6,{h:3,w:1.7,...QUIVER}],[240.4,-9.2,{h:3.4,w:1.8,...QUIVER}],[241.4,-8.2,{h:2.8,w:1.6,...QUIVER}],[34.6,-25,{h:9,w:9,...FIG}],[28,-24,{h:8,w:8,...FIG}]]
 // kind 1 is a feather palm, and with a width a fan palm: [d, o, kind, height, width]
@@ -239,7 +239,7 @@ function lane(){
  let {lane:up,middle}=steps(),way=o=>{let q=at(260.7,o),y=up.y(...q);return y===y?y:middle.y(...q)},climb=(d,o)=>o>-14.4?TERRACE+1.05-(o+14.4)/6.9*4.3:o>-26.5?TERRACE+1.05-(o+14.4)/12.1*.3:way(o)+1.05
  for(let [a,b] of [[-7.4,-14.4],[-14.4,-26.5],[-26.5,-30]])wall([259.62,a],[259.62,b],climb,{t:.34,col:0x9b968b,cap:0xa8a398})
  wall([261.72,-19.3],[261.72,B],(d,o)=>Math.max(way(o),high(d,o,0))+1.9,{col:WHITE})
- for(let i=0;i<6;i++)agave(259.95,-60.5-i*1.45,.75)}
+ for(let i=0;i<5;i++)agave(259.68,-61-i*1.7,.34)}
 // the sign at its foot that says where it goes
 function sign(){let [x,z]=at(261.1,-4.7),cv=document.createElement('canvas');cv.width=256;cv.height=48;let g=cv.getContext('2d');g.fillStyle='#efede6';g.fillRect(0,0,256,48);g.fillStyle='#1c1c1a';g.font='bold 32px Arial';g.textBaseline='middle';g.fillText('SEDGEMOOR',8,26,190);g.fillRect(206,22,26,5);g.beginPath();g.moveTo(230,13);g.lineTo(248,24);g.lineTo(230,36);g.fill()
  toppling('sign',x,z,()=>{pole(0x9a9d9b,x,1.3,z,.06,2.6,.06);furniture.push([x,z,x,z,.05,false]);let map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;let turn=ALONG-Math.PI/2
@@ -281,20 +281,20 @@ function parkWall(w){
  return [(a+u)/2,(b+v)/2,Math.atan2(u-a,v-b),...more]}
 
 // ---------------------------------------------------------------- putting it into the squares of the map
-const ZONES=[[-60,-30.4,3.4,29],[-31,.6,3.4,25],[-33,120,-39,-4.8],[-6.9,119.6,-39,-4.8],[7,33,3.4,31],[30,47.4,3.4,37.4],[47,82.6,3.4,43],[82,119.6,3.4,40.4],[131,260,-39,-4.4],[259,494,-39,-4],[132,189.4,3.6,30],[189,241,3.4,32.4],[241,270,3.4,32.4],[270,336.8,3.4,28.8],[336,358.8,3.4,31],[358,405.6,3.6,31],[405,453.8,3.8,43.2],[453,492,3.8,20]]
+const ZONES=[[-60,-30.4,3.4,29],[-31,.6,3.4,25],[-33,120,-39,-4.8],[-6.9,119.6,-39,-4.8],[7,33,3.4,31],[30,47.4,3.4,37.4],[47,82.6,3.4,43],[82,119.6,3.4,40.4],[131,260,-39,-4.4],[259,494,-39,-4],[132,189.4,3.6,30],[189,241,3.4,34.8],[241,259.4,3.4,42.4],[259,270,3.4,32.4],[270,336.8,3.4,28.8],[336,358.8,3.4,31],[358,405.6,3.6,31],[405,453.8,3.8,43.2],[453,492,3.8,20]]
 for(let h of Object.values(HOUSES))for(let v of h.wings)if(v.win===WIDE)v.dark=1 // big panes have thin dark frames
-const zone=(d,o,m=0)=>ZONES.some(r=>K.inRect(d,o,r,m)),homes=Object.values(HOUSES),rows=[...homes.flatMap(h=>K.rows(h)),...K2.rows(ANGLED)],solidWings=homes.flatMap(h=>h.wings.filter(w=>!w.y))
+const zone=(d,o,m=0)=>ZONES.some(r=>K.inRect(d,o,r,m)),homes=Object.values(HOUSES),rows=[...homes.flatMap(h=>K.rows(h)),...K2.rows(ANGLED),...MODELLED.rows],solidWings=homes.flatMap(h=>h.wings.filter(w=>!w.y))
 const inHouse=(d,o,m)=>solidWings.some(w=>K.inRect(d,o,w.r,m))||ANGLED.wings.some(w=>K2.inRect(...angledSpot(d,o),w.r,m))
 K.basins(POOLS)
 const mineOf=(d0,d1,wall,col)=>{let s=Math.sign(wall),out=[],n=Math.max(1,Math.round((d1-d0)/12));for(let i=0;i<n;i++){let a=d0+(d1-d0)*i/n,b=d0+(d1-d0)*(i+1)/n,k=kerb((a+b)/2,s)+s*.06;out.push([a,b,Math.min(k,wall),Math.max(k,wall),col])}return out} // a pavement follows the kerb
 const FLOORS=[...DRIVES,...PAVEMENT].flatMap(p=>mineOf(...p)),LAID=[...FLOORS,...PATHS,...YARDS,...OUTSIDE] // the ground itself, a later one over an earlier one
-const SURFACE=new Map([[ROAD,0],[BRICKS,2],[TILE,3],[TAR,4],[COBBLE,5],[VERGE,7],[EARTH,8],[GRAVEL,13]]),outline=p=>typeof p[0]==='number'?[[p[0],p[2]],[p[1],p[2]],[p[1],p[3]],[p[0],p[3]]]:p[0],GROUNDS=LAID.map(p=>[outline(p).map(q=>at(...q)),SURFACE.get(p.at(-1))])
+const SURFACE=new Map([[ROAD,0],[BRICKS,2],[TILE,3],[TAR,4],[COBBLE,5],[VERGE,7],[EARTH,8],[GRAVEL,21],[SETTS,20]]),outline=p=>typeof p[0]==='number'?[[p[0],p[2]],[p[1],p[2]],[p[1],p[3]],[p[0],p[3]]]:p[0],GROUNDS=[...LAID.map(p=>[outline(p).map(q=>at(...q)),SURFACE.get(p.at(-1))]),...MODELLED.grounds]
 const DRIVEWAYS=[...DRIVES.flatMap(p=>mineOf(...p)),...homes.flatMap(h=>h.wings.filter(w=>!w.y).flatMap(w=>(w.doors||[]).filter(k=>k[2]>2.4&&(k[0]===L||k[0]===R)).map(([n,m,wide])=>n===L?[m-wide/2,m+wide/2,w.r[3],Math.max(w.r[3],-3.4)]:[m-wide/2,m+wide/2,Math.min(w.r[2],3),w.r[2]])))]
 const PARTS=[...POOLS.map(p=>[[(p[0]+p[1])/2,(p[2]+p[3])/2],6,()=>pool(p)]),...LINES.flatMap(l=>K.parts(l)),...FOOTPATHS,...VERGES.map(([d,r,fn])=>[[d,mid(d)],r,fn]),...TREES9.map(([d,o,k])=>[[d,o],k.w/2,()=>K.tree(d,o,k)]),
- ...LAMPS.map(([d,o])=>[[d,o],3,()=>{let [x,z]=at(d,o);lampPost(x,z,Math.atan2(-U[1],U[0]),7.4,1.5)}])]
-K.keepOpen(...DRIVEWAYS,...LINES.flatMap(l=>K.gateways(l)),...homes.flatMap(h=>K.doorways(h)))
+ ...MODELLED.parts,...LAMPS.map(([d,o])=>[[d,o],3,()=>{let [x,z]=at(d,o);lampPost(x,z,Math.atan2(-U[1],U[0]),7.4,1.5)}])]
+K.keepOpen(...DRIVEWAYS,...MODELLED.open,...LINES.flatMap(l=>K.gateways(l)),...homes.flatMap(h=>K.doorways(h)))
 // what else a wall may end at: those beside the lane, the garden wall at its upper end, and the kerb of the long steps
-const BESIDE=[[259.4,259.8,-30,-7.4],[261.6,261.9,B,-19.3],[258.2,258.6,-70,-69.6],[264.1,267.1,7.6,30]].map(r=>({r}))
+const BESIDE=[[259.4,259.8,-30,-7.4],[261.6,261.9,B,-19.3],[258.2,258.6,-70,-69.6],[264.1,267.1,7.6,30],...MODELLED.plots].map(r=>({r}))
 CITY.plotted??={}
 CITY.plotted['Strathmore Road']={loose:()=>K.loose(LINES,[...homes.map(h=>h.wings.filter(w=>!w.y)),BESIDE]),at:(d,o)=>at(d,o+mid(d)),lanes:[-1.6,1.6],length:480} // for tools/check_walls.js
 
@@ -316,7 +316,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(![-60,-20,0,60,120,240,360,480].some(d=>[-30,0,30].some(o=>mine(...at(d,o)))))return
  data.strathmore=true
  data.B=data.B.filter(b=>!zone(...middle(b[2])))
- for(let b of rows){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);if(mine((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2))data.B.push(Object.assign([...b],{paint:b.paint,draw:b.draw}))}
+ for(let b of rows){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);if(mine((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2))data.B.push(Object.assign([...b],{paint:b.paint,draw:b.draw},b.carWalls&&{carWalls:b.carWalls,reach:b.reach}))}
  data.walls=(data.walls||[]).filter(r=>{let [d,o]=back(r[0],r[1]);return !zone(d,o,2.5)&&!(d>258.8&&d<286&&Math.abs(o+67.1)<.8)}).map(parkWall) // nor across the lane
  narrow(data);grass(data);CITY.lay(data,GROUNDS,[x0,z0,x0+500,z0+500])
  let near=(r,m)=>{let [d,o]=back(r[0],r[1]);return d>-34&&d<490&&Math.abs(o-mid(d))<m&&!(d>119.5&&d<131)}
@@ -325,7 +325,7 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(mine(...at(270.2,30.4)))data.lamps.push([...at(270.2,30.4),Math.atan2(-U[1],U[0])])
  data.cars=(data.cars||[]).map(r=>{let [d,o]=back(r[0],r[1]);return d>259&&d<264&&o>40&&o<82?[...at(267.15+.035*(o-31),o),r[2]]:r}) // they park on the other side of Park Avenue
  data.cars=data.cars.filter(r=>{let [d,o]=back(r[0],r[1]);return !DRIVEWAYS.some(p=>p[2]*o>0&&Math.abs(o)<8&&d>p[0]-2.8&&d<p[1]+2.8)&&!TREES9.some(t=>Math.hypot(t[0]-d,t[1]-o)<2)})
- data.trees=(data.trees||[]).filter(r=>{let [d,o]=back(r[0],r[1]);return !near(r,11)&&!inHouse(d,o,1.4)&&!POOLS.some(p=>K.inRect(d,o,p,1))&&K.clearOf(d,o,.6)&&!(d>189&&d<202.6&&o>2&&o<32)&&!(d>258.6&&d<262.8&&o<-3&&o>-72)&&!(d>258&&d<271&&o>5&&o<34)&&![...TREES9,...PALMS].some(t=>Math.hypot(t[0]-d,t[1]-o)<3)})
+ data.trees=(data.trees||[]).filter(r=>{let [d,o]=back(r[0],r[1]);return !near(r,11)&&!inHouse(d,o,1.4)&&!POOLS.some(p=>K.inRect(d,o,p,1))&&K.clearOf(d,o,.6)&&!(d>189&&d<202.6&&o>2&&o<32)&&!(d>258.6&&d<262.8&&o<-3&&o>-72)&&!(d>258&&d<271&&o>5&&o<34)&&!(d>217&&d<240&&o>30&&o<39)&&!MODELLED.plots.some(r=>K.inRect(d,o,r,1.5))&&![...TREES9,...PALMS].some(t=>Math.hypot(t[0]-d,t[1]-o)<3)})
  for(let [d,o,...more] of PALMS){let q=at(d,o);if(mine(...q))data.trees.push([...q,...more])}
  for(let [d,o,k] of TREES9){let q=at(d,o);if(!k.bare&&k.h>4&&mine(...q))(data.woods??=[]).push([...q,0,k.h,k.w])} // how they look from further off
  data.local=[...(data.local||[]),...PARTS.map(([p,r,fn])=>[...at(...p),r+3,fn]).filter(r=>mine(r[0],r[1]))]})
