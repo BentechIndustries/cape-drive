@@ -129,6 +129,7 @@ splash
 footsteps-data
 footsteps
 flow
+boxing
 combat
 climbers
 bodies
