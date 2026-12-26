@@ -397,6 +397,7 @@ cavendish
 cavendish-west
 warwick-street
 corwen-west
+clareinch
 warehouse
 baboon-data
 baboon-body
