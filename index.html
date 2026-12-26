@@ -535,12 +535,15 @@ function fitsUnder(x,z,h,r=0){
  return true}
 let trailTop=null // city/lions-head.js: height of the hiking paths, which lie a little above the slope, or NaN beside them
 const footing=(x,z)=>{if(mall?.on)return 0;let g=gnd(x,z)-shoreDrop(x,z),d=deckAt(x,z),t=trailTop&&z>1480?trailTop(x,z):NaN;if(t>g)g=t;if(CITY.river)g=CITY.river(x,z,g);return d&&d.y>g?d.y:g}
-let seaMask
+let seaMask,drawnSink // drawnSink: how far the drawing lowers what stands at a point on the sea side of the wall, to the hair
 const seaTex=(()=>{
  let c=document.createElement('canvas'),k=1.35,w=c.width=Math.round((seaBox[2]-seaBox[0])*k),h=c.height=Math.round((seaBox[3]-seaBox[1])*k),g=c.getContext('2d',{willReadFrequently:true})
  g.fillStyle='#000';g.fillRect(0,0,w,h);g.scale(k,k);g.translate(-seaBox[0],-seaBox[1]);g.fillStyle='#fff';g.beginPath();for(let q of seaSide)g.lineTo(...q);g.fill()
  let d=g.getImageData(0,0,w,h).data,r=new Uint8Array(w*h);for(let i=0;i<r.length;i++)r[i]=d[i*4]
  seaMask=(x,z)=>{let i=Math.floor((x-seaBox[0])*k),j=Math.floor((z-seaBox[1])*k);return i>=0&&j>=0&&i<w&&j<h&&r[j*w+i]>0}
+ let at=(i,j)=>r[clamp(j,0,h-1)*w+clamp(i,0,w-1)]
+ drawnSink=(x,z)=>{if(x<=seaBox[0]||z<=seaBox[1]||x>=seaBox[2]||z>=seaBox[3])return 0;let u=(x-seaBox[0])/(seaBox[2]-seaBox[0])*w-.5,v=(z-seaBox[1])/(seaBox[3]-seaBox[1])*h-.5,i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j
+  return (at(i,j)*(1-f)+at(i+1,j)*f)*(1-g)+(at(i,j+1)*(1-f)+at(i+1,j+1)*f)*g>=127.5?sinkAt(x,z):0}
  let t=new T.DataTexture(r,w,h,T.RedFormat);t.unpackAlignment=1;t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t})()
 const landTex=new T.DataTexture(land,HW,HN,T.RedFormat,T.FloatType)
 landTex.magFilter=landTex.minFilter=T.NearestFilter;landTex.needsUpdate=true
@@ -4394,6 +4397,19 @@ function makeBrows(body){
    let near=Math.exp(-(((y-.016)/.013)**2))*(1-clamp((x-.024)/.014,0,1)),in_=clamp((.022-x)/.04,0,1) // in_: 0 at the outer end of a brow, 1 at the inner one
    fist.setXYZ(i,-side*.0025*in_*near*Math.min(1,Math.abs(p.getX(i))/.006),(.0035-.0135*in_)*near,.0015*in_*near)}
   fist.needsUpdate=true}}
+// Skin that goes on under a sleeve or a collar was made 5 mm inside the cloth. Where a joint bends far that is not enough and it came
+// through, so there it lies deeper, the more so the further it is from the skin that can be seen
+function tuckSkin(body){
+ for(let {geometry:g} of body.lods.slice(0,2)){
+  let {position:p,normal,part,boneAt:at,boneBy:by}=g.attributes,C=.045,cell=(x,y,z)=>Math.floor(x/C)*1e6+Math.floor(y/C)*1e3+Math.floor(z/C),cloth=new Map(),bare=[],under=[],X=p.array,N=normal.array
+  for(let i=0;i<p.count;i++){let k=part.getX(i);if(k!==1&&k!==2&&k!==6)continue;let c=cell(X[i*3],X[i*3+1],X[i*3+2]),l=cloth.get(c);l?l.push(i):cloth.set(c,[i])}
+  for(let i=0;i<p.count;i++){
+   let b=at.getComponent(i,0);if(part.getX(i)||b===2||b===5||b===8||b===11||b===14)continue
+   let o=i*3,x=X[o],y=X[o+1],z=X[o+2],hid=false
+   for(let u=-C;u<=C&&!hid;u+=C)for(let v=-C;v<=C&&!hid;v+=C)for(let w=-C;w<=C&&!hid;w+=C)for(let j of cloth.get(cell(x+u,y+v,z+w))||[]){let e=j*3,a=X[e]-x,c=X[e+1]-y,d=X[e+2]-z;if(a*a+c*c+d*d<C*C&&a*N[o]+c*N[o+1]+d*N[o+2]>-.004){hid=true;break}}
+   (hid?under:bare).push(o)}
+  let deeper=under.map(o=>{let near=1;for(let b of bare)near=Math.min(near,hypot(X[o]-X[b],X[o+1]-X[b+1],X[o+2]-X[b+2]));return .016*clamp((near-.012)/.04,0,1)})
+  under.forEach((o,k)=>{for(let c=0;c<3;c++)X[o+c]-=N[o+c]*deeper[k]});p.needsUpdate=true}}
 // Calls f(place from the wrist, vertex, weight) for the bare skin of a hand
 function handPoints(g,bone,W,f){
  let {position:p,boneAt:at,boneBy:by,part}=g.attributes
@@ -4420,7 +4436,7 @@ async function loadFolk(){
    let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
    let mesh=new T.InstancedMesh(g,mat,FOLK_MAX);mesh.customDepthMaterial=depth;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh)
    return mesh})
-  makeFists(rest);makeBrows(rest);folk[i]=rest}))
+  makeFists(rest);makeBrows(rest);tuckSkin(rest);folk[i]=rest}))
  folk.ready=true}
 // ---- joints to bones
 const fA=new V(),fB=new V(),fC=new V(),fM=new T.Matrix4(),fQ=new T.Quaternion()
@@ -4440,8 +4456,10 @@ function folkRest(flat){
 const fRot=Array.from({length:FOLK_BONES},()=>new T.Quaternion()),fDir=new V(),fInv=new T.Quaternion(),fE=new T.Matrix4()
 const FOLK_GIRTH=[0,0,.12,.35,.2,0,.35,.2,0,.4,.25,0,.4,.25,0] // how much of h.girth goes to each bone
 function folkBones(h,row){
- let {q,scale:k}=h,rest=h.body,o=row*FOLK_W*4
+ let {q,scale:k}=h,rest=h.body,o=row*FOLK_W*4,limp=CITY.ragdoll.drawn(h)
+ if(limp)limp.turn.forEach((r,b)=>fRot[b].copy(r));else{ // a limp body knows how each of its parts lies
  folkTorso(q,fRot);for(let i=0;i<3;i++)fRot[i].multiply(rest.inv[i])
+ if(h.bow){let l=h.bow.length();fDir.copy(h.bow).divideScalar(l||1);fRot[0].premultiply(fInv.setFromAxisAngle(fDir,-l));fRot[1].premultiply(fInv.setFromAxisAngle(fDir,l*.6))} // h.bow: how far the back is bent, as an axis times an angle
  if(!h.rag&&!h.tossed&&h.face&&!h.flat)fRot[2].copy(h.face)
  FOLK_LIMBS.forEach(([b,i,j,p],n)=>{
   // turn the parent's frame only as far as the limb needs, so nothing twists
@@ -4449,6 +4467,7 @@ function folkBones(h,row){
   fRot[b].setFromUnitVectors(rest.dir[n],fDir).premultiply(fRot[p])})
  fRot[5].copy(fRot[4]);fRot[8].copy(fRot[7]);h.manner?.bones?.(h,rest)
  if(h.rag||h.tossed||h.rest){fRot[11].copy(fRot[10]);fRot[14].copy(fRot[13]);if(h.rest==='front')for(let i of[11,14])fRot[i].multiply(fPitch.setFromAxisAngle(xAxis,1.05))}else{fRot[11].copy(h.feet2[0]);fRot[14].copy(h.feet2[1])}
+ if(h.skin)h.skin.turn.forEach((r,b)=>fRot[b].multiply(fInv.identity().slerp(r,h.skin.left)))}
  const at=[0,1,2,9,10,11,12,13,14,3,4,5,6,7,8]
  for(let b=0;b<FOLK_BONES;b++){
   let j=at[b],e=fE.makeRotationFromQuaternion(fRot[b]).elements,r=rest.q[j],p=q[j],c=o+b*12,wide=k*(1+((h.girth||1)-1)*FOLK_GIRTH[b]) // the trunk is done in folkFat
@@ -4463,15 +4482,15 @@ const GAIT={walk:{hip:[25,20,12,4,-4,-10,-4,10,21,26],knee:[4,16,16,9,6,12,35,60
 function curve(a,t){t=(t%1+1)%1*10;let i=Math.floor(t),f=t-i,p=a[(i+9)%10],q=a[i],r=a[(i+1)%10],s=a[(i+2)%10];return q+.5*f*(r-p+f*(2*p-5*q+4*r-s+f*(3*(q-r)+s-p)))}
 const RAD=PI/180,fYaw=new T.Quaternion(),fPitch=new T.Quaternion(),xAxis=new V(1,0,0)
 function pose(h){
- if(h.rest)return restPose(h)
+ h.bow=null;if(h.rest){h.skin=null;return restPose(h)}
  let {x,z,r,dir,scale:k,q}=h,B=h.body||=folk[h.look]||null
- let face=r+(dir<0?PI:0),now=performance.now()/1000,dt=Math.min(.1,now-(h.now||now));h.now=now
+ let face=r+(dir<0?PI:0),now=performance.now()/1000,dt=Math.min(.1,now-(h.now||now));h.now=now;if(h.skin&&(h.skin.left-=dt/.45)<=0)h.skin=null // h.skin: see hand() in city/ragdoll.js
  // turn round over a few steps instead of snapping
  if(h.yaw===undefined||hypot(x-h.px,z-h.pz)>2)h.yaw=face
  let turn=((face-h.yaw)%(2*PI)+3*PI)%(2*PI)-PI;h.yaw+=turn*(1-Math.exp(-dt*7));let yaw=h.yaw
  let gone=h.px===undefined?0:hypot(x-h.px,z-h.pz);if(gone>2)gone=0;h.px=x;h.pz=z
  let G=h.run?GAIT.run:GAIT.walk,leg=B?(B.thigh+B.shin)*k:.8,pace=clamp(dt?gone/dt/(h.speed||1):1,0,1)
- h.go=(h.go??1)+((h.idle?0:pace)-(h.go??1))*(1-Math.exp(-dt*5));let go=h.idle&&h.go<.02?0:h.go
+ h.go=(h.go??1)+((h.idle&&!(now-h.pushed<.3)?0:pace)-(h.go??1))*(1-Math.exp(-dt*5));let go=h.idle&&h.go<.02?0:h.go
  h.beat=(h.beat??h.step/6.283)+gone/(G.stride*leg)
  let s=sin(yaw),c=cos(yaw),set=(i,a,y,b)=>q[i].set(x+c*a+s*b,y,z-s*a+c*b)
  let R=B?B.q:FOLK_BASE,m=(i,a)=>R[i].getComponent(a)*k
@@ -4538,8 +4557,8 @@ function restPerson(x,z,r,kind){
  if(!REST[kind]||circleHit(x,z,.27)||people.some(h=>hypot(h.x-x,h.z-z)<.55))return
  let h={x,z,r,homeX:x,homeZ:z,span:0,dir:1,step:rand()*6,speed:0,run:false,idle:true,rest:kind,bent:Math.floor(rand()*3),scale:.95+rand()*.08,rag:null,q:Array.from({length:15},()=>new V())}
  dressWalker(h);people.push(h);pose(h);return h}
-// ---- bodies against the Golf, joint by joint. Upright walkers are thrown by pedestrianContact; anyone sitting,
-// lying or already knocked down is met by the bumper, sills and wheels where their body really is.
+// ---- bodies against the Golf. Upright walkers are thrown by pedestrianContact and anyone sitting or lying where the bumper
+// finds them. From then on city/ragdoll.js has their bodies meet the bumper, bonnet, sills and wheels.
 // ours.hull holds its measures
 function carReach(p,pad){let x=p.x-pos.x,z=p.z-pos.z,C=cos(a),S=sin(a),side=x*C-z*S,long=x*S+z*C;return{side,long,C,S,ex:ours.hull.side+pad-Math.abs(side),ez:ours.hull.long+pad-Math.abs(long)}}
 function restContact(h,omega){
@@ -4548,28 +4567,6 @@ function restContact(h,omega){
  if(!best)return
  let vx=carVX+omega*(best.z-pos.z),vz=carVZ-omega*(best.x-pos.x)
  if(hypot(vx,vz)>.5){fling(h,vx,vz,best);CITY.police?.ranOver(h,hypot(vx,vz))}}
-function carAgainstRag(h,dt,prev){
- let far=h.q[0];if((far.x-pos.x)**2+(far.z-pos.z)**2>12)return
- let speed=hypot(carVX,carVZ),struck=0
- h.q.forEach((p,i)=>{
-  let r=carReach(p,.08);if(r.ex<=0||r.ez<=0)return
-  let {hull:H,axles:X}=ours,cabin=r.long>H.cab[0]&&r.long<H.cab[1],top=cabin?H.roof:H.bonnet
-  if(p.y>top+.08)return
-  if(p.y<H.floor){
-   // under the sills: only a rolling tyre gets hold of it, lifts it and drags it a little
-   let tyre=Math.abs(Math.abs(r.side)-ours.track)<.17&&X.some(z=>Math.abs(r.long-z)<.3)
-   if(tyre&&speed>.5){p.x+=carVX*dt*.35;p.z+=carVZ*dt*.35;p.y+=Math.min(.012,speed*dt*.25);struck=Math.max(struck,.4)}
-   return}
-  // out through the nearest face, no faster than the metal is moving
-  let up=top+.08-p.y,most=speed*dt*1.05+.004,was=prev[i],left=(x,y,z)=>Math.max(0,most-(p.x-was.x)*x-(p.y-was.y)*y-(p.z-was.z)*z) // travel still allowed this step
-  if(up<r.ex&&up<r.ez)p.y+=Math.min(up,left(0,1,0))
-  else if(r.ex<r.ez){let g=Math.sign(r.side),d=Math.min(r.ex,left(r.C*g,0,-r.S*g))*g;p.x+=r.C*d;p.z-=r.S*d}
-  else{let g=Math.sign(r.long),d=Math.min(r.ez,left(r.S*g,0,r.C*g))*g;p.x+=r.S*d;p.z+=r.C*d}
-  struck=1})
- if(struck)h.rag.pushed=true
- if(struck&&speed>2.4){
-  if(h.rag.age>(h.rag.quiet||0)){impactSound('car',speed*struck,h);h.rag.quiet=h.rag.age+.6}
-  if(h.rag.age>1)h.rag.age=1,h.rag.quiet=1.6}}
 // ---- who they are
 const DYE={
  top:[0xf1efe8,0xe6e2d6,0x2b2d30,0x36404f,0x7b8a94,0x84483f,0xa88a5c,0x5a6655,0xc9b8a0,0x9fadb5,0xc58a7c,0x55757a,0xcdbb82,0x8a8b8c],
@@ -4588,16 +4585,24 @@ function dressWalker(h){
  h.step0=h.step;h.gait=.94+rand()*.12;h.arms=.75+rand()*.5;h.stoop=rand()*.03+(h.look===5?.04:0)
  h.face=new T.Quaternion();h.feet2=[new T.Quaternion(),new T.Quaternion()];h.body=null}
 const handheld=[] // things people hold. Hidden here, and shown again by h.manner.hold when their owner is drawn
-function crowdBegin(){folkCount=shadowCount=0;for(let o of handheld)o.visible=false;for(let b of folk)if(b)for(let m of b.lods)m.count=0}
+function crowdBegin(dt){CITY.ragdoll.pace(dt);folkCount=shadowCount=0;for(let o of handheld)o.visible=false;for(let b of folk)if(b)for(let m of b.lods)m.count=0}
+// The shade right under somebody: one patch at the hips of those who stand, and along the trunk, the legs and the head of those who lie
+function patch(x,y,z,r,w,l){if(shadowCount>=170||w<.05)return;dummy.position.set(x,y,z);dummy.rotation.set(0,r,0,'XYZ');dummy.scale.set(w,1,l);dummy.updateMatrix();contacts.setMatrixAt(shadowCount++,dummy.matrix)}
+function shadeUnder(h,up){
+ let {q}=h,ease=(y,a,b)=>{y=clamp((b-y)/(b-a),0,1);return y*y*(3-2*y)},low=ease(q[0].y,.3,.7),limp=CITY.ragdoll.drawn(h),floor=b=>limp&&!limp.plain&&limp.under[b]>-1?Math.min(.5,limp.under[b]):0;up+=.024
+ let dx=q[1].x-q[0].x,dz=q[1].z-q[0].z,l=hypot(dx,dz);patch(q[0].x+dx*.5*low,up,q[0].z+dz*.5*low,low>.05&&l>.1?Math.atan2(dx,dz):h.yaw??h.r,.8-.24*low,1+(l-.55)*low)
+ if(low<.05)return
+ for(let j of [3,6]){let a=q[j],b=q[j+2],u=b.x-a.x,w=b.z-a.z,l=hypot(u,w);patch((a.x+b.x)/2,up+floor(j===3?10:13),(a.z+b.z)/2,Math.atan2(u,w),.27*low*ease((a.y+b.y)/2,.2,.6),l+.2)}
+ patch(q[2].x,up+floor(2),q[2].z,0,.34*low*ease(q[2].y,.2,.5),.34)}
 function drawWalker(h){
  if(!folk.ready||folkCount>=FOLK_MAX)return
  h.body||=folk[h.look]
  let row=folkCount++,d=hypot(h.x-cam.position.x,h.z-cam.position.z),near=quality==='low'?.5:quality==='high'?1.5:1
  let m=h.body.lods[d<17*near?0:d<52*near?1:2],i=m.count++
- folkBones(h,row);h.manner?.hold?.(h)
+ folkBones(h,row);h.manner?.hold?.(h);if(!h.rag)CITY.ragdoll.note(h)
  let up=(h.up||0)+(h.lift||shelfAt(h.x,h.z)) // lift: how far the ground they stand on is above the town's own height grid
  m.setMatrixAt(i,fE.makeTranslation(h.x,up,h.z));m.geometry.attributes.row.array[i]=row
- dummy.position.set(h.q[0].x,up+.024,h.q[0].z);dummy.rotation.set(0,h.yaw??h.r,0,'XYZ');dummy.scale.set(.8,.8,1);dummy.updateMatrix();if(!h.climb&&!(h.drop>1))contacts.setMatrixAt(shadowCount++,dummy.matrix) // none at the feet of someone up a wall
+ if(!h.climb&&!(h.drop>1))shadeUnder(h,up) // none at the feet of someone up a wall
  CITY.tread?.(h)}
 function crowdEnd(){
  CITY.steps?.()
@@ -4821,147 +4826,9 @@ function parkourSound(h,metres,dy,running,pace,crouched){
  let spacing=kind==='wallrun'?1.23:1.55
  if(stepDistance>=spacing){stepDistance%=spacing;impactSound(kind,kind==='run'?1:4,person)}
 }
-// at: the joint that was hit. Someone sitting or lying is shoved and rolled along the ground from the pose
-// they are in, hardest where they were struck; someone standing is thrown.
-function fling(h,dx,dz,at,soundKind='car'){
- let k=hypot(dx,dz),spin=(rand()<.5?-1:1)*Math.min(7,k*.26),low=h.rest||h.rag||h.tossed
- let mid=h.q[0].y;if(low&&!at)at=h.q[1]
- let vel=h.q.map((p,i)=>{
- if(low){let near=Math.exp(-((p.distanceTo(at)/.5)**2)),gain=.38+.42*near+.08*rand();return new V(dx*gain+dx*(p.y-mid)*.6,Math.min(4.5,k*(.07+.13*near)+.3*rand()),dz*gain+dz*(p.y-mid)*.6)}
- let gain=.58+.17*rand()
- let speedY=(.22*k+Math.min(1.7,k*.19))*Math.min(1,k*k/49)+spin*(p.x-h.x)*Math.min(1,k/7) // a gentle shove throws nobody into the air
- return new V(dx*gain+(p.y-1)*spin,Math.min(13,speedY),dz*gain+(rand()-.5)*.18*k)})
- impactSound(soundKind,k,h);h.rag={vel,age:0,links:bones.map(([i,j])=>[i,j,h.q[i].distanceTo(h.q[j])]),impact:k}}
-// Knocked out on their feet: they go over from where they stand. The feet stay down and the head goes first, one knee
-// gives way before the other, and the strength leaves the body over half a second instead of all at once.
-const GIVING=[[0,2,.6],[1,3,.6],[1,6,.6],[9,3,.55],[12,6,.55],[1,4,.45],[1,7,.45],[9,11,.16],[12,14,.16]]
-function topple(h,dx,dz,soundKind='punch'){
- let k=hypot(dx,dz)||1,{q}=h,lift=clamp((k-6)/6,0,.7),go=clamp(.8+.2*k,1.2,3.4),hip=q[0].y||.9,first=rand()<.5?0:1
- let vel=q.map(p=>{let g=lift+(1-lift)*p.y/hip;return new V(dx/k*go*g,k*.16*lift,dz/k*go*g)})
- impactSound(soundKind,k,h)
- h.rag={vel,age:0,links:bones.map(([i,j])=>[i,j,q[i].distanceTo(q[j])]),impact:k,grip:lift?0:.5,
-  giving:[...GIVING,[3,5,.5,first?.1:.26],[6,8,.5,first?.26:.1]].map(([a,b,t,fold=0])=>[a,b,q[a].distanceTo(q[b]),t,fold])}}
-// ---- a limp body is solid: limbs lie on the trunk and on each other, and knees and hips only bend as far as they go
-// Every part is a capsule between two joints. How thick it is comes from the mesh of that person.
-const RAG_PARTS=[[0,1],[3,9],[6,12],[1,2],[9,10],[10,11],[12,13],[13,14],[3,4],[4,5],[6,7],[7,8]] // spine, two flanks, head, arms, legs
-const RAG_SPAN=[[0,1],[0,.95],[0,.95],[.9,1.5],[.45,1],[0,1.35],[.45,1],[0,1.35],[.5,1],[0,1],[.5,1],[0,1]] // the stretch that counts: not the armpit, but the hand as well
-const RAG_MASS=[.3,.3,.45,.35,1,1,.35,1,1,.4,1,1,.4,1,1]
-const RAG_PAIRS=[[4,0],[6,0],[4,1],[6,2],[4,2],[6,1],[5,0],[5,1],[5,2],[7,0],[7,1],[7,2],[5,3],[7,3],[5,7],[5,6],[7,4],[5,8],[5,9],[5,10],[5,11],[7,8],[7,9],[7,10],[7,11],[8,10],[8,0],[10,0],[9,11],[9,10],[11,8],[9,0],[9,1],[9,2],[11,0],[11,1],[11,2],[9,3],[11,3]]
-const BESIDE={'4,1':.4,'6,2':.4,'4,0':.6,'6,0':.6,'5,1':.75,'7,2':.75} // an arm can hang close against its own side, or it would be pushed up like a wing
-const GIRTH=[.1,.085,.085,.1,.045,.038,.045,.038,.07,.05,.07,.05]
-function girthOf(body){ // for each part, how far most of its skin is from the line between its joints
- if(!body)return GIRTH;if(body.girth)return body.girth
- let g=body.lods?.[0]?.geometry.attributes,far=GIRTH.map(()=>[]),own={3:4,4:5,6:6,7:7,9:8,10:9,12:10,13:11},p=new V(),d=new V()
- if(g?.boneAt)for(let v=0;v<g.position.count;v+=3){
-  let i=own[g.boneAt.getX(v)];if(i===undefined||g.boneBy.getX(v)<.6)continue
-  let [a,b]=RAG_PARTS[i];d.subVectors(body.q[b],body.q[a]);p.fromBufferAttribute(g.position,v).sub(body.q[a]);let t=p.dot(d)/d.lengthSq();if(t>.15&&t<.9)far[i].push(p.addScaledVector(d,-t).length())}
- return body.girth=GIRTH.map((r,i)=>{let l=far[i].sort((x,y)=>x-y);return l.length<9?r:clamp(l[Math.floor(l.length*.6)],r*.8,r*1.7)})}
-const rA=new V(),rB=new V(),rU=new V(),rW=new V(),rD=new V(),rX=new V(),rY=new V(),rZ=new V(),rN=new V(),near9=[0,0]
-// where two parts come closest: how far along each
-function closestParts(q,i,j){
- let [a,b]=RAG_PARTS[i],[c,d]=RAG_PARTS[j],[s0,s1]=RAG_SPAN[i],[t0,t1]=RAG_SPAN[j]
- rU.subVectors(q[b],q[a]);rW.subVectors(q[d],q[c]);rD.subVectors(q[a],q[c])
- let A=rU.lengthSq()||1e-6,E=rW.lengthSq()||1e-6,B=rU.dot(rW),C=rU.dot(rD),F=rW.dot(rD),den=A*E-B*B
- let s=den>1e-7?clamp((B*F-C*E)/den,s0,s1):(s0+s1)/2,t=clamp((B*s+F)/E,t0,t1);s=clamp((B*t-C)/A,s0,s1)
- near9[0]=s;near9[1]=t;return rD.addScaledVector(rU,s).addScaledVector(rW,-t).length()}
-// All of this happens inside one body, so it may not set that body moving or spinning: what it adds up to is taken off again
-const ragWas=Array.from({length:15},()=>new V()),ragMid=new V(),ragTurn=new V(),ragI=new T.Matrix3()
-function solidRag(h,dt,first){
- let {q}=h;for(let i=0;i<15;i++)ragWas[i].copy(q[i])
- pushApart(h,dt,first)
- ragMid.set(0,0,0);rN.set(0,0,0);for(let i=0;i<15;i++){ragMid.add(ragWas[i]);rN.add(q[i]).sub(ragWas[i])}
- if(rN.lengthSq()<1e-14&&q.every((p,i)=>p.equals(ragWas[i])))return
- ragMid.multiplyScalar(1/15);rN.multiplyScalar(1/15);ragTurn.set(0,0,0)
- let xx=1e-6,yy=1e-6,zz=1e-6,xy=0,xz=0,yz=0
- for(let i=0;i<15;i++){q[i].sub(rN);let {x,y,z}=rA.subVectors(ragWas[i],ragMid);ragTurn.add(rB.subVectors(q[i],ragWas[i]).cross(rA).negate());xx+=y*y+z*z;yy+=x*x+z*z;zz+=x*x+y*y;xy-=x*y;xz-=x*z;yz-=y*z}
- ragTurn.applyMatrix3(ragI.set(xx,xy,xz,xy,yy,yz,xz,yz,zz).invert())
- for(let i=0;i<15;i++)q[i].sub(rB.crossVectors(ragTurn,rA.subVectors(ragWas[i],ragMid)))}
-function pushApart(h,dt,first){
- let {q,rag}=h,k=h.scale||1,girth=rag.girth||=girthOf(h.body).map(r=>r*k)
- // parts that already overlap when someone goes limp come apart gently
- if(!rag.gap)rag.gap=RAG_PAIRS.map(([i,j])=>Math.min((girth[i]+girth[j])*(BESIDE[i+','+j]||1),closestParts(q,i,j)))
- RAG_PAIRS.forEach(([i,j],n)=>{
-  let full=(girth[i]+girth[j])*(BESIDE[i+','+j]||1);if(first&&rag.gap[n]<full)rag.gap[n]=Math.min(full,rag.gap[n]+dt*.5)
-  let l=closestParts(q,i,j),deep=rag.gap[n]-l;if(deep<=0||l<1e-5)return
-  let [a,b]=RAG_PARTS[i],[c,d]=RAG_PARTS[j],s=clamp(near9[0],0,1),t=clamp(near9[1],0,1),w=[1-s,s,1-t,t],m=[RAG_MASS[a],RAG_MASS[b],RAG_MASS[c],RAG_MASS[d]]
-  let sum=0;for(let e=0;e<4;e++)sum+=w[e]*w[e]*m[e]
-  let f=Math.min(deep,.03)/(sum*l);q[a].addScaledVector(rD,f*w[0]*m[0]);q[b].addScaledVector(rD,f*w[1]*m[1]);q[c].addScaledVector(rD,-f*w[2]*m[2]);q[d].addScaledVector(rD,-f*w[3]*m[3])})
- // joints: right, up and front of the trunk
- rX.subVectors(q[6],q[3]).normalize();rY.subVectors(q[1],q[0]).normalize();rZ.crossVectors(rX,rY).normalize()
- let push=(i,j,n,by)=>{by=Math.min(by,.03)*.5;q[i].addScaledVector(n,by);q[j].addScaledVector(n,-by)}
- let apart=(i,j,least)=>{rN.subVectors(q[i],q[j]);let l=rN.length();if(l<least&&l>1e-5)push(i,j,rN.multiplyScalar(1/l),least-l)}
- for(let [hip,knee,foot,side] of [[3,4,5,-1],[6,7,8,1]]){
-  let L=rA.subVectors(q[knee],q[hip]).length()||1,S=rB.subVectors(q[foot],q[knee]).length()||1
-  apart(foot,hip,.42*(L+S)) // a heel comes no closer to the hip than this
-  let back=-.3*L-rA.dot(rZ),out=rA.dot(rX)*side
-  if(back>0)push(knee,hip,rZ,back)
-  if(out>.72*L)push(hip,knee,rN.copy(rX).multiplyScalar(side),out-.72*L);else if(out<-.4*L)push(knee,hip,rN.copy(rX).multiplyScalar(side),-.4*L-out)
-  rN.crossVectors(rA.multiplyScalar(1/L),rX);let square=rN.length();if(square<.35)continue
-  rN.multiplyScalar(1/square);let over=rB.dot(rN)-.04*S;if(over>0)push(knee,foot,rN,over) // a knee never bends forwards
-  let aside=rB.dot(rX);if(Math.abs(aside)>.35*S&&square>.8)push(knee,foot,rN.copy(rX).multiplyScalar(Math.sign(aside)),Math.abs(aside)-.35*S)}
- // arms: the same three directions, but of the shoulders
- rX.subVectors(q[12],q[9]).normalize();rZ.crossVectors(rX,rY).normalize()
- let slack=.01,bend=(joint,root,n,by)=>{by=Math.min(by-slack,rag.landed?.006:.02);if(by<=0)return;q[joint].addScaledVector(n,by*.3);q[root].addScaledVector(n,-by*.06)}
- for(let [a,b,c,side] of [[9,10,11,-1],[12,13,14,1]]){
-  let L=rA.subVectors(q[b],q[a]).length()||1,S=rB.subVectors(q[c],q[b]).length()||1
-  apart(c,a,.42*(L+S)) // an elbow folds to about 145 degrees
-  let front=rA.dot(rZ)/L,out=rA.dot(rX)*side/L,up=rA.dot(rY)/L
-  // An arm reaches less far back the higher it is lifted, and not across behind the back; in front it reaches as far as the other shoulder
-  let least=-.62+.45*clamp(up+.8,0,1);if(front<least)bend(b,a,rZ,(least-front)*L)
-  let across=front>.25?-.68:-.12-.56*clamp(front/.25,0,1);if(out<across)bend(b,a,rN.copy(rX).multiplyScalar(side),(across-out)*L)
-  // An elbow is a hinge. It opens to straight and no further, and closes towards the front of the arm: forwards when
-  // the arm hangs or is held out, up when it points ahead, behind the head when it is raised
-  rA.multiplyScalar(1/L);rN.crossVectors(rA,rX).addScaledVector(rZ,out*out).addScaledVector(rA,-rZ.dot(rA)*out*out)
-  let square=rN.length();if(square<.35)continue
-  let wrong=-.12*S-rB.dot(rN.multiplyScalar(1/square));if(wrong>0)bend(c,b,rN,wrong)}}
-// Joints are not oiled: a limp arm or leg swings a little and is soon carried along with the trunk
-const ragSpin=new V(),ragHeart=new V(),ragDrift=new V()
-function stiffen({landed,age,vel},q,dt){
- let T6=[0,1,3,6,9,12],arms=landed?14:9
- // while they fall the arms are heavy: they sink to the sides instead of flying up
- if(!landed&&age<1.5){rY.subVectors(q[1],q[0]).normalize()
-  for(let [a,b,c] of [[9,10,11],[12,13,14]]){let e=dt*11*clamp(1+rA.subVectors(q[b],q[a]).normalize().dot(rY),0,1.6),w=dt*11*clamp(1+rA.subVectors(q[c],q[b]).normalize().dot(rY),0,1.6);vel[b].addScaledVector(rY,-e);vel[c].addScaledVector(rY,-e-w);for(let i of T6)vel[i].addScaledVector(rY,(2*e+w)/6)}}
- ragHeart.set(0,0,0);ragDrift.set(0,0,0);for(let i of T6){ragHeart.add(q[i]);ragDrift.add(vel[i])}
- ragHeart.multiplyScalar(1/6);ragDrift.multiplyScalar(1/6);ragSpin.set(0,0,0)
- let xx=1e-4,yy=1e-4,zz=1e-4,xy=0,xz=0,yz=0
- for(let i of T6){let {x,y,z}=rA.subVectors(q[i],ragHeart);ragSpin.add(rB.crossVectors(rA,rD.subVectors(vel[i],ragDrift)));xx+=y*y+z*z;yy+=x*x+z*z;zz+=x*x+y*y;xy-=x*y;xz-=x*z;yz-=y*z}
- ragSpin.applyMatrix3(ragI.set(xx,xy,xz,xy,yy,yz,xz,yz,zz).invert())
- for(let [i,j,k] of [[9,10,arms],[10,11,arms],[12,13,arms],[13,14,arms],[3,4,3],[4,5,3],[6,7,3],[7,8,3]]){
-  // how fast j goes, beyond being carried round with the trunk
-  rA.subVectors(vel[j],vel[i]).sub(rB.crossVectors(ragSpin,rD.subVectors(q[j],q[i]))).multiplyScalar(1-Math.exp(-dt*k))
-  vel[j].addScaledVector(rA,-.85);vel[i].addScaledVector(rA,.15)}}
-function integrateRag(h,dt){
- let {q,rag}=h
- let prev=q.map(p=>p.clone()),temp=new V(),fast=rag.vel.map(v=>v.length()+9.81*dt)
- rag.pushed=false;stiffen(rag,q,dt)
- for(let j=0;j<q.length;j++){
- let v=rag.vel[j];v.y-=9.81*dt;v.multiplyScalar(Math.exp(-dt*.18))
- q[j].addScaledVector(v,dt)}
- let ground=i=>i===2?.125:i===0||i===1?.137:.066
- for(let m=0;m<7;m++){
- for(let [a,b,d] of rag.links){
- temp.subVectors(q[a],q[b]);let l=temp.length()
- if(l>.0001){temp.multiplyScalar(.5*(l-d)/l);q[a].sub(temp);q[b].add(temp)}}
- if(rag.giving)for(let [a,b,d,t,fold] of rag.giving){let u=rag.age/t;if(u<1){d*=1-fold*u;temp.subVectors(q[a],q[b]);let l=temp.length();if(l>.0001){temp.multiplyScalar(.3*(1-u*u)*(l-d)/l);q[a].sub(temp);q[b].add(temp)}}}
- if(rag.age<rag.grip)for(let j of [5,8])if(prev[j].y<.14&&hypot(q[j].x-q[0].x,q[j].z-q[0].z)<.62){let g=1-(rag.age/rag.grip)**2;q[j].x+=(prev[j].x-q[j].x)*g;q[j].z+=(prev[j].z-q[j].z)*g}
- solidRag(h,dt,!m)
- for(let j=0;j<q.length;j++)q[j].y=Math.max(ground(j),q[j].y)}
- // no joint moves faster than the fastest did, so that limbs coming apart don't lash out
- let most=Math.max(...fast)*dt;for(let j=0;j<q.length;j++){temp.subVectors(q[j],prev[j]);let l=temp.length();if(l>most)q[j].addScaledVector(temp,most/l-1)}
- carAgainstRag(h,dt,prev)
- for(let j=0;j<q.length;j++){
- let p=q[j],v=rag.vel[j],fall=v.y
- if(circleHit(p.x,p.z,.08,true)){p.x=prev[j].x;p.z=prev[j].z}
- v.subVectors(p,prev[j]).multiplyScalar(1/dt)
- if(rag.pushed)v.clampLength(0,Math.max(fast[j],hypot(carVX,carVZ)*1.1+.4)) // the car can carry a body along, not fire it off
- if(p.y<ground(j)+.001){let k=Math.exp(-dt*8);v.x*=k;v.z*=k;v.y=fall<-1.1?-fall*(rag.giving?.06:.18):0}
- if(rag.landed&&!rag.pushed&&v.lengthSq()<.16)v.multiplyScalar(Math.exp(-dt*7))} // and comes to rest
- if(!rag.landed&&rag.age>.1&&q[0].y<.166){
- rag.landed=true;impactSound('land',rag.impact*.74,h)}
- rag.age+=dt;h.x=q[0].x;h.z=q[0].z}
 function crowdStep(dt){
  let player=walk?person:pos
- crowdBegin()
+ crowdBegin(dt)
  let near=[]
  for(let h of people){let d=h.rag?0:hypot(h.x-player.x,h.z-player.z);if(d<=126)near.push([d,h]);else h.manner?.away?.(h,dt,player)}
  if(near.length>drawnPeople)near.sort((a,b)=>a[0]-b[0]).length=drawnPeople
@@ -4971,8 +4838,7 @@ function crowdStep(dt){
  if(h.keeper){h.keeper(h,dt);drawWalker(h);continue} // moved by the file they belong to, such as city/stadium-guards.js
  if(h.brawl){(h.move||CITY.combat.live)(h,dt);drawWalker(h);continue}
  if(h.rag){
- let n=Math.ceil(dt*100)
- for(let i=0;i<n;i++)integrateRag(h,dt/n)
+ integrateRag(h,dt)
  if(h.rag.age>8&&hypot(h.homeX-pos.x,h.homeZ-pos.z)>7&&hypot(h.homeX-player.x,h.homeZ-player.z)>5){
  h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}
  }else if(h.led||h.rest||h.idle||h.hit){h.step+=dt;pose(h) // led: another file moves them, such as city/rank-people.js
@@ -5605,7 +5471,7 @@ function parkSolid(){
 // Things that move by themselves and can be climbed: {x,z,r,solids()}, where solids() gives [nine numbers, steepness] each
 const movers=[]
 // visits each triangle near a box on the ground once: f(vertices, offset, steepness)
-function nearSolids(x0,z0,x1,z1,f){
+function nearSolids(x0,z0,x1,z1,f,still=false){ // still: without what drives by
  let bus=CITY.buses.within();if(bus&&CITY.buses.busAt((x0+x1)/2,hero.y,(z0+z1)/2)===bus){for(let [v,u] of trafficSolid(bus))f(v,0,u);return} // in a bus only the bus is solid, whatever stands close to the road
  let q=solids,tick=++q.tick
  for(let i=Math.floor(x0/SOLID);i<=Math.floor(x1/SOLID);i++)for(let j=Math.floor(z0/SOLID);j<=Math.floor(z1/SOLID);j++){
@@ -5613,7 +5479,7 @@ function nearSolids(x0,z0,x1,z1,f){
  if(mall?.on)return
  if(x1>golfShape.x-2.4&&x0<golfShape.x+2.4&&z1>golfShape.z-2.4&&z0<golfShape.z+2.4)for(let [v,u] of golfShape.tris)f(v,0,u)
  for(let o of movers)if(x1>o.x-o.r&&x0<o.x+o.r&&z1>o.z-o.r&&z0<o.z+o.r)for(let [v,u] of o.solids())f(v,0,u)
- for(let o of rides()){let l=halfOf(o)[1]+.25;if(o.matrix&&x1>o.x-l&&x0<o.x+l&&z1>o.z-l&&z0<o.z+l)for(let [v,u] of trafficSolid(o))f(v,0,u)}}
+ if(!still)for(let o of rides()){let l=halfOf(o)[1]+.25;if(o.matrix&&x1>o.x-l&&x0<o.x+l&&z1>o.z-l&&z0<o.z+l)for(let [v,u] of trafficSolid(o))f(v,0,u)}}
 // What can be ridden: the traffic, and the cars of the trains near the player, which city/trains.js keeps in trains
 const trains=[]
 const rides=()=>trains.length?[...trains,...nearbyCars]:nearbyCars,halfOf=o=>o.half||FLEET[o.kind].half
@@ -7138,7 +7004,7 @@ return{hero,movers,trains,board,room:roomFor,alight:getOff,trainBeside:()=>hero.
  drop(){hero.beam=null;letGo()}, // what the player holds on to or stands on is gone
  zap(x,y,z,loud){zapSound(loud);sparks.at=hero.clock;sparks.o.position.set(x,y,z)}, // somebody else has touched an electric fence
  solids:{current:()=>solids,sure:(x,z)=>{let s=townSolids.sure;return !!s&&hypot(x-s[0],z-s[1])<s[2]-1},sink:sinkSolid,make:solidStore,add:addSolid,use:s=>{solids=s||townSolids},within(s,f){let was=solids;solids=s;try{f()}finally{solids=was}},free:(x,z,y,r)=>roomFor(x,z,y+STEP,y+1.4,r),
-  floor:floorAt,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
+  floor:floorAt,near:nearSolids,first:(x,z,dx,dz,far,y)=>firstAt(slice(x,z,dx,dz,far),y)},
  handMeshes:()=>hands.flatMap(o=>[o.hand,o.fore]),
  carry(dx,dz){shift(person.x+dx,person.z+dz);hero.y=floorAt(person.x,person.z,hero.y+STEP);settle()}}})()
 // Oriented car body against each walker's standing capsule at every integration step.

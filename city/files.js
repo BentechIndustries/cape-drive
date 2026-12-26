@@ -178,6 +178,7 @@ footsteps-data
 footsteps
 flow
 boxing
+ragdoll
 combat
 batons
 climbers
