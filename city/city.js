@@ -662,7 +662,7 @@ const deckMeshes=[]
    piece(parts,['trim','road'],(s.x+s.u)/2,(s.z+s.v)/2,hypot(s.l,w)/2+1,()=>capture(parts,()=>{
     let strips=Math.min(s.h0,s.h1)<1.5?4:1;for(let j=0;j<strips;j++){let a=w*(j/strips-.5),b=w*((j+1)/strips-.5);face([at(0,a),at(1,a),at(1,b),at(0,b)],[0,1,0],tar,[13,0,0,0],'road')}
     if(!s.fill){let a=-w/2,b=w/2;face([at(0,a),at(1,a),at(1,b),at(0,b)].map(p=>move(p,-.7)),[0,-1,0])}
-    for(let e of [0,1])if(e?i===n-1||s.fill&&!pieces[i+1].fill:!i||s.fill&&!pieces[i-1].fill){let a=at(e,-w/2),b=at(e,w/2),d=e?1:-1;if(s.h0+s.h1>1)face([under(a),under(b),b,a],[s.dx*d,0,s.dz*d])}
+    for(let e of [0,1])if(e?i===n-1||s.fill&&!pieces[i+1].fill:!i||s.fill&&!pieces[i-1].fill){let a=at(e,-w/2),b=at(e,w/2),d=e?1:-1;if(s.h0+s.h1>1)face([under(a),under(b),b,a],[s.dx*d,0,s.dz*d]);if(s.fill&&s.h0+s.h1>5)solid(a[0],a[2],b[0],b[2],.14,true,false,Math.min(a[1],b[1])-20,Math.min(a[1],b[1])-.75)}
     for(let e of [-1,1]){
      let o=e*w/2,A=at(0,o),B=at(1,o),out=[s.dz*e,0,-s.dx*e],h=[A,B].map(p=>p[1]-gnd(p[0],p[2]));if(Math.max(...h)<.12)continue
      // beside another deck the face ends a little lower, or it would show through the road there as a line of dots

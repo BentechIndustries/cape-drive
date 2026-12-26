@@ -60,6 +60,14 @@ function face(s,q,n,uv,c){for(let k of [0,1,2,0,2,3]){s.p.push(...q[k]);s.n.push
 const damp=[.33,.38,.30],dry=[1,1,1]
 let along=0
 const concreteMatPlain=new T.MeshStandardMaterial({color:0x9b988f,roughness:.9,envMapIntensity:.45})
+// Streets that cross the water on a flat bridge: the map has the street but no bridge. `besides` gives what is left of a line
+// from X,Z to u,v beside them, for the railing and for what stops cars and people
+const CROSSED=[['Ebb and Tide Way',8.8,[[3891.5,-200.3],[3901.5,-194.2]]]];H.foot.push(...CROSSED)
+const besides=(X,Z,u,v)=>{
+ let n=Math.max(1,Math.ceil(hypot(u-X,v-Z)/.25)),out=[],P=t=>[X+(u-X)*t,Z+(v-Z)*t]
+ let on=([x,z])=>CROSSED.some(([,w,[[a,b],[c,d]]])=>{let l=hypot(c-a,d-b),s=((x-a)*(c-a)+(z-b)*(d-b))/l;return s>-3&&s<l+3&&Math.abs((x-a)*(d-b)-(z-b)*(c-a))/l<w/2-.05})
+ for(let i=0,j;i<n;i=j+1){j=i;if(on(P((i+.5)/n)))continue;while(j<n-1&&!on(P((j+1.5)/n)))j++;out.push([...P(i/n),...P((j+1)/n)])}
+ return out}
 for(let [kind,line] of H.quays)each(line,(x,z,l,r,X,Z,u,v)=>{
  if(l<.05)return
  let nx=cos(r),nz=-sin(r);if(!inSea(x+nx*.5,z+nz*.5)){nx=-nx;nz=-nz}
@@ -77,7 +85,7 @@ for(let [kind,line] of H.quays)each(line,(x,z,l,r,X,Z,u,v)=>{
   face(coping,[P(A,w,ya-.05),P(E,w,yb-.05),P(E,w,yb+.09),P(A,w,ya+.09)],[-nx,0,-nz],[[s0/3,0],[s1/3,0],[s1/3,.1],[s0/3,.1]],c)}
  along+=l
  if(kind===0&&l>9){let m=Math.round(l/(near?17:34));for(let i=0;i<m;i++){let t=(i+.5)/m,x=X+(u-X)*t,z=Z+(v-Z)*t,y=top(x,z);bollards.push([x-nx*.75,y+.09,z-nz*.75,r,near?1:1.5]);fenders.push([x+nx*.22,y-1.1,z+nz*.22,r,1])}}
- if(kind===2&&l>1.2&&near){let y=Math.min(top(X,Z),top(u,v));panel(bin('rail',x,z),x-nx*.3,z-nz*.3,y+.09,y+1.1,l,nx,nz,C3(0x3a4345),NOWIN,[17,0,0,0],1.01)}
+ if(kind===2&&l>1.2&&near)for(let [a,b,c,d] of besides(X,Z,u,v)){let y=Math.min(top(a,b),top(c,d));panel(bin('rail',x,z),(a+c)/2-nx*.3,(b+d)/2-nz*.3,y+.09,y+1.1,hypot(c-a,d-b),nx,nz,C3(0x3a4345),NOWIN,[17,0,0,0],1.01)}
  if(kind===1)for(let t=0,fine=x<4700;t<l;t+=fine?1.7:3.6)for(let j=0;j<(fine?4:3);j++){let d=j*1.7-.9+rand(),f=clamp(1-d/5,0,1),q=fine?1:1.7,x=X+(u-X)*t/l+rand()*1.2,z=Z+(v-Z)*t/l+rand()*1.2,x1=x+nx*d,z1=z+nz*d
   rocks.push([x1,LEVEL-.5+(top(x,z)-LEVEL)*f,z1,rand()*7,(1.6+rand()*1.7)*q,(1.2+rand()*1.1)*q,(1.5+rand()*1.8)*q,C3(0xd6d0c4).multiplyScalar(.95+rand()*.6),rand()*.7])}})
 for(let [s,m] of [[walls,wallMatQ],[coping,concreteMat]]){let g=new T.BufferGeometry();for(let [k,v,n] of [['position',s.p,3],['normal',s.n,3],['uv',s.u,2],['color',s.c,3]])g.setAttribute(k,list(v,n));still(new T.Mesh(g,m));s.p.length=s.n.length=s.u.length=s.c.length=0}
@@ -88,7 +96,7 @@ for(let p of H.armour){let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),a=Math.abs(area2(
 scatter(new T.IcosahedronGeometry(.5,0),new T.MeshStandardMaterial({map:paved,roughness:.95,envMapIntensity:.4}),rocks,1.6);rocks.length=0
 scatter(merged([['c',.2,.17,.5,0,.25,0,0x23282b],['c',.27,.27,.14,0,.52,0,0x23282b],['c',.3,.3,.05,0,.02,0,0x3b4144]]),painted({metalness:.3}),bollards,.7)
 {let g=new T.TorusGeometry(.42,.17,8,14);g.rotateY(PI/2);scatter(g,new T.MeshStandardMaterial({color:0x17181a,roughness:.95,envMapIntensity:.3}),fenders,.6)}
-for(let p of H.stop)each(p,(x,z,l,r,X,Z,u,v)=>solid(X,Z,u,v,.12,false))
+for(let p of H.stop)each(p,(x,z,l,r,X,Z,u,v)=>{for(let q of besides(X,Z,u,v))solid(...q,.12,false)})
 for(let [x,,z] of bollards)if(x<PORT_X)solid(x,z,x,z,.24,false)
 
 // ---------------------------------------------------------------- pontoons and yachts
@@ -133,6 +141,7 @@ function bundle(list){
  o.computeBoundingSphere();sectors.push([still(o),1]);return o}
 for(let [name,w,p] of H.foot){
  let [x,z]=p[0],[u,v]=p.at(-1)
+ if(CROSSED.some(q=>q[2]===p)){deck(x,z,u,v,w,0x5f6163);continue}
  if(name==='Swing Bridge'){ // 2019: cable-stayed, a spine beam down the middle, four stays from two slender masts. They stand on the Pierhead, over the pivot, and lean back and apart
   let b=deck(x,z,u,v,4,0x8f7a5c),P=(t,s=0)=>[b.x+b.dx*t+b.dz*s,b.z+b.dz*t-b.dx*s],e=b.l/2,W=0xe9ecec
   block(bin('trim',b.x,b.z),b.x,b.z,b.y+.08,.5,.42,b.l,b.dx,b.dz,C3(W),13)
@@ -462,7 +471,7 @@ CITY.sealLanding.build({T,still,face,merged,painted,wallMat:wallMatQ,floorMat:co
 // The names of these places on the map are in city/places.js, its water is in city/harbour-map.js.
 {let near=(x,z)=>{let best=1e9;each(H.dock,(_,__,l,r,X,Z,u,v)=>{let t=clamp(((x-X)*(u-X)+(z-Z)*(v-Z))/(l*l||1),0,1);best=Math.min(best,hypot(X+(u-X)*t-x,Z+(v-Z)*t-z))});return best<.6}
 // one may climb down into the dry dock, but not into the harbour at its mouth
-for(let line of H.stop)each(line,(x,z,l,r,X,Z,u,v)=>{if(l>.05&&!(near(x,z)&&!inSea(x+cos(r),z-sin(r))&&!inSea(x-cos(r),z+sin(r))))onfoot.edge.push([X,Z,u,v,.21])})} // the quay edge also stops anyone climbing
+for(let line of H.stop)each(line,(x,z,l,r,X,Z,u,v)=>{if(l>.05&&!(near(x,z)&&!inSea(x+cos(r),z-sin(r))&&!inSea(x-cos(r),z+sin(r))))for(let q of besides(X,Z,u,v))onfoot.edge.push([...q,.21])})} // the quay edge also stops anyone climbing
 CITY.inHarbour=(x,z)=>inside(x,z,H.zone)&&inSea(x,z)
 finishParts()
 {let s=wideSun.shadow;s.needsUpdate=true}
