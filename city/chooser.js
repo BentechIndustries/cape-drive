@@ -100,7 +100,7 @@ function prepareStart(){
   if(!CITY.status().jobs)CITY.hurry()
   let now=performance.now();mine=[x,z];CITY.step(...mine,(now-last)/1e3);last=now;setTimeout(more,16)}
  setTimeout(more,16)}
-// anything else that begins from the start screen, such as a mission
+// the game begins without a suburb being picked here, as when it goes on after a reload
 function leave(){if(going)return;on=behind=false;drawn=true;box.hidden=true;document.body.classList.remove('sky9')}
 function open(){
  if(on)return;on=true;going=drawn=false;picked=null;load();better();keys={}
