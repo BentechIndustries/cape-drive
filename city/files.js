@@ -167,6 +167,7 @@ wynberg-village
 main-road-diep-river
 main-road-plumstead
 wynberg-station
+wynberg-mosque-rank
 diep-river-stations
 plumstead-stations
 by-hand

@@ -531,6 +531,7 @@ function deckAt(x,z,up=aloft){
  if(deckCells)for(let s of deckCells.at(x,z)){
   let t=along(s,x,z);if(t!==t)continue
   let past=t<0||t>1,y=deckTop(s,clamp(t,0,1),x,z);if(!s.fill&&y>up+1.1)continue
+  if(s.foot0&&t*s.l<2)y-=.04-.02*Math.max(0,t*s.l);if(s.foot1&&(1-t)*s.l<2)y-=.04-.02*Math.max(0,(1-t)*s.l) // no step at the foot of a ramp, although it is drawn a little above the street
   if(!best||(past===best.past||Math.abs(y-best.y)>1?y>best.y:best.past))best={y,s,past}}
  if(best){best.h=best.y-gnd(x,z);best.o=(x-best.s.x)*best.s.dz-(z-best.s.z)*best.s.dx}
  return best}
@@ -657,7 +658,7 @@ const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name,more],n)=>{
  let list=p.slice(1).map((q,i)=>{
   let o=p[i],l=hypot(q[0]-o[0],q[1]-o[1])||.01,h=(o[3]+q[3])/2,last=i===p.length-2
   // ramps and the lowest stretches stand on solid ground; an end that meets another deck reaches a little into it
-  return {x:o[0],z:o[1],u:q[0],v:q[1],dx:(q[0]-o[0])/l,dz:(q[1]-o[1])/l,l,w:((o[4]??w)+(q[4]??w))/2,w0:o[4]??w,w1:q[4]??w,freeway,y0:o[2],y1:q[2],h0:o[3],h1:q[3],n,name,fill:i<up||i>=p.length-1-down||h<3,a:i||start||h<1?0:1.5,b:!last||end||h<1?0:1.5}})
+  return {x:o[0],z:o[1],u:q[0],v:q[1],dx:(q[0]-o[0])/l,dz:(q[1]-o[1])/l,l,w:((o[4]??w)+(q[4]??w))/2,w0:o[4]??w,w1:q[4]??w,freeway,y0:o[2],y1:q[2],h0:o[3],h1:q[3],n,name,fill:i<up||i>=p.length-1-down||h<3,foot0:!i&&!start&&o[3]<.04,foot1:last&&!end&&q[3]<.04,a:i||start||h<1?0:1.5,b:!last||end||h<1?0:1.5}})
  // the line across the road at each joint, shared by the pieces on both sides
  list.forEach((s,i)=>{let across=(a,b)=>{let x=a.dz+b.dz,z=-a.dx-b.dx,l=hypot(x,z)||1;return [x/l,z/l]};[s.ax,s.az]=across(list[i-1]||s,s);[s.bx,s.bz]=across(s,list[i+1]||s)
   let r=Math.max(s.w0,s.w1)/2+2;deckCells.add(Math.min(s.x,s.u)-r,Math.min(s.z,s.v)-r,Math.max(s.x,s.u)+r,Math.max(s.z,s.v)+r,s)})

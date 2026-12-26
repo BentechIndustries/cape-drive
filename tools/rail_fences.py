@@ -1,13 +1,15 @@
 """The fences along the railway: where they run, what they look like and where people get in.
 
-    python tools/rail_fences.py
+    python tools/rail_fences.py          the line in the north, down to Harfield Road
+    python tools/rail_fences.py south    the line from there to the southern end of the map
 
 Writes city/rail-fences-data.js, which city/rail-fences.js draws. The tracks, platforms, footbridges, streets and houses are
 those of the game, and paths and gates come from Overture (OpenStreetMap, ODbL). Few of the real fences are mapped, so the
 line is worked out: round all the tracks that lie together, clear of streets, and from house to house where houses stand
-against the line. What each stretch looks like was judged from the street (LOOKS). Run it after tools/rails.py.
+against the line. What each stretch looks like was judged from the street (LOOKS). Run it after tools/rails.py. Either half leaves the fences of the other as they are. The southern
+one takes its paths from the game, and stops where the files of the stations have fences of their own (OWN).
 """
-import json, math, os, re, glob
+import json, math, os, re, glob, sys
 import shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import linemerge, substring
@@ -56,14 +58,48 @@ LOOKS = [
     (Polygon([(8010, 8105), (8060, 8105), (8090, 8200), (8046, 8200)]), 'mesh'),
 ]
 
+# ---------------------------------------------------------------- south of Harfield Road
+BORDER, SOUTH = 8190, [box(7400, 8190, 8470, 13536)]
+# Streets that dip under the line, with their walls: the fence stops at the railings of city/underpasses.js
+DIPS = [LineString([(7976, 9785.2), (7980.6, 9781.4), (7987, 9780.2), (8028, 9783.4), (8040, 9784.4)]).buffer(5.4), LineString([(7824, 10634.2), (7866, 10636), (7883, 10636.8), (7902, 10637.3)]).buffer(5.7),
+        box(8100, 8738.8, 8160, 8751.2)]  # and the crossing on the level at Kenilworth
+# Where the stations have their own fences: Kenilworth on the west side, Steurhof on both, Diep River on both
+OWN = [box(8108, 8750.5, 8129.8, 8806), box(8110, 8805, 8133, 8862.5), box(7725, 12440, 7775, 12676.5), box(7535, 13188.5, 7612, 13344)]
+# Pieces by hand that close what is left: beside the crossing at Kenilworth, and to the fences and buildings of the stations
+JOINS_SOUTH = [
+    ('palisade', [(8120.9, 8751.8), (8123.4, 8751.8), (8124.4, 8756.7)]), ('palisade', [(7979.4, 9811.8), (7979.1, 9813)]),
+    ('mesh', [(7765.8, 12440), (7765.9, 12441.4)]), ('mesh', [(7748.9, 12440), (7748.8, 12440.7)]),
+    ('palisade', [(7733.5, 12679.2), (7733.8, 12676.2)]), ('palisade', [(7748.3, 12680.4), (7749.6, 12666.3)]), ('mesh', [(7751.6, 12660.8), (7752.1, 12656.3)]),
+    ('palisade', [(7589.5, 13183.8), (7588.5, 13188.9)]), ('palisade', [(7604, 13186.4), (7601.8, 13192.1)]), ('palisade', [(7564.5, 13344), (7563, 13344.4)]),
+]
+# [from z, to z, side of the line, look]
+LOOKS_SOUTH = [
+    (8190, 8739, 'W', 'precast'), (8190, 8739, 'E', 'low'),        # Harfield Road: concrete panels under creepers. 1st Avenue: wire between wooden posts
+    (8915, 9560, 'W', 'precast'),                                  # Thomas Road
+    (9990, 10312, 'E', 'precast'),                                 # Castletown Road, and south of Rockley Road palisade
+    (11030, 11630, 'E', 'precast'),                                # Brampton Road
+    (12030, 12440, 'W', 'precast'), (11850, 12440, 'E', 'precast'),  # Prince Avenue and Cannon Street
+]
+
+
+def sided(track, z0, z1, side):
+    """The ground on one side of the line between two heights on the map."""
+    mid = sorted((q for l in lines(track) for q in l.coords if z0 - 80 < q[1] < z1 + 80), key=lambda q: q[1]); row = []
+    for z in range(int(z0) - 60, int(z1) + 61, 20):
+        near = [q[0] for l in lines(track.intersection(box(7000, z - .5, 9000, z + .5))) for q in l.coords]
+        if near: row.append((sum(near) / len(near), z))
+    far = 7300 if side == 'W' else 8500
+    return Polygon(row + [(far, row[-1][1]), (far, row[0][1])]).buffer(0).intersection(box(7000, z0, 9000, z1))
+
 
 def read(f): return open(f'{city.OUT}/{f}', encoding='utf8').read()
 def table(f): s = read(f); return json.loads(s[s.index('=') + 1:].rstrip().rstrip(';'))
 
 
-def main():
+def main(south=False):
+    areas = SOUTH if south else AREAS
     rails, index, land = table('rails.js'), [json.loads(read(k + '.js')[10:-2]) for k in city.AREAS if os.path.exists(f'{city.OUT}/{k}.js')], json.loads(read('land.js')[10:-1])
-    zone = shapely.union_all(AREAS); shapely.prepare(zone)
+    zone = shapely.union_all(areas); shapely.prepare(zone)
     track = shapely.union_all([LineString(p) for _, p in rails['tracks']] + [LineString(w[2]) for w in rails['ways']]).intersection(zone.buffer(30)).difference(LEAVE)
     stands = [Polygon(p) for p in rails['platforms']]; near = track.buffer(60); shapely.prepare(near)
     houses = []
@@ -75,13 +111,13 @@ def main():
             if p.intersects(near) and p.area > 12 and b[1] <= 350 or p.intersects(near) and not p.buffer(-1).intersects(track): houses.append(p)
     houses = shapely.union_all(houses)
     decks = [LineString([q[:2] for q in p]).buffer(w / 2) for w, p, *_ in land['decks']]
-    streets = [LineString(r[2]).buffer(r[1] / 2 + CLEAR) for a in index for r in a['R'] if len(r[2]) > 1 and LineString(r[2]).intersects(near)]
-    under = shapely.union_all([LineString(q).buffer(12) for q in rails['over']])  # the N2 at Mowbray: the line crosses on a bridge, so the fence stops on both sides
-    streets = shapely.union_all(streets); streets = streets.difference(track.buffer(LEAST)).union(streets.intersection(under))
+    streets = [LineString(r[2]).buffer(r[1] / 2 + CLEAR) for a in index for r in a['R'] if len(r[2]) > 1 and LineString(r[2]).intersects(near) and not (south and r[0] in ('Broad Road', 'Rockley Road'))]
     trains = shapely.union_all([LineString(w[2]) for w in rails['ways']]).buffer(1.9)
+    under = shapely.union_all([LineString(q).buffer(12) for q in rails['over']])  # the N2 at Mowbray: the line crosses on a bridge, so the fence stops on both sides
+    streets = shapely.union_all(streets); streets = streets.difference(trains.buffer(LEAST - 1.9).union(track.buffer(1.4)) if south else track.buffer(LEAST)).union(streets.intersection(under))
 
     # the ground that the fence goes round: tracks and platforms, and the narrow gaps between them
-    inside = shapely.union_all([track.buffer(BESIDE), *[p.buffer(2.2) for p in stands], *WORKS]).buffer(JOIN).buffer(-JOIN)
+    inside = shapely.union_all([track.buffer(BESIDE), *[p.buffer(2.2) for p in stands], *([] if south else WORKS)]).buffer(JOIN).buffer(-JOIN)
     paved = shapely.union_all([LineString(r[2]) for a in index for r in a['R'] if len(r[2]) > 1 and LineString(r[2]).intersects(near)])
     small = lambda ring: Polygon(ring).area < 60000 and not Polygon(ring).buffer(-8).intersects(paved)
     inside = shapely.union_all([Polygon(p.exterior, [r for r in p.interiors if not small(r)]) for p in polys(inside)])  # what tracks go right round is railway land too, unless a street leads there
@@ -92,7 +128,8 @@ def main():
 
     # ways in: where a path or a drive crosses the line, where stairs come down on it, and mapped gates
     ins = []
-    for x in gp.fetch('transportation', 'segment'):
+    if south: ins = [(LineString(r[2]), WALK) for a in index for r in a['P'] if len(r[2]) > 1 and LineString(r[2]).intersects(near)]
+    for x in [] if south else gp.fetch('transportation', 'segment'):
         if x['subtype'] != 'road' or x['class'] not in ('footway', 'path', 'steps', 'pedestrian', 'cycleway', 'service', 'track'): continue
         g = x['w'] = world(shape(x['g']))
         if not g.intersects(near): continue
@@ -101,8 +138,9 @@ def main():
         ins += [(q, wide) for q, up in high if not up]
     stairs = [LineString([q[:2] for q in p]).buffer(w / 2 + .5, cap_style='flat') for w, p, _ in rails['foot']]
     low = [LineString([q[:2] for q in p]).buffer(w / 2 + .4) for w, p, stair in rails['foot'] if stair]
-    gates = [world(shape(x['g'])) for x in gp.fetch('base', 'infrastructure') if x['subtype'] == 'barrier' and x['class'] in ('gate', 'lift_gate', 'entrance')]
+    gates = [] if south else [world(shape(x['g'])) for x in gp.fetch('base', 'infrastructure') if x['subtype'] == 'barrier' and x['class'] in ('gate', 'lift_gate', 'entrance')]
 
+    looks = [(sided(track, *q[:3]), q[3]) for q in LOOKS_SOUTH] if south else LOOKS
     out, ways = [], []
     solid = houses.buffer(.5).union(roof.buffer(3))
     for ring in [r for p in inside for r in [p.exterior, *[r for r in p.interiors if not small(r)]]]:
@@ -130,11 +168,13 @@ def main():
         gaps = shapely.union_all([substring(rim, max(0, d - w / 2), min(rim.length, d + w / 2)).buffer(.02) for d, w in kept]) if kept else Point(-1e6, 0)
         ways += [rim.interpolate(d) for d, _ in kept]
         line = rim.difference(trains).difference(solid).difference(gaps).difference(BY_HAND).intersection(zone)
+        if south: line = line.difference(shapely.union_all(DIPS + OWN))
         line = linemerge(line) if line.geom_type == 'MultiLineString' else line
         for l in lines(line):
             if l.length < SHORT: continue
-            for piece in split(l): out.append(piece)
-    for a, b in JOINS:
+            for piece in split(l, looks): out.append(piece)
+    if south: out += [(k, LineString(q)) for k, q in JOINS_SOUTH]
+    for a, b in [] if south else JOINS:
         a = min((Point(c) for _, l in out for c in (l.coords[0], l.coords[-1])), key=Point(a).distance)
         b = min((Point(c) for _, l in out for c in (l.coords[0], l.coords[-1])), key=Point(b).distance) if isinstance(b, tuple) else b
         out.append(('palisade', LineString([a, b]))); print('joined', pts([a.coords[0], b.coords[0]]))
@@ -142,6 +182,7 @@ def main():
     for p in stands:
         if zone.contains(p.centroid) and not any(p.distance(w) < 60 for w in ways): print('no way in near the platform at', [round(v) for v in p.centroid.coords[0]])
     data = [[k, pts(l.coords)] for k, l in out]
+    old = [r for r in table('rail-fences-data.js') if (min(q[1] for q in r[1]) >= BORDER) != south]; data = old + data if south else data + old
     open(f'{city.OUT}/rail-fences-data.js', 'w', encoding='utf8').write('CITY.railFences=' + json.dumps(data, separators=(',', ':')) + '\n')
     return out, ways, inside
 
@@ -151,14 +192,14 @@ def points(g):
     return [q if q.geom_type == 'Point' else q.centroid for q in getattr(g, 'geoms', [g])]
 
 
-def split(l):
+def split(l, areas):
     """The line in pieces of one look, with both pieces reaching the same post."""
     looks = []
-    for area, look in LOOKS:
+    for area, look in areas:
         looks.append((look, l.intersection(area))); l = l.difference(area)
     looks.append(('palisade', l))
     return [(look, q) for look, g in looks for q in lines(linemerge(g) if g.geom_type == 'MultiLineString' else g) if q.length > .05]
 
 
 if __name__ == '__main__':
-    main()
+    main('south' in sys.argv[1:])
