@@ -54,7 +54,7 @@ function wall(a,b,y0,y1,col,holes=[],{kind=8,brick=0,seed=.3}={}){
   if(h.fill==='open')continue
   // the sides of the opening
   quad(shell,[P(s0,l),P(s0,l,d),P(s0,e,d),P(s0,e)],[tx,0,tz],dark,box4,NOWIN,plain);quad(shell,[P(s1,l,d),P(s1,l),P(s1,e),P(s1,e,d)],[-tx,0,-tz],dark,box4,NOWIN,plain)
-  quad(shell,[P(s0,e,d),P(s1,e,d),P(s1,e),P(s0,e)],[0,-1,0],dark,box4,NOWIN,plain);quad(shell,[P(s0,l),P(s1,l),P(s1,l,d),P(s0,l,d)],[0,1,0],dark,box4,NOWIN,plain)
+  quad(shell,[P(s0,e,d),P(s1,e,d),P(s1,e),P(s0,e)],[0,-1,0],dark,box4,NOWIN,plain);if(l>.02)quad(shell,[P(s0,l),P(s1,l),P(s1,l,d),P(s0,l,d)],[0,1,0],dark,box4,NOWIN,plain) // where it goes down to the street, the street is its floor: a second one would flicker
   let c=P(m,0,d),[win,k,shade]=h.fill==='roller'?[NOWIN,[6,seed,0,0],h.col??0x858b90]:h.fill==='door'?[NOWIN,[7,seed,0,0],h.col??0x3b4148]:h.fill==='plain'?[NOWIN,[13,seed,0,0],h.col??0x2c3034]:[[h.cols||4,h.rows||5,h.bar??.016,h.cloth??.1],[19,hash(m,l),0,0],h.col??STEEL]
   panel(shell,c[0],c[2],l,e,w,nx,nz,C3(shade),win,k,H)
   if(h.sill!==false&&!h.fill){let q=P(m,0,-.05);block(trim,q[0],q[2],l-.13,.14,w+.24,.3,nx,nz,C3(h.sill??0x5d646d),13)}
@@ -260,12 +260,13 @@ function clinic(){
   let wins=[24.4,29.6,33.6].filter(u=>u>a&&u<b).map((u,i)=>hole(b-u,2.3,1.1,2.8,{cols:3,rows:2,col:0xa9aca8,cloth:.6,sill:false}))
   // the street is on the +v side here, so walk the other way
   wall([a,-17.2],[b,-17.2],1,h,PINK,wins.map(q=>({...q,s:[b-a-q.s[1],b-a-q.s[0]]})));wall([a,-17.2],[b,-17.2],-1,1,0xb9705c,[],{kind:20})
-  wall([b,-17.45],[a,-17.45],5,h,PINK);slab3((a+b)/2,-17.33,h,.1,b-a+.1,.4,0xc27f6b);if(h<6.8)slab3(a+.12,-17.33,5,h-4.6,.24,.3,PINK,8)
+  slab3((a+b)/2,-17.345,4.9,h-4.9,b-a,.25,PINK,8);slab3((a+b)/2,-17.33,h,.1,b-a+.1,.4,0xc27f6b);if(h<6.8)slab3(a+.12,-17.33,5,h-4.6,.24,.3,PINK,8)
   for(let v of [5.2,4.1])if(b>30)slab3(b-1,-17.17,v,.18,.35,.08,0x7d4a3e)}
+ for(let u of [16.69,35.42])slab3(u,-17.3,-1,5.95,.18,.18,PINK,8) // the ends of the front, down to the ground
  let hall=rect(16.6,35.5,-31,-17.3);walls(hall,-1,5.3,PINK,(i,L,a,b)=>a[1]>-18&&b[1]>-18?null:[]);ridged([[16.6,-31],[35.5,-31],[35.5,-17.4],[16.6,-17.4]],5.3,.5,0xb7aa96,{over:0,ends:PINK})
  let low=[[7.2,-33.5],[16.6,-33.5],[16.6,-17.2],[12.2,-17.2],[12.1,-22.8],[9.8,-23.4],[9.4,-26.6],[7.2,-29.8]];walls(low,-1,4.4,PINK,some(4,1.4,[[1.2,2.5]],{cols:2,rows:2}));slab(low,4.38,0xb2b0a7);parapet(low,4.4,.35,PINK,0xc27f6b)
  // walled court at the park end, with the red door
- let y=[[35.5,-17.2],[39,-17.2]];wall(...y,-1,3,PINK,[hole(1.6,1.05,0,2.2,{fill:'door',col:0x8e2f2b})]);wall([39,-17.4],[35.5,-17.4],0,3,PINK);for(let [a,b] of [[[39,-17.2],[39,-33.5]],[[39,-33.5],[16.6,-33.5]],[[2.7,-33.5],[9.4,-16.9]]]){let m=at(...mix(a,b,.5)),A=at(...a),B=at(...b),l=len(a,b);block(store('trim',...m),...m,-.8,3.2,l,.2,-(B[1]-A[1])/l,(B[0]-A[0])/l,C3(PINK),8,.3);stop(a,b)}
+ for(let [a,b,y,h] of [[35.5,36.58,-.8,3.8],[37.62,39.1,-.8,3.8],[36.56,37.64,2.2,.8]])slab3((a+b)/2,-17.3,y,h,b-a,.24,PINK,8);slab3(37.1,-17.3,0,2.2,1.04,.07,0x8e2f2b,7);for(let [a,b] of [[[39,-17.2],[39,-33.5]],[[39,-33.5],[16.6,-33.5]],[[2.7,-33.5],[9.4,-16.9]]]){let m=at(...mix(a,b,.5)),A=at(...a),B=at(...b),l=len(a,b);block(store('trim',...m),...m,-.8,3.2,l,.2,-(B[1]-A[1])/l,(B[0]-A[0])/l,C3(PINK),8,.3);stop(a,b)}
  stop([35.5,-17.2],[39,-17.2]);slab3(37.3,-24,0,3.2,2.2,6,0xe9dcd2,8)
  // red porch
  hipped(16.7,20.5,-17,-14.9,2.9,1,0xb4473a,undefined,21);for(let u of [16.8,20.4]){slab3(u,-14.9,-.2,3.1,.3,.3,PINK,8);stop([u,-14.9],[u,-14.9],.2)}
@@ -381,7 +382,7 @@ const netting=(a,b)=>{let L=len(a,b),[x,z]=at(...mix(a,b,.5)),[ax,az]=at(...a),[
 const PARTS=[ // [u, v, reach, draw]
  ...KERBS.flatMap(k=>k.slice(1).flatMap((b,i)=>{let a=k[i],n=Math.ceil(len(a,b)/24);return Array.from({length:n},(_,j)=>{let p=mix(a,b,j/n),q=mix(a,b,(j+1)/n),m=mix(p,q,.5);return [...m,2,()=>{let l=len(p,q),c=Math.ceil(l/1.5);for(let e=0;e<c;e++){let [x,z]=at(...mix(p,q,(e+.5)/c));box([0x6d6961,0x78736a,0x625e57][Math.floor(hash(x,z)*3)],x,.03,z,.24,.15,l/c-.012,0,heading(q[0]-p[0],q[1]-p[1]))}}]})})),
  ...POLES.map(([u,v,h,l])=>[u,v,3,()=>woodPole(u,v,h,l)]),...POLES.slice(1).map((p,i)=>[(p[0]+POLES[i][0])/2,p[1],20,()=>wires(POLES[i],p)]),
- [94.6,-6,8,()=>wires([94.6,-9.4,8.8],[94.8,0,8.9])],[121,-1,3,()=>{post(0x7d8184,119.6,-1,7,.2);stop([119.6,-1],[119.6,-1],.12);post(0x7d8184,102.9,-.6,2.6,.06);sign(102.95,-.6,2.3,.6,.6,[1,0],words('▬','#c0392b','#fff'))}],
+ [94.6,-6,8,()=>wires([94.6,-9.4,8.8],[94.8,0,8.9])],[121,-1,3,()=>{post(0x7d8184,119.6,-.3,7,.2);stop([119.6,-.3],[119.6,-.3],.12);post(0x7d8184,102.9,-.6,2.6,.06);sign(102.95,-.6,2.3,.6,.6,[1,0],words('▬','#c0392b','#fff'))}],
  [44.8,3,8,()=>{ // gates of the driveway at number 6
   fence([[46.8,1.2],[46.8,5.4]],2.7,0x9ca1a5,{posts:2.1});fence([[42.75,6.2],[44.3,6.2]],2.7,0x9ca1a5,{posts:1.2});sign(46.9,.75,2.5,1.1,1,[-1,0],(g,w,h)=>{g.fillStyle='#e6e6e2';g.fillRect(0,0,w,h);g.fillStyle='#c8553f';g.fillRect(0,0,w*.5,h);g.fillStyle='#fff';g.font=`bold ${h*.34}px Arial`;g.textAlign='center';g.fillText('TOG',w*.25,h*.6,w*.44);g.fillStyle='#444';g.font=`${h*.13}px Arial`;g.fillText('Touch of Glass',w*.75,h*.4,w*.44)})}],
  [48,-.7,2,()=>planter(47.6,-.75,1)],[40,-.7,2,()=>planter(39.6,-.75)],[25,-.7,2,()=>planter(24.5,-.75)],
