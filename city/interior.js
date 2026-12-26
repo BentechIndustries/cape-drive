@@ -351,7 +351,7 @@ const site={
    for(let h of people)if(h.duty&&!h.brawl&&!h.rag&&h.acted!==clock_)watch.act(h,dt) // on their way from far off, not drawn
    if(place.shows)for(let o of scene.children)if(o.userData.part)o.visible=place.shows(o.userData.part,person.x,person.z,levelOf())
    cam.fov=CITY.flow.look(dt);if(cam.near!==.09)cam.near=.09;cam.updateProjectionMatrix()
-   as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt)
+   as(onfoot.hero.y,()=>onfoot.camera(person.x,person.z));cam.updateMatrixWorld();CITY.combat?.draw(dt,elapsed);onfoot.hands(dt);CITY.heroLook?.frame(dt)
    if(cycle9.checked)hour=(hour+elapsed/60)%24
    clockFace();watch.gear(shut>.4);dayInside();monitor9(elapsed);labels();plan()
    let gain=ambient9.value/100;if(motorNode)motorGain.gain.setTargetAtTime(0,motorCtx.currentTime,.1);surf.volume=0;passing9.volume=0;city9.volume=gain*.1
