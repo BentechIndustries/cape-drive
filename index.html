@@ -5179,15 +5179,16 @@ function startIn(name){
  return at?{name,x:at.x,z:at.z,r:at.r}:undefined}
 // Capturing the mouse. A browser refuses for about a second after Escape let it go, so a refused try is repeated for a while.
 // After that the next click or key tries again.
-let mouseWanted=false,mouseUsed=false,mouseTries=0,mouseTimer=0
+let mouseWanted=false,mouseUsed=false,mouseTries=0,mouseTimer=0,mouseRefused=false // mouseRefused: the browser won't have it at all, so clicks count without it
 function takeMouse(){mouseWanted=true;mouseTries=10;tryMouse()}
 function tryMouse(){
  clearTimeout(mouseTimer);if(paused||launching)mouseWanted=false
- if(mouseWanted&&!document.pointerLockElement)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
-document.addEventListener('pointerlockerror',()=>{if(mouseWanted&&mouseTries-->0){clearTimeout(mouseTimer);mouseTimer=setTimeout(tryMouse,250)}})
+ let sight=renderer.domElement;if(!sight.requestPointerLock)mouseRefused=true
+ if(mouseWanted&&!document.pointerLockElement)sight.requestPointerLock?.()?.catch(()=>{})}
+document.addEventListener('pointerlockerror',()=>{if(!mouseWanted)return;if(mouseTries-->0){clearTimeout(mouseTimer);mouseTimer=setTimeout(tryMouse,250)}else mouseRefused=true})
 document.addEventListener('pointerlockchange',()=>{
  if(!document.pointerLockElement)return
- if(!mouseWanted||paused||launching)document.exitPointerLock();else mouseUsed=true
+ mouseRefused=false;if(!mouseWanted||paused||launching)document.exitPointerLock();else mouseUsed=true
  mouseWanted=false})
 // again: everything as at the start, in the player's own car. With true it is for fast travel, and other cars they left behind stay there.
 function restart(travelled){
@@ -5237,7 +5238,7 @@ if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.g
 if(k=='g'&&walk)CITY.weapons?.toggle();if(k=='v')CITY.weapons?.windUp();if(k=='g'&&!walk)hooter.on=true;if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='v')CITY.weapons?.letFly();if(k==='e')CITY.garage?.release()}
 onblur=()=>{keys={};mouseWanted=false;silence()}
-renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement)return;if(e.button===0)onfoot.punch();if(e.button===2)CITY.combat?.grab()}
+renderer.domElement.onmousedown=e=>{if(!document.pointerLockElement&&!mouseRefused||paused||launching)return;if(e.button===0)onfoot.punch(true);if(e.button===2)CITY.combat?.grab()}
 renderer.domElement.oncontextmenu=e=>e.preventDefault()
 renderer.domElement.onclick=e=>{audioStart();if(!paused&&e.isTrusted&&e.pointerType!=='touch')takeMouse()}
 function look(dx,dy){if(launching||paused)return
@@ -6836,9 +6837,11 @@ armLook.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <pro
   hands.push(o)}}
 // city/combat.js picks the punch and draws its path. It lands a moment after the arm sets off.
 const REACH=1.45,FIST=[1.6,2.05,1.2] // FIST: how far each finger joint bends in a closed fist
-function punch(){
+// click: with the mouse or the Shoot button and not with F. Only a pistol cares: a click fires it, and F hits with it.
+function punch(click=false){
+ hero.clicked=click
  if(CITY.breakin?.stop())return // both hands are needed
- if(CITY.weapons?.press())return
+ if(CITY.weapons?.press(click))return
  if(carrier&&CITY.buses.aboard())return
  if(CITY.chasers?.stamp())return
  if(walk&&hero.mode==='foot'&&hero.grounded&&!hero.run&&hands.some(o=>o.blow<o.T*.62)){CITY.combat?.press();return}
