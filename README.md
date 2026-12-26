@@ -1046,6 +1046,18 @@ The garden is modelled by hand in `city/kirstenbosch-garden.js`. One can walk ev
 
 **Edinburgh Drive** has its two lanes each way, turning lanes, hard shoulder and guard rails from the tables `DUAL`, `THIRD` and `SHOULDER` in `tools/city.py`. `city/bishopscourt.js` adds the trees and hedges down the middle, every tree at its real place, the footbridge with its round ramp, the swan-necked lamps, and the walls of the gardens beside it as they look on Street View (`FRONTS`, `CITY.wallLooks`). The other streets of Bishopscourt follow the rules for quiet streets of homes.
 
+## Constantia
+
+Constantia lies between the mountain, Constantia Nek and the M3, down to Firgrove Way: 128 km of streets, about 9,900 buildings and 116,000 trees in the area `constantia` of `tools/city.py`, from the same sources as Kirstenbosch. Constantia Main Road comes down from the Nek, Spaanschemat River Road, Groot Constantia Road and Klein Constantia Road lead to the wine farms, and the M3 ends in a turning loop above Firgrove Way (`LOOP`).
+
+* **The quiet streets** have a kerb, a strip of lawn under old trees and no pavement. Behind it stand clipped hedges, white walls, walls with bars and hedges on walls, in the mix that Street View shows (`city/constantia-streets.js`). Which plot has which is made up. `SMOOTH` gives the main roads soft bends instead of corners, `LINES` their yellow edge lines and the stretch where the middle line must not be crossed, and `STALLS` puts lines and parked cars along the lanes of the car parks. `SHORE` keeps streets and houses off the made-up sea in the south.
+* **The vineyards:** `tools/vineyards.py` takes their outlines from the map, cuts them where a road or a house stands and works out how the rows run. `city/vineyards.js` plants the rows near the player and draws green stripes further off.
+* **Groot Constantia** is modelled in `city/groot-constantia.js`: the manor house with its curved gables, the old cellar behind the two long ponds, the white walls and the oaks. Outlines are real; heights, gables and windows were judged by eye off Street View.
+* **Constantia Nek** is in `city/constantia-nek.js`, and its ground in `tools/nek_ground.py`: the circle with its brick apron and aloes, the black and white kerbs, the flower beds between the roads, the thatched restaurant with its terrace, and the car park. `CIRCLES` sends everybody round clockwise, and `NARROW` gives the lanes at the circle their real width.
+* **The M3** and **Constantia Village** are in `city/constantia-m3.js` and `city/constantia-village.js`. Both are a first version.
+
+Street View and aerial pictures were only looked at, nothing is copied from them. Not matched to their real looks yet: the houses, High Constantia, the churches and the smaller wine farms.
+
 ## People
 
 Twelve bodies walk, jog, stand, sit and lie down, and seven more wear worn-out clothes (`city/worn-data.js`). All are skinned to the 15 joints in `h.q`, so the walk, the resting poses and the ragdoll drive the same mesh. Each person gets their own clothes and hair colours, and distant people use lighter meshes. `restPerson(x,z,r,kind)` places someone sitting or lying. A crash starts from the pose they are in, and the Golf's bumper, sills and wheels keep pushing bodies already on the ground. [How bodies fall](#how-bodies-fall) is about what happens then. Skin that lies under clothes is moved in a little further when a mesh is loaded (`tuckSkin()`), so that it doesn't come through at sharp bends.
