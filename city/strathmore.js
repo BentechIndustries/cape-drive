@@ -76,7 +76,7 @@ const HOUSES={
  greyhip:{wings:[{r:[95.6,113,27,37.4],h:4.2,f:1,roof:'hip',col:0x8b98a3}],stacks:[[103.4,31.4,6.6]]},
  red1:{wings:[{r:[136.8,149.8,9.8,28],h:3.3,f:1,roof:'hip',col:0x8f4138,pitch:.52,win:[2.9,.44,.6,2.3]}],stacks:[[143.4,23.8,6.8]]},
  red2:{wings:[{r:[154,167.6,12.2,28],h:3.3,f:1,roof:'hip',col:0x8f4138,pitch:.52,win:[2.9,.44,.6,2.3]}],stacks:[[153.6,24,6]]},
- red3:{wings:[{r:[171.4,185,10,28],h:3.3,f:1,roof:'hip',col:0x8f4138,pitch:.52,win:[2.9,.44,.6,2.3]}],stacks:[[178,24,6.8]]},
+ red3:{stand:[178,29],wings:[{r:[171.4,185,10,28],h:6,f:2,roof:'hip',col:0x8f4138,pitch:.52,win:[2.9,.44,.6,2.3]}],stacks:[[178,24,9.4]]},
  brownroof:{stand:[296,7],wings:[{r:[293.3,299.8,7.2,14.8],h:3.1,f:1,roof:'lean',to:['d+'],pitch:.2,wall:0xc3c1ba,col:0x86675a,win:NONE,doors:[garage(R,296.6,4.4)]},{r:[293.3,299.8,14.8,24],h:3.3,f:1,roof:'lean',to:['d+'],pitch:.2,col:0x86675a}]},
  lowsolar:{stand:[308,8],wings:[{r:[301.4,315,10,15.2],h:4.6,f:1,roof:'lean',to:['o+'],pitch:.16,col:0x7a4a3a,win:SMALL,on:[[303,309,10.8,13.4,'solar']]},{r:[306,314.6,15.2,23.2],h:5.4,f:2,roof:'flat',win:WIDE}]},
  rust:{stand:[326,7.6],wings:[{r:[317.4,335.6,9.8,21.8],h:6,f:2,roof:'hip',pitch:.36,col:0x8f8c86,win:[3.6,.4,.6,2.3],front:[[R,326.8,0x8a4a30]],skins:[319.6,323.2,330.6,334].flatMap(d=>[[R,d-1.05,d-.55,3.5,5.4,0xa55a3c,21],[R,d+.55,d+1.05,3.5,5.4,0xa55a3c,21]])}]},
