@@ -6,11 +6,11 @@ begins where the map ends, behind the last streets that are part of it.
 Sources: Overture Maps (OpenStreetMap contributors, ODbL) for the coast, Copernicus GLO-30 for the heights.
 World axes are metres east and south of 18.385 E, 33.916 S, as in tools/city.py.
 """
-import base64, json, os
+import base64, json, os, sys
 import numpy as np, shapely
 from shapely import Polygon
 from shapely.geometry import shape
-import city, green_point as gp, seafront
+import city, green_point as gp, seafront, south_road
 from green_point import polys, world
 
 CACHE = os.environ.get('ISLAND_CACHE', '/tmp/island')
@@ -26,7 +26,7 @@ CUT = [(8040, -930), (8140, -810), (8290, -690), (8500, -290), (8570, -160), (87
        (9970, 9000), (9960, 9200), (9890, 9420), (9740, 9660), (9520, 9870), (9350, 10030), (9290, 10200), (9290, 10600), (9330, 10800), (9360, 11100), (9420, 11300), (9520, 11600),
        (9620, 11900), (9750, 12200), (9840, 12450), (9930, 12700), (10030, 12950), (10060, 13300), (10020, 13530), (9880, 13670), (9620, 13720), (9440, 13880), (9320, 14080), (9140, 14230),
        (8960, 14330), (8780, 14440), (8560, 14490), (8340, 14400), (8100, 14400), (7880, 14370), (7680, 14290), (7480, 14220), (7200, 14180), (6900, 14110), (6620, 14060), (6380, 13980), (6120, 14000),
-       (5820, 14080), (5610, 14180), (5520, 14330), (5440, 14500), (5290, 14640), (5080, 14690), (4500, 14720), (3900, 14750), (3550, 14790), (3100, 14860), (2600, 14950), (1800, 15300), (1300, 16100), (500, 16800), (-500, 16950), (-1700, 16700)]
+       (5820, 14080), (5610, 14180), (5520, 14330), (5440, 14500), (5290, 14640), (5080, 14690), (4500, 14720), (3900, 14750), (3550, 14790), (3100, 14860), (2600, 14950), (1800, 15300), *south_road.CLIFF]
 SEA = [(-9000, 16700), (-9000, -9000), (8040, -9000)]
 
 
@@ -105,16 +105,17 @@ def ground():
 
 def settled(H, main):
     """Where the coast has moved since the last time, the new ground, and elsewhere the one that is there: the areas are built on that to the
-    centimetre, and only one with a sea front is built again after this."""
+    centimetre, and only one with a sea front is built again after this. `island.py kenilworth wynberg` names the ones that will be, and spares the rest."""
     path = os.path.join(city.OUT, 'island.js')
     if not os.path.exists(path): return H
     import area_land
     old = json.loads(open(path).read()[len('CITY.island='):]); X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN)); P = shapely.points(X, Z)
     moved = Polygon(old['ring']).buffer(0).symmetric_difference(main).buffer(-3).buffer(300)
-    others = shapely.union_all([city.ring_of(k).buffer(40) for k in city.AREAS if k not in seafront.FRONTS])
-    new = moved.difference(others); shapely.prepare(new); new = shapely.contains(new, P)
-    print('ground changed at', int((new & (np.abs(H - area_land.unsqueezed(old['h'])) > .05)).sum()), 'points of the grid')
-    return np.where(new, H, area_land.unsqueezed(old['h']))
+    others = shapely.union_all([city.ring_of(k).buffer(40) for k in city.AREAS if k not in (sys.argv[1:] or [*seafront.FRONTS, *city.SOUTH])])
+    new = moved.difference(others); shapely.prepare(new); new = shapely.contains(new, P); was = area_land.unsqueezed(old['h'])
+    share = np.zeros(H.shape); share[new] = np.clip(shapely.distance(others, P[new]) / 80, 0, 1); H = np.where(new, was + (H - was) * share * share * (3 - 2 * share), H)  # no step where the two meet
+    print('ground changed at', int((new & (np.abs(H - was) > .05)).sum()), 'points of the grid')
+    return np.where(new, H, was)
 
 
 def squeezed(H):
