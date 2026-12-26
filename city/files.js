@@ -33,6 +33,7 @@ railway
 signal
 east
 kirstenbosch
+constantia
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
 plots
@@ -73,6 +74,7 @@ bakoven-land
 llandudno-land
 victoria-land
 east-land
+constantia-land
 houtbay-land
 tafelberg-land
 houtbay-harbour-data
@@ -166,6 +168,12 @@ thibault-bridge
 near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
+constantia-streets
+near 5350 9400 6450 14350: constantia-m3
+near 1700 10800 5200 14700: vineyards-data vineyards
+near 2900 12450 3450 13100: groot-constantia
+near 1780 10520 2000 10780: constantia-nek
+near 5250 10500 6250 12700: constantia-village
 near 6560 6800 7100 7290: place-kit vineyard feldhausen st-bernards
 bowl-towers
 camps-beach
