@@ -315,9 +315,9 @@ const STREETS=[{name:'Long Street',parked:[372,1255],from:336,to:1262,kerb:5.3,f
  {name:MALLNAME,nth:1,path:true,fixed:true,from:0,to:412,kerb:5,front:10,brick:[-12,12],rows:MALL}]
 
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
-// finds a street in the map and gives it what is needed to measure along it
+// finds a street in the map and gives it what is needed to measure along it. area: where it is, if not in the bowl
 function survey(st){
- let bowl=CITY.areas.find(a=>a.name==='bowl'),row=(st.path?bowl?.P:bowl?.R)?.filter(r=>r[0]===st.name).sort((a,b)=>b[2].length-a[2].length||b[2][0][1]-a[2][0][1])[st.nth||0];if(!row)return
+ let bowl=CITY.areas.find(a=>a.name===(st.area||'bowl')),row=(st.path?bowl?.P:bowl?.R)?.filter(r=>r[0]===st.name).sort((a,b)=>b[2].length-a[2].length||b[2][0][1]-a[2][0][1])[st.nth||0];if(!row)return
  let P=row[2];st.row=row;st.was=row[1]/2
  st.spot=(s,d)=>{for(let i=1;;i++){let [x,z]=P[i-1],[u,v]=P[i],l=Math.hypot(u-x,v-z);if(s<=l||i===P.length-1)return [x+(s*(u-x)-d*(v-z))/l,z+(s*(v-z)+d*(u-x))/l];s-=l}}
  st.along=(x,z)=>{let best=[0,1e9],from=0;for(let i=1;i<P.length;i++){let [a,b]=P[i-1],[u,v]=P[i],l=Math.hypot(u-a,v-b),dx=(u-a)/l,dz=(v-b)/l,t=Math.max(0,Math.min(l,(x-a)*dx+(z-b)*dz)),X=x-a-t*dx,Z=z-b-t*dz,d=Math.hypot(X,Z);if(d<Math.abs(best[1]))best=[from+t,dx*Z-dz*X>0?d:-d];from+=l}return best}

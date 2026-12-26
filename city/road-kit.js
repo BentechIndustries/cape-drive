@@ -14,6 +14,12 @@
 //  bays:  [side, from, to, share], parking bays along the kerb, and how many of them are taken
 //  yards: [s0, s1, d0, d1, layer], paved ground beside the pavement
 //  paint: [kind, s0, s1, d0, d1, yellow], see PAINT_ below. d can differ at the two ends
+// For a road that is narrower than the map has it, and one out of town:
+//  mouths: [side, from, to], where side streets and drives come in. Everywhere else the ground beside the kerb takes the
+//         place of the map's road. Without this list the road is never made narrower.
+//  ease:  half the length of a change in `kerbs`, if not TURN. Half the distance between its rows gives a smooth line.
+//  rough: [side, from, to, edge, layer], what lies beyond the pavement, or beyond the kerb where there is none
+//  keepWalls: true leaves the garden walls of the map where they are clear of the pavement
 {
 const TURN=3,WIDE=2.4,ROAD=0,BRICK=2,BAY=5.6
 const clamp1=t=>Math.max(0,Math.min(1,t))
@@ -36,23 +42,28 @@ function carve(data,shapes,from){
     hit=true;(laid[q.layer]??=[]).push(inner);return outer.filter(o=>o.length>2&&size(o)>.004)})
    if(hit)rest.push(...left);else keep.push(index[i],index[i+1],index[i+2])}
   if(keep.length<index.length)data.ground[k]=fan(v,keep,rest)})
- for(let k in laid)data.ground[k]=fan(data.ground[k]?.[0]||[],data.ground[k]?.[1]||[],laid[k])}
+ for(let k in laid)data.ground[k]=fan(data.ground[k]?.[0]||[],data.ground[k]?.[1]||[],laid[k])
+ for(let k=0;k<data.ground.length;k++)data.ground[k]??=[[],[]]} // a square needs a list for every surface up to its last
 
 CITY.road=st=>{
  const P=st.row[2],at=[0];for(let i=1;i<P.length;i++)at.push(at[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]))
  // straight across the street at each corner of its line, a little longer where it bends
  const across=P.map((p,i)=>{let n=[[i-1,i],[i,i+1]].filter(([a,b])=>P[a]&&P[b]).map(([a,b])=>{let l=at[b]-at[a];return [-(P[b][1]-P[a][1])/l,(P[b][0]-P[a][0])/l]}),[a,b=a]=n,k=1+a[0]*b[0]+a[1]*b[1];return [(a[0]+b[0])/k,(a[1]+b[1])/k]})
  const place=st.place=(s,d)=>{let i=at.findIndex(v=>Math.abs(v-s)<.02);return i<0?st.spot(s,d):[P[i][0]+d*across[i][0],P[i][1]+d*across[i][1]]}
- st.kerb=(s,d)=>ramp(st.kerbs,d<0?1:2,s)
+ const turn=st.ease||TURN,shut=(side,s)=>!!st.mouths&&!st.mouths.some(m=>m[0]===side&&s>m[1]&&s<m[2])
+ st.kerb=(s,d)=>ramp(st.kerbs,d<0?1:2,s,turn)
  st.turn=(s,d=0)=>{let [a,b]=place(s-1.5,d),[u,v]=place(s+1.5,d);return Math.atan2(u-a,v-b)} // which way the street runs there
  const {from,to}=st,walk=(side,s)=>st.walks.find(w=>w[0]===side&&s>=w[1]&&s<w[2])
  // the street in slabs that end wherever something changes
- const cuts=[from,to,...at,...st.kerbs.flatMap(q=>[q[0]-TURN,q[0]+TURN]),...st.walks.flatMap(w=>[w[1],w[2]]),...(st.tar||[]).flatMap(w=>[w[0],w[1]])].filter(s=>s>=from&&s<=to).sort((a,b)=>a-b)
+ const cuts=[from,to,...at,...st.kerbs.flatMap(q=>[q[0]-turn,q[0]+turn]),...[...st.walks,...st.rough||[],...st.mouths||[]].flatMap(w=>[w[1],w[2]]),...(st.tar||[]).flatMap(w=>[w[0],w[1]])].filter(s=>s>=from&&s<=to).sort((a,b)=>a-b)
   .filter((s,i,l)=>at.includes(s)||s===from||s===to||!at.some(v=>Math.abs(v-s)<.9)&&!(i&&s-l[i-1]<.3))
  const slabs=[];cuts.forEach((a,i)=>{let b=cuts[i+1];if(b===undefined||b-a<.05)return
   let m=(a+b)/2,tar=(st.tar||[]).find(q=>m>q[0]&&m<q[1])?.[2]??ROAD,k=(s,e)=>e*st.kerb(s,e);slabs.push(shape([place(a,k(a,-1)),place(a,k(a,1)),place(b,k(b,1)),place(b,k(b,-1))],tar,true))
-  for(let e of [-1,1]){let w=walk(e,m),edge=w?w[3]:WIDE+Math.max(st.kerb(a,e),st.kerb(b,e));if(edge>Math.max(st.kerb(a,e),st.kerb(b,e))+.05)slabs.push(shape([place(a,k(a,e)),place(a,e*edge),place(b,e*edge),place(b,k(b,e))],w?w[4]:BRICK))}})
+  for(let e of [-1,1]){let w=walk(e,m),edge=w?w[3]:WIDE+Math.max(st.kerb(a,e),st.kerb(b,e));if(edge>Math.max(st.kerb(a,e),st.kerb(b,e))+.05)slabs.push(shape([place(a,k(a,e)),place(a,e*edge),place(b,e*edge),place(b,k(b,e))],w?w[4]:BRICK,shut(e,m)))
+   let r=(st.rough||[]).find(r=>r[0]===e&&m>=r[1]&&m<r[2]),n=Math.max(edge,st.kerb(a,e),st.kerb(b,e));if(r&&r[3]>n+.05)slabs.push(shape([place(a,e*Math.max(edge,k(a,e)*e)),place(a,e*r[3]),place(b,e*r[3]),place(b,e*Math.max(edge,k(b,e)*e))],r[4],shut(e,m)))}})
  for(let [a,b,c,d,layer] of st.yards||[])slabs.push(shape([place(a,c),place(a,d),place(b,d),place(b,c)],layer))
+ // inside a tight bend the ends of a slab can cross. Such a one is left out, for its sides would not close round anything
+ slabs.splice(0,slabs.length,...slabs.filter(q=>q.lines.every(f=>q.p.every(v=>f(...v)>-.02))))
  const roads=new Set([ROAD,...(st.tar||[]).map(q=>q[2])])
  // moves what stands beside the road out to the real kerb
  const out=(s,d,lamp)=>{let a=Math.abs(d),k=st.kerb(s,d),w=st.was,far=Math.max(k+1.6,w+3.6);return a>=far||a<w-.3?d:Math.sign(d)*(lamp&&a<w+1.6?k+.35:a<w?k+a-w:k+(a-w)*(far-k)/(far-w))}
@@ -67,11 +78,12 @@ CITY.road=st=>{
   for(let q of isles){let m=q.p.reduce((n,p)=>[n[0]+p[0]/4,n[1]+p[1]/4],[0,0]);if(own(...m))data.curbs.push([...q.p,q.p[0]])}
   for(let kind of ['lamps','signs','signals','things'])for(let r of data[kind]||[])[r[0],r[1]]=move(r[0],r[1],kind==='lamps')
   // the lines and the parked cars of the map give way, and so do its garden walls along the pavement and trees in the road
+  let over=([x,z])=>{if(!st.near(x,z))return false;let [s,d]=st.along(x,z);return s>from&&s<to&&Math.abs(d)<st.was+.3&&shut(Math.sign(d),s)} // where the map's wider road was
   let on=(x,z,m=0)=>{if(!st.near(x,z))return false;let [s,d]=st.along(x,z);return s>from&&s<to&&Math.abs(d)<st.kerb(s,d)+m}
-  data.marks=(data.marks||[]).filter(q=>!on(q[0],q[1],.5));data.cars=(data.cars||[]).filter(q=>!on(q[0],q[1],.3));if(data.trees)data.trees=data.trees.filter(q=>!on(q[0],q[1],.6))
+  data.marks=(data.marks||[]).filter(q=>!on(q[0],q[1],.5)&&!(st.mouths&&over(q)));data.cars=(data.cars||[]).filter(q=>!on(q[0],q[1],.3));if(data.trees)data.trees=data.trees.filter(q=>!on(q[0],q[1],.6))
   // a garden wall that loses its front loses its sides too: the last number is the same for all pieces round one house
-  if(data.walls){let beside=([x,z,r],far)=>{if(!st.near(x,z))return false;let [s,d]=st.along(x,z);return s>=from&&s<=to&&Math.abs(d)<far&&(far>9||Math.abs(Math.sin(r-st.turn(s)))<.5)},fronts=new Set(data.walls.filter(w=>beside(w,9)).map(w=>w[4]));data.walls=data.walls.filter(w=>!(beside(w,9)||fronts.has(w[4])&&beside(w,45)))}
-  let line=(s,d,r,l,w,c=0)=>{let [x,z]=place(s,d);if(own(x,z))data.marks.push([x,z,st.turn(s)+r,l,w,c])}
+  if(data.walls){let beside=([x,z,r],far)=>{if(!st.near(x,z))return false;let [s,d]=st.along(x,z);if(st.keepWalls&&Math.abs(d)>(walk(Math.sign(d),s)?.[3]??st.kerb(s,d))+.2)return false;return s>=from&&s<=to&&Math.abs(d)<far&&(far>9||Math.abs(Math.sin(r-st.turn(s)))<.5)},fronts=new Set(data.walls.filter(w=>beside(w,9)).map(w=>w[4]));data.walls=data.walls.filter(w=>!(beside(w,9)||fronts.has(w[4])&&beside(w,45)))}
+  let line=(s,d,r,l,w,c=0)=>{let [x,z]=place(s,d);if(own(x,z))data.marks.push([x,z,st.turn(s)+r,l,w,c,1])} // the 1 says that a line was drawn by hand
   for(let [kind,...v] of st.paint||[])PAINT_[kind](line,...v)
   for(let [side,a,b,share=.88,ahead] of st.bays||[]){
    let n=Math.max(1,Math.round((b-a)/BAY)),L=(b-a)/n,inner=s=>side*(st.kerb(s,side)-2.15)
@@ -96,7 +108,7 @@ const PAINT_={
  // slanted stripes between two lines: d0 and d1 are the two edges
  hatch(put,s0,s1,d0,d1,c=1){for(let s=s0+.8;s<s1-.5;s+=1.9)put(s,(d0+d1)/2,-.9*Math.sign(d1-d0),Math.abs(d1-d0)/Math.sin(.9),.3,c)},
  zebra(put,s0,s1,d0,d1){for(let d=d0+.4;d<d1-.2;d+=1.1)put((s0+s1)/2,d,0,s1-s0,.55)},
- stop(put,s,_,d0,d1){put(s,(d0+d1)/2,Math.PI/2,Math.abs(d1-d0),.3)},
+ stop(put,s,_,d0,d1,c,wide=.3){put(s,(d0+d1)/2,Math.PI/2,Math.abs(d1-d0),wide,c)},
  // an arrow in a lane: from its tail to its point, along d0; d1 is 1 for cars that drive away from the start of the street,
  // turn is -1, 0 or 1 for a point to the left, ahead or to the right of who drives there
  arrow(put,s0,s1,d0,d1,c,turn=0){let p=d1>0?s1:s0,e=d1>0?1:-1;put((s0+s1)/2,d0,0,Math.abs(s1-s0),.14,c)

@@ -91,6 +91,7 @@ bokaap
 camps-bay
 camps-bay-road
 camps-bay-corner
+camps-bay-drive
 rondebosch
 rondebosch-main
 claremont-blocks
