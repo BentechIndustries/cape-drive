@@ -52,7 +52,7 @@ function trim(d,W){
  for(let i=0;i<5;i++){let z=cowl+.3+(i+.5)*(end-cowl-.3)/5,l=(end-cowl-.3)/5+.02,x=wide(belt-.2)*bend(z)-.075
   slab(k,SOFT,.03,belt-low-.2,l,.008,x,(belt+low)/2+.06,z,0,true);slab(k,BLACK,.05,.04,l,.012,x-.004,belt-.03,z,0,true)}
  {let z=cowl+1.0,x=wide(belt-.2)*bend(z)-.115;slab(k,BLACK,.07,.045,.42,.02,x,belt-.22,z,0,true);k.solid('metal',0xb9bdc0,block3(.012,.024,.09,.005),x+.02,belt-.1,z-.3,0,0,0,true)}
- let g=new T.Group();k.build(g,carMats);g.traverse(o=>{o.castShadow=false});return g}
+ let g=new T.Group();k.build(g,carMats);g.traverse(o=>{o.castShadow=false;if(o.isMesh)o.geometry=finer(o.geometry,()=>.08,belt)});return g} // fine enough to bend with the doors
 // Under the dials, the pedals, the gear lever's gaiter and the player from the knees down. Placed as in the Golf.
 {let k=kit();slab(k,BLACK,.43,.03,.2,.014,.34,.93,-.475);for(let s of [-1,1])slab(k,BLACK,.03,.15,.15,.013,.34+s*.2,.855,-.45,-.12)
  slab(k,BLACK,.4,.03,.1,.013,.34,.755,-.415);k.rod('trim',BLACK,[[.34,.86,-.1],[.34,.79,-.4]],.03)
@@ -121,10 +121,10 @@ function away(o){o.active=false;o.taken=true;for(let e of o.edges)offGrid(e);onf
 function take(o){
  if(!walk||mall?.on)return false
  if(o.golf){if(!golf)return false;park();takeGolf();return getIn()}
- let y=o.matrix[13],r=o.r,police=CITY.response?.cars.includes(o),was={kind:o.kind,x:o.x,z:o.z,r,paint:o.paint,tag:o.tag,dents:o.dents,matrix:Float32Array.from(o.matrix),s:0,run:[0,0,0,Math.min(0,o.run?.[3]||0)],guards:police||o.guards,kit:police?CITY.response.livery():o.kit}
+ let y=o.matrix[13],r=o.r,force=CITY.patrol?.of(o)?.rules,was={kind:o.kind,x:o.x,z:o.z,r,paint:o.paint,tag:o.tag,dents:o.dents,matrix:Float32Array.from(o.matrix),s:0,run:[0,0,0,Math.min(0,o.run?.[3]||0)],force:force?.id||o.force,kit:force?force.livery():o.kit}
  let fresh=!o.left&&!o.run,stop=o.stop
  park()
- if(police)CITY.response.steal()
+ if(force)force.steal()
  else if(o.left){o.kit=null;drop(o)}
  else if(standing.includes(o))away(o)
  else CITY.traffic.remove(o)
@@ -134,15 +134,15 @@ function take(o){
  if(fresh)broken(mine)
  return getIn()}
 // `mine` becomes the car that everything in index.html drives
-function dress(){ours=spec(mine.kind);cars.push(mine);seat.position.set(...ours.off);body.add(ours.trim);onfoot.movers.push(moversEntry);roll=0}
+function dress(){ours=spec(mine.kind);cars.push(mine);seat.position.set(...ours.off);body.add(ours.trim);CITY.crash?.follow(ours.trim,mine.kind,mine.dents);onfoot.movers.push(moversEntry);roll=0}
 function getIn(){boarding=true;enter();boarding=false;best=null;show();return !walk}
 // The page can be reloaded under the player (resume9 in index.html): note() is what to remember of the car, and resume()
 // puts the player's car back. The Golf waits where it stood.
-function note(){return mine?{kind:mine.kind,paint:mine.paint,tag:mine.tag,police:!!mine.guards,golf:[golf.x,golf.z,golf.r,golf.y]}:null}
+function note(){return mine?{kind:mine.kind,paint:mine.paint,tag:mine.tag,force:mine.force,golf:[golf.x,golf.z,golf.r,golf.y]}:null}
 function resume(q){
  if(!q||ours!==GOLF||!DRIVES[q.kind]||!Array.isArray(q.paint)||q.golf?.length!==4||![...q.golf,...q.paint].every(Number.isFinite))return
  let at=[pos.x,pos.z,a,ride.y];put(...q.golf);park()
- mine={kind:q.kind,x:at[0],z:at[1],r:at[2]-PI,paint:q.paint,tag:q.tag|0,matrix:new Float32Array(16),s:0,run:[0,0,0,0],guards:q.police,kit:q.police?CITY.response.livery():undefined}
+ mine={kind:q.kind,x:at[0],z:at[1],r:at[2]-PI,paint:q.paint,tag:q.tag|0,matrix:new Float32Array(16),s:0,run:[0,0,0,0],force:q.force,kit:CITY.patrol?.named(q.force)?.livery()}
  dress();put(...at);pose()}
 // ---------------------------------------------------------------- the player's own car, wherever they are
 // H on foot: the Golf comes to the nearest road and hoots. H in another car: the Golf takes its place as soon as it stands
@@ -236,7 +236,7 @@ function near(){
  for(let o of close)if(o.active!==false&&o.matrix&&!(o.run?.[3]>0))see(o,'drive',o.matrix[13])
  for(let o of nearbyCars){
   if(o.kind==='bus'||!o.matrix||o.gone||(o.speed||0)>2.2||o.up>.3)continue
-  if(CITY.response?.cars.includes(o)){if(o.run[3]===0)see(o,'drive',o.matrix[13]);continue}
+  if(CITY.patrol?.of(o)){if(o.run[3]===0)see(o,'drive',o.matrix[13]);continue}
   if(!(o.run?.[3]>0))see(o,'drive',o.matrix[13]);else if(o.kind==='taxi'&&!o.stop)see(o,'taxi',o.matrix[13])}
  for(let o of CITY.taxis.waiting)if(o.kind==='taxi'&&o.active!==false&&o.matrix&&!o.stop&&o.run[3]>0)see(o,'taxi',o.matrix[13])
  if(golf)see(golf,'drive',golf.y)
@@ -291,7 +291,7 @@ document.head.insertAdjacentHTML('beforeend','<style>#take9{position:absolute;le
 document.body.insertAdjacentHTML('beforeend','<div id="take9" hidden></div>')
 const box=document.getElementById('take9');let shown='',told=0
 function say(s){told=3.5;shown=null;box.hidden=false;box.innerHTML='<span><b></b></span>';box.querySelector('b').textContent=s} // for a moment, instead of the prompt
-const nameOf=o=>o.golf?'the Golf':'the '+(o.guards||CITY.response?.cars.includes(o)?'armed response bakkie':DRIVES[o.kind].name)
+const nameOf=o=>o.golf?'the Golf':'the '+((CITY.patrol?.of(o)?.rules||CITY.patrol?.named(o.force))?.name||DRIVES[o.kind].name)
 function show(){
  if(told>0&&!press9&&!best)return
  told=0

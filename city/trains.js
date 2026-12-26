@@ -3,8 +3,8 @@
 // cells round the player. The trains keep to a timetable that repeats, so where each one is follows from the clock alone.
 'use strict' // keeps the names below out of the other files
 if(CITY.rails){
-const {tracks,platforms,portals,foot,roof,ways,bed:line9,over}=CITY.rails
-const CELL=250,GAUGE=1.067,BED=.1,RAIL=.27,TOP=1.07+RAIL,WIRE=5.88+RAIL,BEAM=7.1 // heights above the ground. Someone can stand on a train under the wire
+const {tracks,platforms,portals,foot,roof,ways,bed:line9,over,level=[]}=CITY.rails
+const CELL=250,GAUGE=1.067,BED=.1,RAIL=.27,SUNK=.02,TOP=1.07+RAIL,WIRE=5.88+RAIL,BEAM=7.1 // heights above the ground. Someone can stand on a train under the wire
 const V3=T.Vector3,shade=(c,k=1)=>new T.Color(c).multiplyScalar(k)
 const reach=()=>({low:[450,240],standard:[750,380],high:[1200,600]})[quality] // beds and masts, rails and wires
 
@@ -38,6 +38,7 @@ const bed=(()=>{
  g.fillStyle='#6d665d';g.fillRect(0,0,256,128);for(let i=0;i<2600;i++){let v=70+r()*90|0;g.fillStyle=`rgb(${v+8},${v+2},${v-6})`;g.fillRect(r()*256,r()*128,2+r()*3,2+r()*3)}
  for(let y of [12,76]){g.fillStyle='rgba(30,26,22,.5)';g.fillRect(22,y-2,212,30);g.fillStyle='#a19b90';g.fillRect(24,y,208,25);for(let i=0;i<260;i++){let v=130+r()*50|0;g.fillStyle=`rgba(${v},${v-4},${v-12},.5)`;g.fillRect(24+r()*206,y+r()*23,3,2)}}
  let t=new T.CanvasTexture(c);t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshStandardMaterial({map:t,roughness:.97,envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})})()
+const inTar=inGround(new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.35,envMapIntensity:.7}))
 const wireMat=new T.LineBasicMaterial({color:0x23211f,transparent:true,opacity:.8})
 
 // ---------------------------------------------------------------- tracks, wires and masts, cell by cell
@@ -45,12 +46,38 @@ const cells=new Map(),cellAt=(x,z)=>{let i=Math.floor(x/CELL),j=Math.floor(z/CEL
 const joints=(p,most=12)=>{ // points along a line, no more than so far apart, with the direction across each
  let q=[];for(let i=1;i<p.length;i++){let [a,b]=p[i-1],[c,d]=p[i],n=Math.max(1,Math.ceil(hypot(c-a,d-b)/most));for(let k=i>1?1:0;k<=n;k++)q.push([a+(c-a)*k/n,b+(d-b)*k/n])}
  let s=0;return q.map(([x,z],i)=>{let a=q[Math.max(0,i-1)],b=q[Math.min(q.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1;if(i)s+=hypot(x-q[i-1][0],z-q[i-1][1]);return {x,z,y:bedAt(x,z),s,nx:(b[1]-a[1])/l,nz:-(b[0]-a[0])/l}})}
-for(let [old,p] of tracks){let q=joints(p);for(let i=1;i<q.length;i++)cellAt((q[i-1].x+q[i].x)/2,(q[i-1].z+q[i].z)/2).parts.push([old,q[i-1],q[i]])}
+// Where a street crosses a siding its rails lie in the tar, level with it: no bed, no sleepers, and an opening in the kerb.
+// On both sides the track comes down to that over the last 8 m
+const beside=([a,b],[c,d],x,z)=>{let t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2||1),0,1);return [hypot(a+t*(c-a)-x,b+t*(d-b)-z),t]},gap=(...o)=>beside(...o)[0]
+// The footbridges and raised roads that the line may pass under: from, to, half the width, and the underside at both ends
+const lids=[...foot.flatMap(([w,p,stair])=>stair?[]:p.slice(1).map((b,i)=>[p[i],b,w/2+.15,p[i][2]-.45,b[2]-.45])),
+ ...deckPieces.flat().filter(s=>!s.fill).map(s=>{let h=s.freeway?GIRDER.deep:.72;return [[s.x,s.z],[s.u,s.v],Math.max(s.w0,s.w1)/2+.15,s.y0-h,s.y1-h]})]
+// the share of the way from p to q at which it gets under one and out again
+const under=(p,q,[a,b,r])=>{let l=hypot(b[0]-a[0],b[1]-a[1])||1,u=(b[0]-a[0])/l,v=(b[1]-a[1])/l,from=0,to=1
+ for(let [e,f,lo,hi] of [[u,v,-r,l+r],[v,-u,-r,r]]){let s=(p[0]-a[0])*e+(p[1]-a[1])*f,d=(q[0]-p[0])*e+(q[1]-p[1])*f||1e-9,m=(lo-s)/d,n=(hi-s)/d;from=Math.max(from,Math.min(m,n));to=Math.min(to,Math.max(m,n))}
+ return from<to?[from,to]:[]}
+// a line in use with a joint at each edge of these, because its wires come down for them, and the ones it passes under
+const covered=p=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),above=new Set
+ let near=lids.filter(([a,b,r])=>Math.min(a[0],b[0])-r<x1&&Math.max(a[0],b[0])+r>x0&&Math.min(a[1],b[1])-r<z1&&Math.max(a[1],b[1])+r>z0)
+ return [p.flatMap((q,i)=>{if(!i)return [q];let o=p[i-1],l=hypot(q[0]-o[0],q[1]-o[1]),at=[];for(let n of near){let k=under(o,q,n);if(k.length)above.add(n);at.push(...k)}
+  return [...at.filter(t=>t*l>.1&&(1-t)*l>.1).sort((m,n)=>m-n).filter((t,i,all)=>!i||(t-all[i-1])*l>.1).map(t=>[o[0]+(q[0]-o[0])*t,o[1]+(q[1]-o[1])*t]),q]}),[...above]]}
+for(let [old,p] of tracks){let here=level.filter(([x,z])=>p.some((q,i)=>i&&gap(p[i-1],q,x,z)<4)),[line,above]=old?[p,[]]:covered(p),q=joints(line,here.length?1.5:12)
+ if(here.length)for(let a of q)a.lift=Math.min(1,...here.map(([x,z,r])=>Math.max(0,hypot(a.x-x,a.z-z)-r)/8))
+ if(above.length)for(let a of q)a.above=above
+ for(let i=1;i<q.length;i++)cellAt((q[i-1].x+q[i].x)/2,(q[i-1].z+q[i].z)/2).parts.push([old,q[i-1],q[i]])}
+const sunk=(a,b)=>a.lift===0&&b.lift===0,lift=(a,low,h)=>low+(h-low)*(a.lift??1)
 for(let p of portals)cellAt(p[0],p[1]).portals.push(p)
 // the canopy map shows crowns hanging over the line: trees keep clear of tracks and platforms
 const railBy=(x,z)=>{let m=1e9;for(let i of [-1,0,1])for(let j of [-1,0,1]){let c=cells.get(Math.floor((x+i*30)/CELL)+','+Math.floor((z+j*30)/CELL));if(c)for(let [,a,b] of c.parts){
  let dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);m=Math.min(m,(a.x+t*dx-x)**2+(a.z+t*dz-z)**2)}}return Math.sqrt(m)}
+const onRails=(x,z)=>level.some(([a,b,r])=>hypot(x-a,z-b)<r)&&railBy(x,z)<1.3
+const opened=c=>{ // a kerb in pieces of half a metre, without those where rails go through it
+ let out=[],now=[c[0]],end=()=>{if(now.length>1)out.push(now);now=[]}
+ for(let i=1;i<c.length;i++){let [a,b]=c[i-1],[u,v]=c[i],n=Math.ceil(hypot(u-a,v-b)*2)||1,at=k=>[a+(u-a)*k/n,b+(v-b)*k/n]
+  for(let k=1;k<=n;k++)if(onRails(...at(k-.5)))end();else{if(!now.length)now.push(at(k-1));if(k===n||onRails(...at(k+.5)))now.push(at(k))}}
+ end();return out}
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
+ if(data.curbs&&level.some(([x,z])=>Math.abs(x-(i+.5)*500)<290&&Math.abs(z-(j+.5)*500)<290))data.curbs=data.curbs.flatMap(c=>c.some((q,k)=>k&&level.some(([x,z,r])=>gap(c[k-1],q,x,z)<r))?opened(c):[c])
  if(![...cells.values()].some(c=>c.parts.length&&Math.abs(c.x-(i+.5)*500)<400&&Math.abs(c.z-(j+.5)*500)<400))return
  let near=platforms.filter(p=>p.some(q=>Math.abs(q[0]-(i+.5)*500)<300&&Math.abs(q[1]-(j+.5)*500)<300))
  data.trees=(data.trees||[]).filter(r=>railBy(r[0],r[1])>Math.min(6,2+(r[4]||6)*.4)&&!near.some(p=>CITY.in(r[0],r[1],[p])))
@@ -62,21 +89,27 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
 const off=(a,o,h)=>[a.x+a.nx*o,a.y+h,a.z+a.nz*o]
 function farOf(c){
  let sleepers=sheetOf(),masts=sheetOf(),grey=shade(0x8d918f),white=shade(0xffffff)
- for(let [old,a,b] of c.parts)face(sleepers,[off(a,-1.35,BED),off(b,-1.35,BED),off(b,1.35,BED),off(a,1.35,BED)],[0,1,0],old?shade(0xb09a80):white,[[0,a.s/1.4],[0,b.s/1.4],[1,b.s/1.4],[1,a.s/1.4]])
+ for(let [old,a,b] of c.parts)if(!sunk(a,b)){let h=lift(a,.03,BED),k=lift(b,.03,BED);face(sleepers,[off(a,-1.35,h),off(b,-1.35,k),off(b,1.35,k),off(a,1.35,h)],[0,1,0],old?shade(0xb09a80):white,[[0,a.s/1.4],[0,b.s/1.4],[1,b.s/1.4],[1,a.s/1.4]])}
  for(let [x,z,r,u,v] of c.portals){let dx=cos(r),dz=-sin(r),A=[x+u*dx,0,z+u*dz],B=[x+v*dx,0,z+v*dz],y=bedAt(x,z);A[1]=B[1]=y
   for(let q of [A,B])pole(masts,q[0],q[2],gnd(q[0],q[2])-.3,y+BEAM+.5,.26,grey)
   beam(masts,A,B,.2,BEAM,BEAM+.1,grey);beam(masts,A,B,.2,BEAM+.42,BEAM+.5,grey);let n=Math.max(1,Math.round((v-u)/1.6));for(let i=0;i<n;i++){let k=i/n,m=(i+1)/n,at=t=>[A[0]+(B[0]-A[0])*t,y,A[2]+(B[2]-A[2])*t],h=i%2?[BEAM+.05,BEAM+.45]:[BEAM+.45,BEAM+.05],p=at(k),q=at(m);p[1]+=h[0];q[1]+=h[1];beam(masts,p,q,.07,-.03,.03,grey,false)}}
  let g=new T.Group(),o=build(sleepers,bed),m=build(masts,plain,true);if(o)o.userData.solid=false,g.add(o);if(m)g.add(m);return g}
 function nearOf(c){
- let rails=sheetOf(),wires=[],shine=shade(0xa7a5a0),rust=shade(0x6b4a35)
+ let rails=sheetOf(),tarred=sheetOf(),wires=[],shine=shade(0xa7a5a0),rust=shade(0x6b4a35),worn=shade(0x8f7f72),slot=shade(0x1d1b19)
  for(let [old,a,b] of c.parts){
-  for(let e of [-1,1]){let o=e*(GAUGE/2+.035);face(rails,[off(a,o-.035,RAIL),off(b,o-.035,RAIL),off(b,o+.035,RAIL),off(a,o+.035,RAIL)],[0,1,0],old?rust:shine);for(let s of [-1,1])face(rails,[off(a,o+s*.035,BED),off(b,o+s*.035,BED),off(b,o+s*.035,RAIL),off(a,o+s*.035,RAIL)],[s*a.nx,0,s*a.nz],rust)}
+  // in the tar: the top of each rail, and beside it on the inside the slot that the wheels need
+  if(sunk(a,b))for(let e of [-1,1])for(let [u,v,k] of [[GAUGE/2,GAUGE/2+.07,old?worn:shine],[GAUGE/2-.06,GAUGE/2,slot]])face(tarred,[off(a,e*u,SUNK),off(b,e*u,SUNK),off(b,e*v,SUNK),off(a,e*v,SUNK)],[0,1,0],k)
+  else{let h=lift(a,SUNK,RAIL),k=lift(b,SUNK,RAIL),f=Math.min(BED,h),g=Math.min(BED,k)
+   for(let e of [-1,1]){let o=e*(GAUGE/2+.035);face(rails,[off(a,o-.035,h),off(b,o-.035,k),off(b,o+.035,k),off(a,o+.035,h)],[0,1,0],old?rust:shine);for(let s of [-1,1])face(rails,[off(a,o+s*.035,f),off(b,o+s*.035,g),off(b,o+s*.035,k),off(a,o+s*.035,h)],[s*a.nx,0,s*a.nz],rust)}}
   if(!old){let [e,f]=wires9(a),[g,h]=wires9(b);wires.push(...off(a,0,e),...off(b,0,g),...off(a,0,f),...off(b,0,h),...off(b,0,g),...off(b,0,h))}}
- let g=new T.Group(),o=build(rails,steel);g.userData.solid=false;if(o)g.add(o)
+ let g=new T.Group(),o=build(rails,steel),t=build(tarred,inTar);g.userData.solid=false;if(o)g.add(o);if(t)g.add(t)
  if(wires.length){let q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(wires,3));let l=new T.LineSegments(q,wireMat);l.userData.still=true;g.add(l)}
  return g}
-// The live wire and the one that carries it. Both come down under a bridge or the roof of the station that is too low for them
-const wires9=q=>q.wires??=(()=>{let roof9=Math.min(as(GROUNDED,()=>deckOver(q.x,q.z,q.y)),inside(q.x,q.z,roof)?7.2:1e9)-q.y;return [Math.min(WIRE,roof9-.08),Math.min(WIRE+.35+.45*(2*(q.s/55%1)-1)**2,roof9-.03)]})()
+// The live wire and the one that carries it. Both come down under a bridge or the roof of the station that is too low for
+// them, 5 cm for each metre on the way there. Nothing of them may stick out of a footbridge
+const wires9=q=>q.wires??=(()=>{let most=(inside(q.x,q.z,roof)?7.2:1e9)-q.y
+ for(let [a,b,r,f,g] of q.above||[]){let [d,t]=beside(a,b,q.x,q.z),y=f+(g-f)*t-q.y;if(y>3.5)most=Math.min(most,y+.05*Math.max(0,d-r))}
+ return [Math.min(WIRE,most-.08),Math.min(WIRE+.35+.45*(2*(q.s/55%1)-1)**2,most-.03)]})()
 const drop=g=>{S.remove(g);for(let o of g.children)o.geometry.dispose()}
 function buildCells(x,z){ // the nearest missing one each time, so no frame has much to do
  let [far,near]=reach(),best=null,bd=1e9
@@ -99,7 +132,7 @@ for(let p of platforms){
   solid(x-nx*.12,z-nz*.12,u-nx*.12,v-nz*.12,.1,false,false,Math.min(gnd(x,z),gnd(u,v)),Math.min(y,w)-.25)})
  // shelters and lamps down the middle, clear of the station deck
  let s=snug(p),long=Math.max(s.w,s.d),thin=Math.min(s.w,s.d),[ux,uz]=s.w>s.d?[s.dx,s.dz]:[s.dz,-s.dx],grey=shade(0x5c6467),sheet=shade(0xb9bcb8)
- for(let t=-long/2+12;t<long/2-8;t+=24){let x=s.x+ux*t,z=s.z+uz*t;if(!inside(x,z,p)||inside(x,z,roof)||foot.some(f=>f[1].some(q=>hypot(q[0]-x,q[1]-z)<9)))continue
+ for(let t=-long/2+12;t<long/2-8;t+=24){let x=s.x+ux*t,z=s.z+uz*t;if(!inside(x,z,p)||inside(x,z,roof)||CITY.onPlatform?.(x,z)||foot.some(f=>f[1].some(q=>hypot(q[0]-x,q[1]-z)<9)))continue
   let y=h(x,z),cov=Math.abs(t)<long*.3&&thin>3.4
   if(cov){let a=[x-ux*5,y,z-uz*5],b=[x+ux*5,y,z+uz*5],w=Math.min(4.2,thin-1.2);beam(o,a,b,w,2.75,2.9,sheet);for(let k of [-3.6,3.6]){pole(o,x+ux*k,z+uz*k,y,y+2.75,.14,grey);solid(x+ux*k,z+uz*k,x+ux*k,z+uz*k,.1,false)}beam(o,[x-ux*2,y,z-uz*2],[x+ux*2,y,z+uz*2],.45,.38,.46,shade(0x6f5338))}
   else{pole(o,x,z,y,y+4.6,.11,grey);beam(o,[x-ux*.6,y,z-uz*.6],[x+ux*.6,y,z+uz*.6],.22,4.55,4.66,sheet)}}

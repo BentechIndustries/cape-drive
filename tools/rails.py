@@ -30,17 +30,32 @@ TURNS = {"Simon's Town line": (25, 70)}
 
 # where the railway crosses a road that the map has on the ground: the two edges of the bridge
 OVER = [((8167, 3127), (8176, 3169))]
+# where rails lie in the tar of a street, level with it, as pictures from the street and the air show: Duncan Road in the harbour
+# and Letterstedt Road at the brewery in Newlands. x, z and how far that reaches. A track across any other street is a mistake
+# of the map: tools/check_rails.js finds it
+LEVEL = [(5154, 545, 17), (7581, 6490, 20)]
+# the tracks of these two sidings on the map: unused, and no wires hang over them
+QUIET = {'w422945721', 'w422945702', 'w422738116', 'w66039549', 'w66039557', 'w1064228644', 'w1064228645'}
 OVER_ROAD, SLOPE, BANK = 5.4, .022, 14  # from the road up to the rails' bed, and the steepest the line may climb, and how far from the line its bed reaches
 
 
 def load():
-    rows = {k: gp.fetch(t, k) for t, k in (('transportation', 'segment'), ('base', 'infrastructure'), ('buildings', 'building'))}
+    rows = {k: city.segments() if k == 'segment' else gp.fetch(t, k) for t, k in (('transportation', 'segment'), ('base', 'infrastructure'), ('buildings', 'building'))}
     for r in rows.values():
         for x in r: x['w'] = world(shape(x['g'])); x['name'] = (x.get('names') or {}).get('primary') or ''; x['tags'] = dict(x.get('source_tags') or [])
     return rows
 
 
-def flags(x): return {v for f in x.get('rail_flags') or [] for v in f.get('values') or []}
+def flags(x): return {v for f in x.get('rail_flags') or [] for v in f.get('values') or []} | ({'is_disused'} if x['sources'][0]['record_id'].split('@')[0] in QUIET else set())
+
+
+def pulled(l, most=1):
+    """A joined line in pieces that a train could follow: two tracks that only meet end to end at a switch are cut there."""
+    c, out = list(l.coords), []; way = lambda p, q: math.atan2(q[0] - p[0], q[1] - p[1]); now = c[:1]
+    for i in range(1, len(c)):
+        now.append(c[i])
+        if i < len(c) - 1 and abs(math.remainder(way(c[i], c[i + 1]) - way(c[i - 1], c[i]), 2 * math.pi)) > most: out.append(LineString(now)); now = [c[i]]
+    return [*out, LineString(now)]
 
 
 def graph(tracks):
@@ -144,7 +159,7 @@ def main():
         taken |= {q[2] for g in got for q in g[1]}; ways += [[name, 0, a], [name, 1, b.reverse()]]
     tracks = []
     for old, some in ((0, live), (1, [x for x in alive if x not in live])):
-        for l in lines(linemerge([x['w'] for x in some])):
+        for l in [p for l in lines(linemerge([x['w'] for x in some])) for p in pulled(l)]:
             for q in lines(l.intersection(zone).difference(houses)):
                 if q.length > 6: tracks.append((old, q.simplify(.06)))
     print(len(tracks), 'tracks', round(sum(l.length for _, l in tracks) / 1000, 1), 'km')
@@ -247,7 +262,7 @@ def main():
             if keep and a < keep[-1][1]: keep[-1] = (min(a, keep[-1][0]), max(b, keep[-1][1]))
             else: keep.append((a, b))
         out.append([name, back, pts(l.coords), [[round(a), round(b)] for a, b in keep], *turn]); print(name, back, round(l.length), out[-1][3:])
-    data = dict(tracks=[[old, pts(l.coords)] for old, l in tracks], platforms=[pts(p.exterior.coords)[:-1] for p in plat], roof=pts(roof.exterior.coords)[:-1], posts=[[round(float(v), 1) for v in q] for q in posts], portals=portals, foot=foot, ways=out, bed=line, over=OVER)
+    data = dict(tracks=[[old, pts(l.coords)] for old, l in tracks], platforms=[pts(p.exterior.coords)[:-1] for p in plat], roof=pts(roof.exterior.coords)[:-1], posts=[[round(float(v), 1) for v in q] for q in posts], portals=portals, foot=foot, ways=out, bed=line, over=OVER, level=LEVEL)
     body = 'CITY.rails=' + json.dumps(data, separators=(',', ':'), ensure_ascii=False) + '\n'
     open(f'{city.OUT}/rails.js', 'w', encoding='utf8').write(body); print(len(body) // 1000, 'kB')
 

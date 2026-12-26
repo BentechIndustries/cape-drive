@@ -228,9 +228,12 @@ def green_point_limit(html):
 # ------------------------------------------------------------------ source rows
 def segments():
     """Every street and railway on the map. The new eastbound side of Imam Haron Road is still being built: its lane over the
-    railway ends in the air beside the bridge of Stanhope Road. Until the map shows how they meet, it leaves that bridge at its east end."""
+    railway ends in the air beside the bridge of Stanhope Road. Until the map shows how they meet, it leaves that bridge at its east end.
+    The siding from the yard at Woodstock across Newmarket Street and Sir Lowry Road to Chapel Street was lifted long ago and tarred
+    over, so it ends in the yard."""
     rows = gp.fetch('transportation', 'segment')
     for x in rows:
+        if x['id'] == '15f59e26-101c-49bd-b0a2-f48aa2ba2f54' and len(x['g']['coordinates']) == 9: del x['g']['coordinates'][0]
         if x['id'] == 'f79b81c2-bb14-4938-8639-d98f39616fce':
             x['g']['coordinates'][:2] = [[18.385 + 7653.8 / 92400, -33.916 - 7458.2 / 110920]]; x['level_rules'] = x['road_flags'] = None
     return rows
@@ -645,6 +648,7 @@ def build(name):
     def add(kind, x, z, *more):
         if at(x, z) in tiles: put[at(x, z)][kind].append([r1(x), r1(z), *more])
     houses = [Polygon(b[2]).buffer(0) for b in B]; ht = STRtree(houses)
+    railway = shapely.union_all(rails(rows)); shapely.prepare(railway)
     segs, own = [], []
     for i, (n, w, p, *_) in enumerate(R):
         for a, b in zip(p, p[1:]): segs.append(LineString([a, b])); own.append(i)
@@ -732,6 +736,7 @@ def build(name):
                     if not back and leafy[i]: back = [h for h in ht.query(Point(x, z).buffer(22)) if B[h][1] >= 40]  # the garden beside a house is walled in too
                     if not back: continue
                     h = min(back, key=lambda h: houses[h].distance(Point(x, z))); u = rnd(*B[h][2][0])
+                    if shapely.shortest_line(Point(x, z), houses[h]).intersects(railway): continue  # the back of a house across the line
                     if rnd(math.floor(t / 7.2) + u * 50, e) < (.1 if leafy[i] else .17): continue
                     add('walls', x, z, round(r, 3), e, round(u, 3), *([1] if leafy[i] else []))
     if name in WILD:  # some of the bays in the car parks are taken

@@ -103,7 +103,7 @@ function gateway(K,d0,d1,o,name){
  near(K,(d0+d1)/2,o,(d1-d0)/2+4,()=>{
   for(let d of [d0,d1]){let g=K.level(d,o),[x,z]=K.at(d,o),n=K.toWorld(0,-1);slab(K,'trim',d,o,g-.4,3.1,1.5,.8,WHITE);slab(K,'trim',d,o,g+2.55,.16,1.75,1,WHITE,13);let f=M.grid(...K.at(d,o),...K.toWorld(1,0));M.level(g);gable(f,1.5,2.71,.55,-.5,.5,WHITE)
    furniture.push([...K.at(d-.75,o),...K.at(d+.75,o),.4,false]);let e=d===d0?1:-1;K.strip([d+e*.8,o+.3],[d+e*.95,o+4.2],.08,1.9,.01,C3(0x1d2022),17,{kind:'rail'});furniture.push([...K.at(d+e*.8,o+.3),...K.at(d+e*.95,o+4.2),.05,false])
-   if(name&&d===d0)M.words(name,f,-.45,1.5,1.1,.3,'#22324f')}})}
+   if(name&&d===d0)M.words(name,M.grid(...K.at(d,o-.28),...K.toWorld(1,0)),0,1.5,1.1,.3,'#22324f')}})}
 
 // ================================================================ Imhoff Sports Complex: the hockey pitch
 {
@@ -223,9 +223,9 @@ clear(S,92,240,-187,-97)
  // two pools with pale decks, blue sails for shade and the changing rooms
  lay(S,4,rect(260.5,290,48,120));lay(S,3,rect(224,264,47,112));lay(S,18,rect(239,259,76,109),rect(240,259,60.5,70))
  near(S,249,92,20,()=>{for(let i=1;i<8;i++)bar(S,[239+2.5*i,76.3],.06,[239+2.5*i,108.7],.06,.08,i%2?0xd8dfe2:0x3f74b0);for(let i=0;i<8;i++){let d=240.25+2.5*i;slab(S,'trim',d,75.2,S.level(d,75.2)-.1,.7,.6,.6,WHITE,13);stroke(S,[d,78],[d,107],.22,0x1d3c5c)}})
- near(S,233.5,92,18,()=>{for(let i=0;i<4;i++){let o0=76.5+i*8.2,o1=o0+7.4;M.level(0);let P=(d,o,h)=>{let [x,z]=S.at(d,o);return [x,S.level(233,92)+h,z]},q=[P(230,o0,2.7),P(236.6,o0,3.6),P(236.6,o1,2.8),P(230,o1,3.7)];for(let s of [-1,1])for(let t of [[0,1,2],[0,2,3]])M.face('trim',t.map(k=>q[k]),[0,s,0],0x3f74b8,13);for(let [d,o,h] of [[230,o0,2.8],[236.6,o0,3.7],[236.6,o1,2.9],[230,o1,3.8]])stick(S,d,o,h,.12,0xd9dcdc)}})
+ near(S,233.5,92,18,()=>{for(let i=0;i<4;i++){let o0=76.5+i*8.2,o1=o0+7.4;M.level(0);let P=(d,o,h)=>{let [x,z]=S.at(d,o);return [x,S.level(233,92)+h,z]},q=[P(230,o0,2.7),P(236.6,o0,3.6),P(236.6,o1,2.8),P(230,o1,3.7)];for(let s of [-1,1])for(let t of [[0,1,2],[0,2,3]])M.face('trim',t.map(k=>q[k]),[0,s,0],0x3f74b8,13);for(let [d,o,h] of [[230,o0,2.8],[236.6,o0,3.7],[236.6,o1,2.9],[230,o1,3.8]])stick(S,d,o,S.level(233,92)+h-S.level(d,o),.12,0xd9dcdc)}})
  stand(S,229.4,224.6,80,104,0x2f5f94,null,.38);build(S,[{r:[235,259.6,48.4,55.6],h:3.1,f:1,roof:'gable',pitch:.25,col:0x8b9093,tile:9,wall:WHITE,win:[3,.4,1.7,2.4],front:[['o+',243,0x2f5f94],['o+',252,0x2f5f94]]}])
- lines_(S,[[223.6,46.6,'bars',{h:2}],[264.4,46.6,'bars',{h:2}],[264.4,86]],[[264.4,92,'bars',{h:2}],[264.4,112.4,'bars',{h:2}],[223.6,112.4,'bars',{h:2}],[223.6,46.6]]);{let P=sub(S,288,50,90);bays(P,2,68,0,4.8)}
+ lines_(S,[[223.6,46.6,'bars',{h:2}],[264.4,46.6,'bars',{h:2}],[264.4,86]],[[264.4,92,'bars',{h:2}],[264.4,112.4,'bars',{h:2}],[223.6,111,'bars',{h:2}],[223.6,46.6]]);{let P=sub(S,288,50,90);bays(P,2,68,0,4.8)}
  // the hockey pitch, darker than the one at Imhoff
  let P=sub(S,188.3,166.4,3.6);lay(P,17,rect(-49.5,49.5,-31,31));near(P,0,0,54,()=>hockey(P));lines_(P,[[-50,-31.6,'mesh',{h:2.6}],[-6,-31.6,'open'],[-1,-31.6,'mesh',{h:2.6}],[50,-31.6,'mesh',{h:2.6}],[50,31.6,'mesh',{h:2.6}],[-50,31.6,'mesh',{h:2.6}],[-50,-31.6]])
  for(let d of [-48,-16,16,48])for(let s of [-1,1])mast(P,d,s*32.6,[0,-s]);terraces(P,-30,-10,-33.2,4,.42);terraces(P,4,28,-33.2,4,.42);shelter(P,-3.5,30.4,6,-1,0x2f5f94);shelter(P,8,30.4,6,-1,0x2f5f94);bare(P,-51,51,-33,33)

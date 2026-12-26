@@ -59,6 +59,10 @@ function plough(x,z,angle){
   let {mass,snap,loud}=thing,left=Math.max(0,1-(into*1.2*mass/(mass+ours.mass)+snap)/speed)
   CITY.knock.fell(thing,Vx/speed,Vz/speed,speed);v*=left;sideways*=left;spin+=clamp(q.at[0]*Math.sign(q.at[1])*mass*into*.36/ours.mass,-.5,.5)
   if(quiet<=0&&into*loud>1)crash(into*loud,{x:x+q.at[0]*c+q.at[1]*s,z:z-q.at[0]*s+q.at[1]*c,nx,nz,at:q.at,n:q.n})}}
+// What lies about takes a little speed off the car that pushes it along, and never stops it. dx, dz: how hard it pushes back, in m/s
+function held(dx,dz){
+ let c=cos(a),s=sin(a),along=-s*dx-c*dz;if(along*v<0)v+=clamp(along*.6,-Math.abs(v)*.25,Math.abs(v)*.25)
+ sideways+=clamp((c*dx-s*dz)*.5,-.4,.4)}
 // Moves the car to x, z as far as it can go. Returns false when there is no way out, and then nothing has changed.
 function slide(x,z,angle){
  if(CITY.knock)plough(x,z,angle)
@@ -120,10 +124,14 @@ function fly(dt){
    set.o.setMatrixAt(i,m9);set.o.setColorAt(i,q.c)})
   set.o.count=set.list.length;set.o.instanceMatrix.needsUpdate=set.o.instanceColor.needsUpdate=true}}
 // a side window falls out in crumbs, most of them down beside the door
-const GLASS=[0xdcebe6,0xb9d3cb,0xf2f8f6,0x9dbdb4].map(c=>new T.Color(c))
+const GLASS=[0xdcebe6,0xb9d3cb,0xf2f8f6,0x9dbdb4].map(c=>new T.Color(c)),RED9=[0xb3161c,0x8d0d0b,0xc9cfd1].map(c=>new T.Color(c))
 function glassFalls(h,along){
  for(let i=0;i<60;i++){let e=between(-.45,.45),s=between(.008,.022)
   toss(crumbs,{p:lifted(h.x+along[0]*e-h.nx*.1,between(.92,1.25),h.z+along[1]*e-h.nz*.1),v:new T.Vector3(carVX*.6+h.nx*between(-.8,2)+along[0]*between(-1,1),between(-.4,1.6),carVZ*.6+h.nz*between(-.8,2)+along[1]*between(-1,1)),r:new T.Euler(between(0,6),between(0,6),0),w:[between(-14,14),between(-14,14)],s:[s,s*.7,s],c:GLASS[i%4],t:0,T:between(9,16)})}}
+// what a lamp or a mirror breaks into, n pieces of least to most metres
+function shed(p,h,colors,n,least,most){
+ for(let i=0;i<n;i++){let s=between(least,most)
+  toss(crumbs,{p:p.clone(),v:new T.Vector3(carVX*.5+h.nx*between(.2,1.8)+between(-.9,.9),between(.5,2.2),carVZ*.5+h.nz*between(.2,1.8)+between(-.9,.9)),r:new T.Euler(between(0,6),between(0,6),0),w:[between(-14,14),between(-14,14)],s:[s,s*(n>1?.25:.6),s*(n>1?between(.4,1):.5)],c:colors[i%colors.length],t:0,T:between(9,16)})}}
 // dust
 const puff=(()=>{let c=document.createElement('canvas');c.width=c.height=64;let g=c.getContext('2d'),q=g.createRadialGradient(32,32,2,32,32,31);q.addColorStop(0,'rgba(255,255,255,.95)');q.addColorStop(.5,'rgba(255,255,255,.45)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})()
 const clouds=Array.from({length:20},()=>{let o=new T.Sprite(new T.SpriteMaterial({map:puff,color:0xd2cbbf,transparent:true,depthWrite:false,opacity:0}));o.visible=false;o.userData.solid=false;S.add(o);return {o,t:9,T:1,v:new T.Vector3(),k:0}})
@@ -138,26 +146,22 @@ function drift(dt){
 
 // ---------------------------------------------------------------- dents
 // Every point of the body near the hit moves in, unevenly. How far depends only on where it is on the car, and changes
-// gradually, so that what is mounted on a panel, such as lamps, badges and mirrors, goes along with it. The number plates
-// and badges are planes of their own, turned to face outwards: they are cut finer to bend with the panel behind them.
+// gradually, so that what is mounted on a panel, such as lamps, badges and mirrors, goes along with it. That takes points close
+// together (finer() in index.html). What lies one behind the other goes in alike, or a lamp would sink into the nose. The paint
+// goes in a hair more than what is on it, and a number plate a hair less, so that nothing comes through between two points.
 // The first position of each point is kept: no dent gets deeper than DEEP, and a new start or fast travel repairs the car.
 const wearOf=g=>{let q=new T.BufferAttribute(new Float32Array(g.attributes.position.count*2),2);g.setAttribute('wear',q);return q} // crumpled and scraped, see WEAR_F in index.html
-const WIDE=16,HIGH=5 // how finely a plate is cut
 const trim=[...plainDash.children,...hull.getObjectByName('cabin').children].filter(o=>o.isMesh) // the ends of the dashboard and the inside of the doors, seen in first person
+const bodywork=hull.children.filter(o=>o.isMesh),isPlate=o=>o.geometry.type==='PlaneGeometry'
+for(let g of new Set(bodywork.map(o=>o.geometry))){
+ let own=bodywork.filter(o=>o.geometry===g);if(own[0].material===carMats.glass)continue // jag() counts its points
+ let {width,height}=g.parameters||{},f=isPlate(own[0])?new T.PlaneGeometry(width,height,16,5):finer(g,()=>own[0].material===carMats.cloth?.15:.045);for(let o of own)o.geometry=f;g.dispose()}
 // The paint and its dark inner side are two meshes on one set of points, which must be moved and put back only once.
-const panels=[...hull.children.filter(o=>o.isMesh),...trim].filter((o,i,all)=>all.findIndex(b=>b.geometry.attributes.position===o.geometry.attributes.position)===i).map(o=>{
- let q=o.geometry.parameters
- if(o.geometry.type==='PlaneGeometry'){o.geometry.dispose();o.geometry=new T.PlaneGeometry(q.width,q.height,WIDE,HIGH)}
- o.updateMatrix()
- return {o,inner:trim.includes(o),give:o.material===carMats.paint?1.12:o.material===carMats.cloth&&!trim.includes(o)?1.35:1,plate:!!q&&o.geometry.type==='PlaneGeometry',p:o.geometry.attributes.position,n:o.geometry.attributes.normal,wear:o.material===carMats.paint||o.material===carMats.trim&&hull.children.includes(o)?wearOf(o.geometry):null,out:o.matrix.clone(),back:o.matrix.clone().invert()}})
-// What is behind a plate may be a plain block that stays flat, or a panel that buckles. So each point of the plate goes in
-// only as far as the shallower of the two, and it stands off up to 2 cm more.
-function onTop({p,home}){
- let P=p.array,H=home.p,shift=i=>[0,1,2].map(k=>P[3*i+k]-H[3*i+k]),side=WIDE+1,ends=[0,WIDE,HIGH*side,HIGH*side+WIDE].map(shift)
- for(let i=0;i<p.count;i++){
-  let u=i%side/WIDE,w=Math.floor(i/side)/HIGH,own=shift(i),flat=[0,1,2].map(k=>(ends[0][k]*(1-u)+ends[1][k]*u)*(1-w)+(ends[2][k]*(1-u)+ends[3][k]*u)*w),m=flat[2]>own[2]?flat:own // the plate faces along its own z
-  P[3*i]=H[3*i]+m[0];P[3*i+1]=H[3*i+1]+m[1];P[3*i+2]=H[3*i+2]+m[2]+Math.min(.018,hypot(...m)*.1)}}
-const at9=new T.Vector3(),now9=new T.Vector3()
+const panels=[...bodywork,...trim].filter((o,i,all)=>all.findIndex(b=>b.geometry.attributes.position===o.geometry.attributes.position)===i).map(o=>{
+ o.updateMatrix();let inner=trim.includes(o),plate=!inner&&isPlate(o)
+ return {o,inner,plate,more:plate?-1:!inner&&(o.material===carMats.paint||o.material===carMats.cloth)?1:0,p:o.geometry.attributes.position,n:o.geometry.attributes.normal,wear:o.material===carMats.paint||o.material===carMats.trim&&!inner?wearOf(o.geometry):null,out:o.matrix.clone(),back:o.matrix.clone().invert()}})
+const keep=q=>q.home??=(q.shift=new Float32Array(2*q.p.count),{p:q.p.array.slice(),n:q.n.array.slice()}) // as it was, and how far each point has been pushed along x and z since
+const at9=new T.Vector3(),now9=new T.Vector3(),upTo=(l,most)=>1/(1+(l/most)**4)**.25 // l times this never gets over most
 let dented=false
 function dent(power,h){
  // A door is thinner than a nose. What meets the side pushes it in over the length that it touches: a post makes a deep, tall
@@ -166,34 +170,34 @@ function dent(power,h){
  let amount=clamp((power-1.5)*(side?narrow?.05:.042:.034),.04,.43),R_=clamp(.42+power*.028,.45,.95),[hx,hz]=h.at,[nx,nz]=h.n,wide=h.flat?.62:1,tall=narrow?.55:.85 // a wall pushes in the whole nose, a post only part of it
  if(side)R_*=narrow?.8:.75
  for(let q of panels){
-  let {p,n,wear,inner,give,out,back,gone}=q,moved=false;q.home??={p:p.array.slice(),n:n.array.slice()};let H=q.home.p
+  let {p,n,wear,inner,more,out,back,gone}=q,moved=false,H=keep(q).p,{shift}=q
   for(let i=0;i<p.count;i++){
    if(gone?.[i])continue
    let {x:X,y:Y,z:Z}=at9.fromArray(H,3*i).applyMatrix4(out),d=hypot((X-hx)*wide,(Y-.62)*tall,side?Math.max(0,z0-Z,Z-z1):Z-hz)/R_
    if(d>=1)continue
-   let f=(1-d*d)**2,g=.68+.2*sin(X*11+Z*7+Y*3)+.17*sin(Y*13-X*6+Z*9)
-   now9.fromBufferAttribute(p,i).applyMatrix4(out)
-   let k=amount*f*g*(inner?clamp((Math.abs(X)-.56)*7,0,1):1),ux=(now9.x-X)/give+nx*k,uz=(now9.z-Z)/give+nz*k,l=hypot(ux,uz),e=l>DEEP?DEEP/l:1
+   let f=(1-d*d)**2,on=X*nx+Z*nz,u=X-on*nx,w=Z-on*nz,g=.68+.2*sin(u*11+w*7+Y*3)+.17*sin(Y*13-u*6+w*9)
+   let k=amount*f*g*(inner?clamp((Math.abs(X)-.56)*7,0,1):1),ux=shift[2*i]+=nx*k,uz=shift[2*i+1]+=nz*k
    let room=Math.max((.62-Y)*5,(-.6-Z)*4,(Z-.4)*4),most=CABIN+(ARCHES-CABIN)*clamp(room,0,1)+(DEEP-ARCHES)*clamp((Math.abs(Z)-1.55)*4,0,1)
-   ux=clamp(ux*e,-most,most)*give;uz*=e*give // the paint goes in a little further, or it would show through the grille and trim on it, and the seats and floor behind it further still
-   now9.set(X+ux,Y,Z+uz).applyMatrix4(back).toArray(p.array,3*i)
+   let l=hypot(ux,uz),e=upTo(l,DEEP);l*=e;e*=1+more*(.03+.004/Math.max(l,.02))
+   now9.set(X+ux*e*upTo(Math.abs(ux*e),most),Y,Z+uz*e).applyMatrix4(back).toArray(p.array,3*i)
    let bend=side?.6:1,a_=n.array[3*i]+f*bend*.55*sin(Y*23+Z*15),b=n.array[3*i+1]+f*bend*.55*sin(X*19+Z*21),c=n.array[3*i+2]+f*.4*sin(X*16+Y*14),m=hypot(a_,b,c)||1
    n.array[3*i]=a_/m;n.array[3*i+1]=b/m;n.array[3*i+2]=c/m;moved=true
    if(wear){wear.array[2*i]=Math.min(1,wear.array[2*i]+f*amount*4);wear.array[2*i+1]=Math.min(.8,wear.array[2*i+1]+f*f*amount*(side?1.5:.9))}}
-  if(moved&&q.plate)onTop(q)
   if(moved){p.needsUpdate=n.needsUpdate=true;if(wear)wear.needsUpdate=true;dented=true}}
- if(side)sideGives(power,h,narrow);jag()}
+ if(side)sideGives(power,h,narrow);lampsGive(h);jag()}
 
 // ---------------------------------------------------------------- what else gives when the side is hit
 // The windows fall out, the mirror comes off, the wheel is knocked askew, and whatever slides along the side scrapes off its paint.
 const glazing=panels.find(q=>q.o.material===carMats.glass),MIRROR=[.775,.93,-.55]
 const windows=[1,-1].flatMap(s=>sidePanes.map(q=>({s,z:q.z,ring:q.ring,from:q.from+(s<0?q.ring:0),out:false}))) // the left side is in the mesh after the right one, ring by ring
 // The points of each mirror, in every mesh that has some
+const lens=panels.find(q=>q.o.material===carMats.lens),pipe=panels.find(q=>q.o.material===carMats.metal),apart=(q,i)=>[0,1,2].map(k=>q.p.array[3*i+k]-(q.home?.p||q.p.array)[3*i+k])
+const headlamps=[.572,.357,-.357,-.572].map(x=>({x,off:false,list:[]}));for(let i=0;i<lens.p.count;i++)headlamps.reduce((a,b)=>Math.abs(b.x-lens.p.getX(i))<Math.abs(a.x-lens.p.getX(i))?b:a).list.push(i)
+const outlet=(()=>{let best=0;for(let i=0;i<pipe.p.count;i++)if(pipe.p.getX(i)<-.4&&pipe.p.getY(i)<.3&&pipe.p.getZ(i)>pipe.p.getZ(best))best=i;return best})(),flame=jet.position.clone() // where the flame of the nitro comes out
 const mirrors=[1,-1].map(s=>({s,off:false,parts:panels.map(q=>{let list=[];for(let i=0;i<q.p.count;i++){let [x,y,z]=q.p.array.subarray(3*i,3*i+3);if(!q.plate&&!q.inner&&x*s>MIRROR[0]&&y>.912&&y<1.04&&z>-.64&&z<-.46)list.push(i)}return [q,list]}).filter(q=>q[1].length)}))
 // The points of the side that something flat can reach. Those that stand out most are scraped first, and a shallow dent still is, but not a deep one.
 const flanks=[1,-1].map(s=>panels.filter(q=>q.wear).map(q=>{let list=[];for(let i=0;i<q.p.count;i++)if(q.p.array[3*i]*s>.7&&q.p.array[3*i+1]<.95)list.push(i);return [q,list]}))
 const hide=(q,i)=>{(q.gone??=new Uint8Array(q.p.count))[i]=1}
-const keep=q=>q.home??={p:q.p.array.slice(),n:q.n.array.slice()}
 const stands=h=>h.golf||[pos.x,pos.z,a] // where the Golf is: driven, or left somewhere and hit by another car
 function sideGives(power,h,narrow){
  let s=Math.sign(h.at[0]),[z0,z1]=h.sides,hard=power*(narrow?1.4:1)
@@ -214,6 +218,14 @@ function jag(){
   for(let i=0;i<w.ring/2;i++){let t=hash((i%n)*7.3+w.s,w.z[0]);t=t>.72?.1+.7*(t-.72):.13*t;for(let k=0;k<3;k++)P[3*(w.from+2*i+1)+k]=P[at(i)+k]+(mid[k]-P[at(i)+k])*t}
   for(let r=1;r<5;r++)for(let i=0;i<w.ring;i++)for(let k=0;k<3;k++)P[3*(w.from+r*2*w.ring+i)+k]=P[at(0)+k]
   glazing.p.needsUpdate=true}}
+// The glass of a headlamp breaks when it is pushed in
+function lampsGive(h){
+ let [x,y,z]=apart(pipe,outlet);jet.position.set(flame.x+x,flame.y+y,flame.z+z)
+ for(let m of headlamps){
+  let i=m.list[0];if(m.off||hypot(...apart(lens,i))<BREAKS.lamp)continue
+  m.off=true;keep(lens);let at=[0,1,2].map(k=>lens.p.array[3*i+k]),[X,Z,r]=stands(h),c=cos(r),S_=sin(r)
+  for(let j of m.list){hide(lens,j);lens.p.setXYZ(j,...at)}lens.p.needsUpdate=true
+  shed(lifted(X+at[0]*c+at[2]*S_,at[1],Z-at[0]*S_+at[2]*c),h,GLASS,9,.012,.045);tinkle()}}
 function scuff(pace,h,dt){
  let s=Math.sign(h.at[0]),[z0,z1]=h.sides;if(pace>.3&&z0<MIRROR[2]&&z1>MIRROR[2])snap(s,h)
  for(let [q,list] of flanks[s>0?0:1]){
@@ -223,6 +235,32 @@ function scuff(pace,h,dt){
   if(any)q.wear.needsUpdate=dented=true}}
 // The other cars are drawn many at a time from one shape, so theirs is not changed. o.dents holds two hits, and the graphics card
 // moves the bodywork as it draws (DENTS_V in index.html). A hit near an older one makes that deeper, a third replaces the shallower.
+// pushedIn() is the same sum: how far a point of the car goes in, as a share of the dent d. Nothing moves above the sill.
+function pushedIn(d,sill,x,y,z){
+ let l=hypot(d[2],d[3]);if(l<.001||y>sill-.02)return 0
+ let R=.55+1.3*l,f=1-hypot((x-d[0])*(Math.abs(d[3])>Math.abs(d[2])?.55:1),(y-.62)*.85,z-d[1])**2/R**2;if(f<=0)return 0
+ let on=(x*d[2]+z*d[3])/l/l,u=x-on*d[2],w=z-on*d[3]
+ return f*f*(.72+.16*sin(u*11+w*7+y*3)+.12*sin(y*13-u*6+w*9))*(1-ease((y-sill+.2)/.18))}
+const shoved=(dents,sill,x,y,z)=>{let k=dents.map(d=>pushedIn(d,sill,x,y,z));return [2,3].map(i=>dents[0][i]*k[0]+dents[1][i]*k[1])}
+// What breaks off at these dents: the lamps, 0 in front and 1 behind, and the mirrors, 2. The graphics card leaves out the same ones
+function broken(kind,dents){
+ let {sill:{value:sill},lamps,mirror:{value:{x,y}}}=FLEET[kind].crush
+ return [1,-1].flatMap(s=>[...lamps.value.map((q,i)=>{let [u,w]=shoved(dents,sill,s*q.x,q.y,q.z);return {what:i,gone:hypot(u,w)>BREAKS.lamp,from:[s*q.x,q.y,q.z],at:[s*q.x+u,q.y,q.z+w]}}),
+  {what:2,gone:x<5&&dents.some(d=>Math.abs(d[2])>BREAKS.mirror&&d[0]*s>0&&Math.abs(d[1]-y)<BREAKS.reach+Math.abs(d[2])),from:[s*(x+.1),sill+.1,y],at:[s*(x+.1),sill+.1,y]}])}
+// Meshes of their own that belong to a car of the fleet take its dents here: the inside of the doors of the one that the
+// player drives, and the lettering of the armed response bakkie
+function follow(group,kind,dents){
+ let key=dents?.flat().join()||'';if((group.userData.dents||'')===key)return
+ group.userData.dents=key;let sill=FLEET[kind].crush.sill.value
+ group.traverse(({isMesh,geometry:g,position:{x:X,y:Y,z:Z}})=>{
+  if(!isMesh)return
+  let {position:p,normal:n}=g.attributes,home=g.userData.home??={p:p.array.slice(),n:n.array.slice()};p.array.set(home.p);n.array.set(home.n);p.needsUpdate=n.needsUpdate=true
+  if(dents)for(let i=0;i<p.count;i++){
+   let x=p.getX(i)+X,y=p.getY(i)+Y,z=p.getZ(i)+Z,m=[n.getX(i),n.getY(i),n.getZ(i)];if(y>sill-.02)continue
+   for(let d of dents){let k=pushedIn(d,sill,x,y,z);if(!k)continue
+    let slope=[[.02,0,0],[0,.02,0],[0,0,.02]].map(([a,b,c])=>(pushedIn(d,sill,x+a,y+b,z+c)-k)/.02),into=m[0]*d[2]+m[2]*d[3];m=unit(m.map((v,j)=>v-slope[j]*into))
+    p.setX(i,p.getX(i)+d[2]*k);p.setZ(i,p.getZ(i)+d[3]*k)}
+   n.setXYZ(i,...m)}})}
 function dentOther(power,o,h){
  if(o.golf){let c=cos(o.r),s=sin(o.r),X=h.x-o.x,Z=h.z-o.z;let at=[X*c-Z*s,X*s+Z*c],n=[-h.nx*c+h.nz*s,-h.nx*s-h.nz*c]
   return dent(power,{at,n,flat:h.flat,nx:-h.nx,nz:-h.nz,golf:[o.x,o.z,o.r],sides:Math.abs(n[0])>.75&&[Math.max(-1.96,at[1]-.6),Math.min(1.96,at[1]+.6)]})} // the Golf, left standing somewhere
@@ -230,17 +268,20 @@ function dentOther(power,o,h){
  let e=o.matrix,[W,L]=FLEET[o.kind].half,own=(x,z)=>[x*e[0]+z*e[2],x*e[8]+z*e[10]],[x,z]=own(h.x-e[12],h.z-e[14]),[nx,nz]=own(-h.nx,-h.nz)
  if(Math.abs(nz)>Math.abs(nx))z=-Math.sign(nz)*L;else x=-Math.sign(nx)*W
  x=clamp(x,-W,W);z=clamp(z,-L,L)
- let amount=clamp((power-1.5)*(Math.abs(nx)>Math.abs(nz)?.034:.027),.05,.32),size=q=>hypot(q[2],q[3]),list=o.dents??=[[0,0,0,0],[0,0,0,0]]
+ let amount=clamp((power-1.5)*(Math.abs(nx)>Math.abs(nz)?.034:.027),.05,.32),size=q=>hypot(q[2],q[3]),list=o.dents??=[[0,0,0,0],[0,0,0,0]],whole=broken(o.kind,list)
  let q=list.find(q=>size(q)&&hypot(q[0]-x,q[1]-z)<.7)||list.reduce((p,q)=>size(q)<size(p)?q:p),more=size(q)&&hypot(q[0]-x,q[1]-z)<.7
  if(!more)q.fill(0)
  let share=amount/(amount+size(q)),cabin=Math.abs(z)<L*.55?.2:.3,was=Math.abs(q[2]) // people sit beside the doors
  q[0]+=(x-q[0])*share;q[1]+=(z-q[1])*share;q[2]=clamp(q[2]+nx*amount,-cabin,cabin);q[3]=clamp(q[3]+nz*amount,-.38,.38)
- if(was<=SHATTER&&Math.abs(q[2])>SHATTER&&o.kind!=='bus'){let k=hypot(e[8],e[10]);glassFalls(h,[e[8]/k,e[10]/k]);tinkle()}} // the graphics card takes the window out, see fleetGlass
+ if(was<=SHATTER&&Math.abs(q[2])>SHATTER&&o.kind!=='bus'){let k=hypot(e[8],e[10]);glassFalls(h,[e[8]/k,e[10]/k]);tinkle()} // the graphics card takes the window out, see fleetGlass
+ broken(o.kind,list).forEach(({what,gone,at},i)=>{if(!gone||whole[i].gone)return
+  let p=new T.Vector3(...at).applyMatrix4(m9.fromArray(e));if(what<2){shed(p,h,what?RED9:GLASS,14,.015,.06);tinkle()}else{let {stripe,cab,chrome}=FLEET[o.kind];shed(p,h,[stripe||cab&&!chrome?COLORS[5]:new T.Color(...o.paint)],1,.19,.2);shed(p,h,GLASS,6,.015,.05)}})
+ if(o.kit)follow(o.kit,o.kind,list);if(o===CITY.garage.mine)follow(ours.trim,o.kind,list)}
 function repair(){
  spin=scrape=kick=0;if(!dented)return;dented=false
- for(let w of windows)w.out=false;for(let m of mirrors)m.off=false
+ for(let w of windows)w.out=false;for(let m of [...mirrors,...headlamps])m.off=false;jet.position.copy(flame)
  wheels.forEach((w,i)=>{if(w.askew){w.askew=w.pivot.rotation.z=0;w.pivot.position.x=i%2?.7:-.7}})
- for(let {p,n,wear,gone,home} of panels){if(home){p.array.set(home.p);n.array.set(home.n);p.needsUpdate=n.needsUpdate=true}gone?.fill(0);if(wear){wear.array.fill(0);wear.needsUpdate=true}}}
+ for(let {p,n,wear,gone,home,shift} of panels){if(home){p.array.set(home.p);n.array.set(home.n);shift.fill(0);p.needsUpdate=n.needsUpdate=true}gone?.fill(0);if(wear){wear.array.fill(0);wear.needsUpdate=true}}}
 reset.addEventListener('click',repair)
 
 // ---------------------------------------------------------------- sound
@@ -274,6 +315,7 @@ function crash(power,h){
  kick=clamp(power*.016,.03,.34)*(still?.2:1);kickT=0;kickRoll=h.at[0]>.2?-1:h.at[0]<-.2?1:Math.random()<.5?-1:1
  // the body dips towards what it hit
  ours.body.rotation.x+=clamp(h.n[1]*power*-.006,-.09,.09);ours.body.rotation.z+=clamp(h.n[0]*power*.006,-.09,.09)}
+const jolt=k=>{if(kickT>.12){kick=k*(still?.2:1);kickT=0;kickRoll=Math.random()<.5?-1:1}} // over a bump
 // once a frame, after the camera has been placed
 function frame(dt){
  if(seen&&seen[2]===ours&&ours===GOLF&&hypot(pos.x-seen[0],pos.z-seen[1])>30)repair()
@@ -284,5 +326,5 @@ function frame(dt){
  scrape=Math.max(0,scrape-dt*7);fly(dt);drift(dt)
  if(kickT<.8){kickT+=dt
   if(!walk){let k=kick*Math.exp(-kickT*6.5);cam.position.y+=k*.8*sin(kickT*47);cam.position.x+=k*.5*sin(kickT*39);cam.position.z+=k*.5*cos(kickT*35);cam.rotateZ(kickRoll*k*.16*cos(kickT*24))}}}
-CITY.crash={dent,dentOther,depth:()=>worst(pos.x,pos.z,a)?.depth||0,slide,turning,frame,repair,get spin(){return spin},get dented(){return dented},get broken(){return {windows:windows.filter(w=>w.out).length,mirrors:mirrors.filter(m=>m.off).length,wheels:wheels.filter(w=>w.askew).length}}}
+CITY.crash={dent,held,jolt,dentOther,pushedIn,lost:broken,follow,depth:()=>worst(pos.x,pos.z,a)?.depth||0,slide,turning,frame,repair,get spin(){return spin},get dented(){return dented},get broken(){return {windows:windows.filter(w=>w.out).length,mirrors:mirrors.filter(m=>m.off).length,lamps:headlamps.filter(m=>m.off).length,wheels:wheels.filter(w=>w.askew).length}}}
 }
