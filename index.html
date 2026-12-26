@@ -122,7 +122,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <fieldset><legend>Graphics</legend><div id="levels"><button data-quality="auto" title="Starts on Low and goes up to Standard when your computer has power to spare">Auto</button><button data-quality="low">Low</button><button data-quality="standard">Standard</button><button data-quality="high">High</button></div>
 <label>Frame monitor<input id="meter9" type="checkbox"></label></fieldset>
 <fieldset><legend>Time of day <output id="clock9"></output></legend><div id="hours9"></div><select id="time9" autocomplete="off" hidden><option value="6.3">Sunrise</option><option value="15" selected>Afternoon</option><option value="17.8">Sunset</option><option value="23">Night</option></select>
-<label>Day cycles<input id="cycle9" type="checkbox" autocomplete="off"></label></fieldset>
+<label>Day cycles<input id="cycle9" type="checkbox" autocomplete="off" checked></label></fieldset>
 <fieldset><legend>Sound</legend><label>Sound<input id="loud9" type="checkbox" autocomplete="off"></label>
 <label>Car<input id="motor9" type="range" value="65"></label>
 <label>Surroundings<input id="ambient9" type="range" value="65"></label></fieldset>
@@ -5044,7 +5044,7 @@ el.title=title;el.setAttribute('aria-label',title);el.setAttribute('data-glyph',
 function paintControls(){
 buttonFace(sound,muted?'mute':'audio',muted?'Enable sound':'Mute sound')
 buttonFace(pause,paused?'play':'pause',paused?'Resume (P)':'Pause (P)',paused?'Resume':'Pause')
-let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Into your own car, on the nearest road':'Get out (E)'),wing?CITY.glide.short||{L:'Let go',G:'Grab banner',E:'Exit paraglider',P:'Pack up',T:'Fly'}[wing[0]]:walk?'Drive':'Get out')
+let wing=walk&&CITY.glide?.button();buttonFace(exitCar,wing?'up':walk?'car':'door',wing||(walk?'Into your own car':'Get out (E)'),wing?CITY.glide.short||{L:'Let go',G:'Grab banner',E:'Exit paraglider',P:'Pack up',T:'Fly'}[wing[0]]:walk?'Drive':'Get out')
 buttonFace(camera9,'camera','Change camera (C)','View');camera9.hidden=walk||!!CITY.camera?.locked}
 buttonFace(reset,'reset','Reset Golf')
 let currentStreet='',proposed='',elapsed=0,shown=0

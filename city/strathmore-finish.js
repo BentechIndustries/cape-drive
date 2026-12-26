@@ -39,10 +39,10 @@ function balcony(w,all,name,spot,y0,[,m0,m1,y,out,kind,col=w.wall??PALE,t=kind?.
  deck(front,[],y0+y,{t,col,floor:kind?0xcbbfab:0xaaa79f,rail:kind==='glass'?{type:14,col:0xffffff,h:1.02,posts:1.6}:kind==='bars'?{type:17,h:1}:kind==='solid'?{solid:.14,h:.95}:undefined})
  if(kind==='glass'){let [p,q]=[spot(a,out-.06),spot(b,out-.06)];if(name[0]==='o')box((p[0]+q[0])/2,p[1],y0+y+1.02,.045,Math.abs(m1-m0),.06,0xa9adae,{type:13})}
  if(w.posts&&name[0]==='o'){let [n,s=.3,c=col]=w.posts;for(let i=0;i<n;i++){let [d,o]=spot(m0+s/2+.02+(m1-m0-s-.04)*i/(n-1),out-s/2-.02),l=stands(w,all,name,d,o,(w.y||0)+y)-(w.y||0);box(d,o,y0+l,y-t-l,s,s,c,{kind:'shell',bottom:false})}}}
-// plants in a trough along the edge of a roof
+// plants in a trough along the edge of a roof at height y of the map. shape() adds the ground under them, so it is taken off here
 function green(d0,d1,o,y,h=.55,wide=.7){
  box((d0+d1)/2,o,y,.3,d1-d0,wide,0xd8d3c8);let n=Math.max(2,Math.round((d1-d0)/.7))
- for(let i=0;i<n;i++){let d=d0+(d1-d0)*(i+.5)/n,[x,z]=K.at(d,o),k=hash(x,z);shape(shrub,new T.Color([0xb8d674,0x9cc070,0xa6c668][i%3]).multiplyScalar(1.3),x,y+.25+h*.4,z,1.05*(.85+.3*k),h*(.9+.5*k),wide*1.35,0,k*6)}}
+ for(let i=0;i<n;i++){let d=d0+(d1-d0)*(i+.5)/n,[x,z]=K.at(d,o),k=hash(x,z);shape(shrub,new T.Color([0xb8d674,0x9cc070,0xa6c668][i%3]).multiplyScalar(1.3),x,y+.25+h*.4-gnd(x,z),z,1.05*(.85+.3*k),h*(.9+.5*k),wide*1.35,0,k*6)}}
 // a roof bent like a bow, its ends at y and its middle `rise` higher
 function vault(d0,d1,o0,o1,y,rise,col,{t=.22,n=12,under,wall:fill}={}){
  let C=Array.from({length:n+1},(_,i)=>{let k=i/n;return [d0+(d1-d0)*k,y+rise*4*k*(1-k)]})
