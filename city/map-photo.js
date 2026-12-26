@@ -21,13 +21,13 @@ const forget=(file,o)=>{o.img.src='';squares.delete(file)}
 const close=()=>{if(!CITY.small)return;for(let q of [...squares])forget(...q);if(streets)streets.width=streets.height=0}
 const grown=(at,over)=>clamp((performance.now()-at)/over,0,1)
 
-// streets that are not on the pictures yet
-let late=null,streets=null
+// streets and rivers that are not on the pictures yet
+let late=null,rivers=null,streets=null
 const isLate=(x,z)=>{let i=Math.floor(x/SIDE),j=Math.floor(z/SIDE);return !stood.has(i+'_'+j)&&added.has(i+'_'+j)}
 const added=new Set(CITY.areas.flatMap(a=>a.tiles.map(([i,j])=>i+'_'+j)))
-function lateStreets(){
+function lateLines(lines){
  let path=new Path2D(),on=false
- if([...added].some(q=>!stood.has(q)))for(let [,,p] of CITY.allStreets())p.forEach((q,i)=>{let now=i>0&&(isLate(...q)||isLate(...p[i-1]));if(now)on?path.lineTo(...q):(path.moveTo(...p[i-1]),path.lineTo(...q));on=now})
+ if([...added].some(q=>!stood.has(q)))for(let p of lines)p.forEach((q,i)=>{let now=i>0&&(isLate(...q)||isLate(...p[i-1]));if(now)on?path.lineTo(...q):(path.moveTo(...p[i-1]),path.lineTo(...q));on=now})
  return path}
 
 const lights=new Map(),shapes=new Map() // suburbs that are lit, from 0 to 1, and their outlines
@@ -68,7 +68,8 @@ function paint(g,W,H,ratio,shape){
  // the ones out of sight longest go first
  if(squares.size>ROOM)for(let [file,o] of [...squares].filter(q=>q[1].seen<frame).sort((p,q)=>p[1].seen-q[1].seen).slice(0,squares.size-ROOM))forget(file,o)
  g.setTransform(scale,0,0,scale,W*ratio/2-x*scale,H*ratio/2-z*scale)
- late??=lateStreets();g.strokeStyle='#9c9186';g.lineWidth=Math.max(6,.8/k);g.stroke(late)
+ rivers??=(CITY.streams||[]).map(([w,p])=>[w,lateLines([p])]);for(let [w,p] of rivers){g.strokeStyle=SEA;g.lineWidth=Math.max(w,1.6/k);g.stroke(p)}
+ late??=lateLines(CITY.allStreets().map(r=>r[2]));g.strokeStyle='#9c9186';g.lineWidth=Math.max(6,.8/k);g.stroke(late)
  for(let p of CITY.houses(s=>isLate(s.x,s.z))){g.fillStyle='#a99a8b';g.fill(p)}
  // close to, the pictures are out of focus: the streets are drawn over them, more and more clearly. They come from a
  // sheet of their own, so that a crossing is no brighter than the streets that meet there

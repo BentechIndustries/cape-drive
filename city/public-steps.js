@@ -43,6 +43,7 @@ function flight(k,area,B){ // laid once: the floors that it adds for feet and wh
   // the map has left and right along the line, CITY.stairs as seen going up
   let hold=rail==='b'?'both':rail==='l'||rail==='r'?rail==='l'===rise>=0?'left':'right':rail==='m'?width>1.5?'middle':side:rail==='y'||!rail&&Math.abs(rise)>TALL?width>=2.4||width>1.8&&pick<.25?'middle':side:undefined
   return Object.assign(CITY.stairs(line,width,{rail:hold,look:{wood:WOOD,earth:EARTH,metal:METAL}[look]||(look||!coast?look||'concrete':PLASTER),kerb:look==='wood'||look==='metal'||look==='earth'?0:coast?.3:.12,
+   least:line.every(p=>CITY.median(...p))?.5:.1, // where the game's ground is flat there are no steps, and a slab would lie about. On the divider of a road it needs more
    open:joins.length?(x,z)=>joins.some(j=>off(lines[j],x,z)<rows[j][0]/2-.05):undefined}),{line})})}
 CITY.publicSteps=(area,i,j,data)=>{
  if(!squares.has(i+'_'+j))return
