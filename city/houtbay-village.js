@@ -42,7 +42,7 @@ const SEEN=[],DRAWN=[],GONE=[],NAMES=[],LOCAL=[],BIG=[],PLAIN=[],BARE=[],LAWN=[]
 const put=(x,z,r,fn)=>LOCAL.push([x,z,r,fn])
 const pairs=(l,fn)=>l.slice(1).forEach((b,i)=>{let a=l[i];put((a[0]+b[0])/2,(a[1]+b[1])/2,K.span(a,b)/2+3,()=>fn(a,b,i))})
 // a tree with limbs: height and width of its crown, how low the crown starts, and more for K.tree in city/plots.js
-const big=(x,z,h,w,low=.34,more={})=>{BIG.push([x,z,CITY.limbTree(x,z,()=>K.tree(x,z,{h,w,low,limbs:h>8?9:6,twigs:3,clump:.74,thick:Math.min(1,h*.05),bark:0xa89a8a,leaf:LEAF,...more})),h,w])}
+const big=(x,z,h,w,low=.34,more={})=>{BIG.push([x,z,CITY.limbTree(x,z,()=>K.tree(x,z,{h,w,low,limbs:h>8?9:6,twigs:3,tuft:.74,thick:Math.min(1,h*.05),bark:0xa89a8a,leaf:LEAF,...more})),h,w])}
 // a Norfolk pine: a straight trunk with whorls of flat branches, one every metre and a half, shorter towards the top
 const norfolk=(x,z,h,w)=>BIG.push([x,z,CITY.limbTree(x,z,()=>{
  let t=h*.013,P=(a,r,y)=>[x+r*cos(a),gnd(x,z)+y,z+r*sin(a)];level(gnd(x,z));turned('trim',x,z,[[t*1.6,-.3],[t*1.15,1.2],[t*.75,h*.5],[.05,h]],8,0x8b7a69);furniture.push([x,z,x,z,t*1.2,false])
@@ -254,13 +254,13 @@ put(-2352.9,14014.4,4,()=>{for(let [p,q] of [[[-2354.3,14012.2],[-2351.2,14012.2
 // a palisade behind them, from the shopping centre along the path and round its meadow
 pairs([[-2391.6,14007.7],[-2387.2,13999.3],[-2400,13984],[-2412,13969.5],[-2422,13958.6],[-2432,13957],[-2440,13975],[-2444,14010],[-2443.2,14049]],(a,b,k)=>K.stretch(a,b,'bars',{h:1.55,col:0xa7b0a4,foot:0,step:4}))
 // fourteen thin trees on the grass south-west of the circle
-for(let [x,z] of [[-2384,13974.8],[-2384.9,13976.2],[-2386.2,13973.1],[-2385,13971],[-2387.8,13973],[-2389,13969.3],[-2390.6,13970.4],[-2394.1,13968.6],[-2390.9,13966.7],[-2393.4,13966.2],[-2397.8,13965.2],[-2395.5,13964.1],[-2399,13962.6],[-2402,13961.4]])big(x,z,8+2*hash(x,z),5.4+1.4*hash(z,x),.3,{...OLD,limbs:5,twigs:2,thick:.3,clump:.8})
+for(let [x,z] of [[-2384,13974.8],[-2384.9,13976.2],[-2386.2,13973.1],[-2385,13971],[-2387.8,13973],[-2389,13969.3],[-2390.6,13970.4],[-2394.1,13968.6],[-2390.9,13966.7],[-2393.4,13966.2],[-2397.8,13965.2],[-2395.5,13964.1],[-2399,13962.6],[-2402,13961.4]])big(x,z,8+2*hash(x,z),5.4+1.4*hash(z,x),.3,{...OLD,limbs:5,twigs:2,thick:.3,tuft:.8})
 // the park north of the circle, and the village green: old trees, a stone pine, round dark evergreens and a date palm
 for(let q of [[-2355.7,13892.5,11,14],[-2355,13906,13,13.5],[-2342.6,13898.3,6,8.5],[-2337.2,13920.5,7,9],[-2347,13913,12,13],[-2377.7,13897.9,5.5,7],[-2386.8,13892.5,10,13],[-2381.6,13848,11,13],[-2380.8,13856,9,9]])big(...q,.36,OLD)
 plain(CITY.kinds.PINE,[-2356.2,13923.5,14,12.5],[-2350.5,13852.5,14,13],[-2341.5,13872,13,21],[-2349,13834,16,16]);plain(CITY.kinds.OPEN,[-2416.5,13703,17,11],[-2409,13716,16,11])
-for(let q of [[-2336,13977,6.8,13.5],[-2340.5,13995.5,7.5,10],[-2322.5,14011.5,9,12],[-2325,14003,7,8],[-2311.5,14012.5,6,7],[-2322,14035,10,13],[-2312.5,14036,10.5,13],[-2337,14036.5,7,8],[-2327,14046,6,6.5]])big(...q,.24,{leaf:DEEP,round:.85,clump:.85})
+for(let q of [[-2336,13977,6.8,13.5],[-2340.5,13995.5,7.5,10],[-2322.5,14011.5,9,12],[-2325,14003,7,8],[-2311.5,14012.5,6,7],[-2322,14035,10,13],[-2312.5,14036,10.5,13],[-2337,14036.5,7,8],[-2327,14046,6,6.5]])big(...q,.24,{leaf:DEEP,round:.85,tuft:.85})
 plain(1,[-2303.5,14030,11,7],[-2331,14183.8,13,4.8])
-for(let q of [[-2397,14131,9,10.5]])big(...q,.24,{leaf:DEEP,round:.9,clump:.85})
+for(let q of [[-2397,14131,9,10.5]])big(...q,.24,{leaf:DEEP,round:.9,tuft:.85})
 // white concrete posts along the green, a low mesh between them beside Main Road, open where the paths come in
 const POSTS=[[[-2349.6,13976.4],[-2346.8,13972.2],[-2342,13969.8],[-2336,13969],[-2330,13969.6],[-2325,13972],[-2321.6,13976],[-2319.6,13981]],[[-2319.6,13981],[-2314.4,13998],[-2310.6,14009.4]],[[-2350.6,13979.2],[-2350.4,13994],[-2350,14010],[-2349.7,14026.4]],[[-2349.7,14028.8],[-2349.9,14040],[-2350.2,14047.6]],[[-2350.4,14053.6],[-2350.9,14060.4],[-2352.4,14068],[-2355,14076.4],[-2357.3,14081.2]]]
 POSTS.forEach((l,j)=>pairs(l,(a,b)=>{let n=Math.max(1,Math.round(K.span(a,b)/(j<2?2.3:1.65)));for(let i=0;i<=n;i++){let [x,z]=K.mix(a,b,i/n);level(gnd(x,z));box_('trim',grid(x,z,1,0),0,0,-.3,.15,1.2,.15,0xe9e7df);furniture.push([x,z,x,z,.1,false])}if(j>1){for(let i=0;i<n;i++)K.strip(K.mix(a,b,i/n),K.mix(a,b,(i+1)/n),.06,.6,.01,C3(0x8b9499),22,{kind:'rail'});solid(...a,...b,.05,true)}}))
@@ -307,7 +307,7 @@ pairs(BANK,(a,b,k)=>{let L=K.span(a,b),[u,v]=[(b[0]-a[0])/L,(b[1]-a[1])/L],high=
  for(let i=0;i<Math.ceil(L*[.6,4,5.5,3,1.6,1,1,1][k]);i++){let t=hash(i,k),o=.1+1.45*hash(k,i),[x,z]=K.mix(a,b,t),s=.09+.15*hash(i,k+3),X=x+v*o,Z=z-u*o;level(gnd(X,Z)+high*o/1.7);turned('trim',X,Z,[[s*.9,-.15],[s,s*.35],[s*.6,s*.8],[0,s*.9]],6,[0x8b7a68,0x7d6858,0xa08c76,0x75665a][i%4],18,6*hash(i,5))}
  for(let i=0;i<Math.ceil(L/2.1);i++){let t=(i+.5)/Math.ceil(L/2.1),[x,z]=K.mix(a,b,t),k9=hash(i,k+20);if(k<1)bush(x+v*(1.7+k9),z-u*(1.7+k9),1.4,1,GREY9);else if(k<4)bush(x+v*(2.6+.8*k9),z-u*(2.6+.8*k9),3+1.2*k9,high+1.9+1.6*k9,k<2?GREY9:DEEP)}
  solid(a[0]+v*.6,a[1]-u*.6,b[0]+v*.6,b[1]-u*.6,.4,true)})
-const DENSE={leaf:DEEP.map(c=>c.clone().multiplyScalar(1.25)),limbs:10,round:.95,clump:.82}
+const DENSE={leaf:DEEP.map(c=>c.clone().multiplyScalar(1.25)),limbs:10,round:.95,tuft:.82}
 for(let q of [[-2355,14090.5,11,12],[-2354,14101,11.5,12],[-2359.6,14111,10.5,12.5],[-2362.6,14123.6,11.5,13],[-2363,14136.4,12,13],[-2351,14080.6,10,11],[-2350.6,14113,12,12]])big(...q,.16,DENSE)
 big(-2359.2,14146.6,9.6,10.5,.42,{...DENSE,thick:.4});big(-2356.6,14157.7,7.6,8.6,.36,{thick:.36,bark:0xc4bbac});big(-2356.4,14169.6,7,7,.36,{thick:.3,bark:0xc4bbac})
 put(-2355.3,14171.6,4,()=>{bush(-2355.3,14171.6,1.7,2.5,green([1.2,.5,.55],[.9,.4,.45],[1,.62,.5]));bush(-2355,14171.4,1.1,2.95,green([4.5,.7,2.2],[3.6,.55,1.9]))})

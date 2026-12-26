@@ -20,7 +20,7 @@ const balusters=(f,a0,a1,b,y,colour,high=1,gap=.22,w=.05)=>{let n=Math.max(2,Mat
 
 // ---------------------------------------------------------------- the filling station: the slim board with the prices, and its corner
 put(-2265.8,14310.4,6,()=>{let f=grid(-2265.8,14310.4,.757,.653);level(gnd(-2265.8,14310.4));box_('trim',f,0,0,-.3,1.7,4.2,.36,0x4b5056);box_('trim',f,0,0,3.9,1.7,1.5,.38,0xf2551f);box_('trim',f,0,0,5.4,1.7,3.4,.36,0x3a2f7a);for(let s of [-1,1]){label('ASTRON',f,0,s*.2,0,s,7.6,1.5,.42,'#f4f4f0');label('ENERGY',f,0,s*.2,0,s,7.1,1.3,.32,'#f4f4f0');for(let [i,t] of ['95   24.92','D50  22.70','SHOP  24 H'].entries())label(t,f,0,s*.19,0,s,3.2-.6*i,1.45,.4,'#f2f2ea')}stands(f,-.7,0,.2,.7,0)})
-big(-2257.4,14307.9,9.6,10.5,.42,{thin:1,lean:2.4,thick:.42,bark:0x6e6258,limbs:6,clump:.7,leaf:green([.62,.95,.5],[.5,.8,.42],[.72,1.05,.55])});big(-2263.6,14315.4,8,7,.4,{bare:1,thick:.3,bark:0x74685e})
+big(-2257.4,14307.9,9.6,10.5,.42,{thin:1,lean:2.4,thick:.42,bark:0x6e6258,limbs:6,tuft:.7,leaf:green([.62,.95,.5],[.5,.8,.42],[.72,1.05,.55])});big(-2263.6,14315.4,8,7,.4,{bare:1,thick:.3,bark:0x74685e})
 put(-2261.4,14309.6,4,()=>{let f=grid(-2261.4,14309.6,.757,.653);level(gnd(-2261.4,14309.6));for(let a of [-1.6,1.6]){box_('trim',f,a,0,-.3,.07,1.9,.07,0x8c9194);stands(f,a,0,.06)}plate('BEACH CAFE   OPEN DAILY',f,0,0,0,-1,1.1,3.2,.85,'#f4f1ea',0xe0662a,true)})
 
 // ---------------------------------------------------------------- the yellow row with six dormers, its corner block and the round pavilion
@@ -70,7 +70,7 @@ const beachShops=p=>()=>{
  for(let i=0;i<4;i++){let a=L-12+i*3.4,[x,z]=f.at(a,-3.3);turned('trim',x,z,[[.28,-.4],[.36,.6]],8,0x3b3f42);bush(x,z,1,1.6,LEAF);stands(f,a,-3.3,.35)}}
 const backFlats=p=>()=>{let {f,long:L,deep:D}=front(p,.75,-.66);level(gnd(...f.at(L/2,-2))+.05);shell(p,-3,9.6,BRICK,20,0xc9cbc8);rows(p,[.9,3.95,6.95],{w:1.6,h:1.45,every:3.8,colour:WHITE9,frame:WHITE9});around(p,(x,z,l,u,v)=>l>2&&[3.05,6.05,9.2].forEach(y=>strip('trim',x+u*.05,z+v*.05,l+.1,u,v,y,y+.4,WHITE9)))}
 // the brick island in the lane before them: two round trees and a bin
-for(let [x,z,h] of [[-2199.9,14359.6,4.8],[-2188.4,14372,4.6]])big(x,z,h,4.8,.3,{leaf:DEEP,limbs:6,thick:.26,clump:.85})
+for(let [x,z,h] of [[-2199.9,14359.6,4.8],[-2188.4,14372,4.6]])big(x,z,h,4.8,.3,{leaf:DEEP,limbs:6,thick:.26,tuft:.85})
 const bin=(x,z,c)=>put(x,z,1.2,()=>{level(gnd(x,z));let f=grid(x,z,1,0);box_('trim',f,0,0,0,.55,.95,.55,c);box_('trim',f,0,0,.95,.6,.08,.62,C3(c).multiplyScalar(.7).getHex(T.SRGBColorSpace));stands(f,0,0,.3)})
 bin(-2186.2,14374.6,0x2f7d5a);bin(-2147.2,14468.3,0x2f7d5a)
 
@@ -139,7 +139,7 @@ put(-2219.6,14305.6,7,()=>{let f=grid(-2221.6,14302.4,.6,.8),L=8.4;level(gnd(-22
  for(let a of [2,6.2]){let [x,z]=f.at(a,-1.5);turned('trim',x,z,[[.5,.7],[.5,.76],[0,.76]],10,0x6a4a34);turned('trim',x,z,[[.06,0],[.06,.7]],6,0x33383b);for(let s of [-.85,.85])box_('trim',f,a+s,-1.5,0,.42,.46,.42,0x5a4030);stands(f,a,-1.5,.5)}})
 for(let [x,z,t] of [[-2227.6,14298.6,'GARDEN BISTRO'],[-2209.4,14320.4,'OPEN AIR KITCHEN']])put(x,z,3,()=>{let f=grid(x,z,.66,.75);level(gnd(x,z));for(let a of [-.65,.65]){box_('trim',f,a,0,-.3,.12,3.9,.12,0x33383b);stands(f,a,0,.08)}for(let [i,q] of [t,'BREAKFAST','LUNCH','DINNER'].entries())plate(q,f,0,0,0,1,3.3-.55*i,1.25,.5,i?'#33403c':'#f1efe6',i?0xeeece4:0x2f5a55,true)})
 // planes: they lift their crowns over the road. The low hedges stand between them
-const PLANE={bark:0xb0a48f,limbs:9,round:.72,clump:.8}
+const PLANE={bark:0xb0a48f,limbs:9,round:.72,tuft:.8}
 for(let [x,z,h,w,low] of [[-2239.7,14295.4,11,15,.34],[-2224,14303,11.5,12,.46],[-2217.7,14310.3,11.5,11.5,.46],[-2208,14320.3,11.5,12,.46],[-2205,14326,8.6,8,.46],[-2198,14334.3,9.4,9,.45],[-2185.9,14347.6,12,13,.42],[-2179.4,14354.9,8,7,.44],[-2171.5,14363,12,13,.42]])big(x,z,h,w,low,{...PLANE,thick:h*.062})
 for(let [a,b] of [[[-2204,14327.4],[-2199.6,14332.4]],[[-2196.6,14336],[-2194,14339]],[[-2184.6,14349.2],[-2180.8,14353.4]],[[-2178.2,14356.4],[-2173,14361.6]],[[-2170,14364.8],[-2166.6,14368.6]]])put((a[0]+b[0])/2,(a[1]+b[1])/2,5,()=>{let n=Math.ceil(K.span(a,b)/1.1);for(let i=0;i<n;i++){let [x,z]=K.mix(a,b,(i+.5)/n);bush(x,z,1.35,.85,LEAF)}wallAt(a,b,.3)})
 // from the stone wall to the garden restaurant: planted rocks and agaves, wooden posts, bins
@@ -150,7 +150,7 @@ for(let [x,z] of [[-2244.6,14288],[-2242.4,14290.4],[-2235.4,14299.4],[-2233,143
 bin(-2245.4,14284.6,0x2b2e31);bin(-2244.6,14285.3,0x2b2e31)
 
 // ---------------------------------------------------------------- the milkwoods round the beach car park
-const MILK={leaf:DEEP,limbs:8,clump:.92,bark:0x6e645a,round:.85}
+const MILK={leaf:DEEP,limbs:8,tuft:.92,bark:0x6e645a,round:.85}
 for(let [x,z,h,w] of [[-2163.8,14483.3,9.4,11.5],[-2157.4,14471.7,6.6,6.6],[-2149,14469.2,6.7,6.2],[-2148.5,14464.7,6.7,7.6],[-2146.9,14460.4,8.2,8.2],[-2145.4,14452.8,7.4,8],[-2144.2,14446,7,7.6],[-2145.6,14436.4,7.2,8],[-2147.4,14428.6,7.4,8.4],[-2150.6,14421.4,6.8,7.4]])big(x,z,h,w,.22,{...MILK,thick:.4})
 put(-2149.8,14473.9,3,()=>{bush(-2149.8,14473.9,2.8,3,LEAF.concat(DEEP));wallAt([-2149.8,14473.9],[-2149.8,14473.9],.5)})
 for(let [x,z] of [[-2154.5,14469],[-2149.5,14465.9],[-2147.3,14463.2]])put(x,z,1,()=>{level(gnd(x,z));box_('trim',grid(x,z,.8,.6),0,0,-.2,.6,.62,.45,0x9a8a78);wallAt([x,z],[x,z],.3)})
@@ -215,7 +215,7 @@ SEEN.push([-2293.3,14310.5,1,0xe4e1d6,0x3f5f62,null,house],[-2246.4,14457.5,2,0x
 // no trees, walls or scrub of the rules in these places: beside the road on the east side, round the shops, the car park and the sites
 LAWN.push([[-2264,14267],[-2252,14268],[-2234,14284],[-2224,14292],[-2206,14320],[-2190,14322],[-2166,14327],[-2121,14376],[-2110,14385],[-2114,14404],[-2104,14436],[-2098,14460],[-2098,14506],[-2124,14532],[-2146,14512],[-2166,14544],[-2168,14584],[-2184,14578],[-2162,14520],[-2154,14494],[-2170,14492],[-2172,14480],[-2148,14474],[-2143,14414],[-2156,14430],[-2166,14424],[-2180,14406],[-2212,14364],[-2236,14336],[-2262,14340],[-2264,14330],[-2242,14328],[-2262,14320],[-2272,14320],[-2264,14308],[-2250,14304],[-2246,14290]])
 // parked cars that do not stand beside the road: at Dorman Place, and nose-in on the gravel by the garden restaurant
-const CARS=[...[[-2380,14190],[-2382,14192.4]].map(q=>[...q,.94,-.35]),...[[-2396,14238.5],[-2391.4,14235],[-2388,14232.4],[-2384,14229.4],[-2378,14225.5]].map(q=>[...q,.59,.81]),...[[-2418,14213.6],[-2417,14219.7],[-2415,14224.5],[-2413,14229.5],[-2411.5,14232.5],[-2409.5,14237]].map(q=>[...q,.93,-.36]),...[0,1,2,4].map(k=>[-2238.6+1.75*k,14283.6+2*k,.75,-.66])]
+const CARS=[...[[-2396,14238.5],[-2391.4,14235],[-2388,14232.4],[-2384,14229.4],[-2378,14225.5]].map(q=>[...q,.59,.81]),...[[-2418,14213.6],[-2417,14219.7],[-2415,14224.5],[-2413,14229.5],[-2411.5,14232.5],[-2409.5,14237]].map(q=>[...q,.93,-.36]),...[0,1,2,4].map(k=>[-2238.6+1.75*k,14283.6+2*k,.75,-.66])]
 CITY.local.push((area,i,j,data)=>{if(area!=='houtbay'||i!==-5||j<28||j>29)return;for(let [x,z,a,b] of CARS)if(Math.floor(z/500)===j)(data.cars??=[]).push([x,z,Math.atan2(a,b),true])
  for(let b of data.B){let [x,z]=middle(b[2]),cut=CUTS.find(q=>near(x,z,q[0],q[1],2.6));if(cut)b[2]=cut[2](b[2]).map(q=>q.map(v=>Math.round(v*100)/100))}})
 }

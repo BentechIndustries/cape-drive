@@ -24,7 +24,7 @@ const KEYS={
   ['Mouse','Look around',['drag','Look around']],
   ['C','Crouch, and stand up again','Crouch'],
   ['Shift + C','Slide',['run + Crouch','Slide']],
-  ['E','Get in a car, or pull someone out of theirs. Get on a bus, or ride in a minibus taxi','Use'],
+  ['E','Get in a car, or pull someone out of theirs. Get on a bus, ride in a minibus taxi, or pick up a baton','Use'],
   ['hold E','Hijack a minibus taxi','hold Use'],
   ['H','Call your own car to the nearest road','My_car'],
   ['T','Tip a car guard','Tip'],
