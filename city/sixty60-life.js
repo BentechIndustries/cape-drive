@@ -19,8 +19,8 @@ const me=()=>walk?person:pos,far=o=>hypot(o.x-me().x,o.z-me().z),off=l=>h=>{let 
 const leave=off(people),W=FLEET.sixty60.half[0]
 
 // ---------------------------------------------------------------- the rider, close up
-const BODIES=[[50,0],[51,3]] // their places in `folk`, and which of the bodies they are
-folkLoading?.then(()=>{if(folk[20])for(let [place,body] of BODIES)CITY.guards.reworded(place,body,TEAL,['SIXTY','60'],'#ffffff')}) // now, so that prepare() makes the materials ready too
+const PLACE=50 // their place in `folk`: the body with the long sleeves, for the jacket under the vest
+folkLoading?.then(()=>{if(folk[20])CITY.guards.reworded(PLACE,3,TEAL,['SIXTY','60'],'#ffffff')}) // now, so that prepare() makes the materials ready too
 const show=o=>{o.frustumCulled=false;o.visible=o.userData.solid=false;o.traverse(q=>{q.castShadow=true});S.add(o);handheld.push(o);return o}
 const helmets=[],bags=[]
 function helmet(){
@@ -31,10 +31,10 @@ function helmet(){
  return show(g)}
 // the paper bag with the groceries, whose handles are at its own middle
 function bag(){
- let g=new T.Group(),c=document.createElement('canvas');c.width=c.height=128;let q=c.getContext('2d');q.fillStyle=TEAL;q.fillRect(0,0,128,128);q.fillStyle='#ffffff';q.textAlign='center';q.font='900 32px Arial';q.fillText('Sixty60',64,74,112)
+ let g=new T.Group(),c=document.createElement('canvas');c.width=c.height=128;let q=c.getContext('2d');q.fillStyle='#b88a58';q.fillRect(0,0,128,128);q.fillStyle='#0b5f78';q.textAlign='center';q.font='900 32px Arial';q.fillText('Sixty60',64,74,112)
  let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  let body=new T.Mesh(new T.BoxGeometry(.3,.32,.17),new T.MeshStandardMaterial({map,roughness:.8}));body.position.y=-.25;g.add(body)
- for(let z of [-.05,.05]){let h=new T.Mesh(new T.TorusGeometry(.055,.006,5,12,PI),new T.MeshStandardMaterial({color:TEAL,roughness:.8}));h.position.set(0,-.09,z);h.scale.y=1.5;g.add(h)}
+ for(let z of [-.05,.05]){let h=new T.Mesh(new T.TorusGeometry(.055,.006,5,12,PI),new T.MeshStandardMaterial({color:0xa87a4a,roughness:.8}));h.position.set(0,-.09,z);h.scale.y=1.5;g.add(h)}
  return show(g)}
 const next=(list,make)=>list.find(o=>!o.visible)||(list.push(make()),list.at(-1))
 const at3=new V3()
@@ -45,9 +45,9 @@ const gear={hold(h){
  o=next(bags,bag);o.position.copy(h.q[11]);o.position.y+=up-.07;o.position.x+=.03*sin(h.r);o.position.z+=.03*cos(h.r);o.rotation.set(0,h.r+PI/2,0);o.visible=true}}
 const body=o=>{
  let r=o.round??=fresh(),h=r.h;if(h)return h
- h=r.h=CITY.riders.someone(o,0,(o.pace*37)%1);let [place,plain]=BODIES[Math.floor(o.pace*1e4)%2]
- Object.assign(h,{look:folk[place]?place:plain,body:null,manner:gear,habits:{},speed:1.6})
- for(let [i,c] of [[1,TEAL],[2,0x20262b],[3,0x15171a]])h.dye[i]=new T.Color(c)
+ h=r.h=CITY.riders.someone(o,0,(o.pace*37)%1)
+ Object.assign(h,{look:folk[PLACE]?PLACE:3,body:null,manner:gear,habits:{},speed:1.6})
+ for(let [i,c] of [[1,0x1d1f23],[2,0x20262b],[3,0x15171a]])h.dye[i]=new T.Color(c)
  return h}
 // The pose is made in the space of the bike, nose towards -z, and then goes wherever that is, tilted as it is
 const m=new T.Matrix4(),turn=new T.Quaternion(),to=new V3(),pole=new V3(),tip=new T.Quaternion()

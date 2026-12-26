@@ -629,7 +629,7 @@ Eight MyCiTi routes run on their real streets: 101, 102, 103, 104, 106, 108, 109
 
 ### Sixty60 delivery bikes
 
-About one in seventeen of the other cars in the traffic is a delivery motorbike of Checkers Sixty60, from eight in the morning to nine at night (`SHARE` and `HOURS` in `city/sixty60.js`; the share and the end of the day are estimates). They keep off the motorways and the raised roads. The model is an everyday 125 with no maker's name, in teal, with the big box on the back. No photograph is used, and the name is in plain lettering, not the logo.
+About one in seventeen of the other cars in the traffic is a delivery motorbike of Checkers Sixty60, from eight in the morning to nine at night (`SHARE` and `HOURS` in `city/sixty60.js`; the share and the end of the day are estimates). They keep off the motorways and the raised roads. The model is an everyday white 125 with no maker's name. The big box on the back is teal above and white below, and the rider wears a teal vest over a black jacket, as in press photographs. No photograph is in the game, and the names are in plain lettering, not the logo.
 
 * **The model** is in `city/sixty60.js`: one mesh in three levels of detail like every other car, with the rider in it. Close up a real body in a helmet takes the rider's place. Their words on the back come from `CITY.guards.reworded`.
 * **Riding** is in `city/sixty60-life.js`. They go with the rest of the traffic (`city/traffic.js`), lean into bends (`o.lean`) and put the left foot down when they stand.
