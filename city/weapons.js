@@ -131,6 +131,11 @@ function throwing(mix,fingers){
  let [x,y,z,r]=a.map((v,i)=>v+(b[i]-v)*u);mix(x,y,z,[-.1,Math.sin(r),-Math.cos(r)],[-1,-.05,.05],wind?fingers:[.2,.3,.22],on);return true}
 // Somebody who is knocked out loses it
 function lose(){taking=wind=null;drop()}
+// Arrested: what the player carries and what lies close by is taken away. The function that comes back does it, once it is dark, and
+// gives the name of it, or nothing
+function seize(){
+ let near=lying.filter(l=>l.place===inside()&&hypot(l.o.position.x-person.x,l.o.position.z-person.z)<12)
+ return ()=>{taking=null;let name=mine&&of(mine).name;if(mine){drop();gone(lying.at(-1))}for(let l of near)if(lying.includes(l)){name||=of(l.o).name;gone(l)}return name||''}}
 const grip=()=>!!mine&&!mine.userData.belt
 // G: on the belt, or back into the hand
 function toggle(){if(!mine)return false;if(wind){wind=null;return true}put=!put;if(!put)away=0;stow(put||away>0);return true}
@@ -209,7 +214,7 @@ function step(dt){
 function frame(){
  if(!mine?.userData.belt)return
  let q=onfoot.body.q,k=sA.subVectors(q[3],q[6]).setY(0).normalize();mine.visible=walk;of(mine).belt(mine,q,k)}
-const api={hint:'',button:null,give,takeBack,kind,swings,make,fit:o=>of(o).fit(o),loose,take,drop,lose,pick,toggle,windUp,letFly,press,next,swing,pose,step,frame,
+const api={hint:'',button:null,give,takeBack,kind,swings,make,fit:o=>of(o).fit(o),loose,take,drop,lose,seize,pick,toggle,windUp,letFly,press,next,swing,pose,step,frame,
  get held(){return mine?mine.userData.kind:''},get inHand(){return grip()?mine.userData.kind:''},get mine(){return mine},get lying(){return lying},get aiming(){return !!wind?.w},
  get reach(){return grip()&&of(mine).reach||0},get use(){return mine&&!put&&of(mine).use||''},get click(){return mine&&!put&&of(mine).click||''}}
 return api})()
