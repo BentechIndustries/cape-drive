@@ -313,11 +313,6 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
   for(let k=0;k<9;k++){let o=new T.Mesh(new T.PlaneGeometry(2.2,2.4),m);o.position.set(x+.05*k,top(x,z)+1.2,z);o.rotation.y=-PI/2;still(o,k%4===0)}solid(x+.2,z-1,x+.2,z+1,.25,false)})}
 { // yellow frame that holds Table Mountain
  let [x,z]=[3328,-1099],y=top(x,z),c=C3(0xf5c518),s=bin('trim',x,z);block(s,x,z,y,.9,4.6,.7,0,1,c,13);block(s,x,z,y+3.7,.5,4.6,.5,0,1,c,13);for(let k of [-1,1])block(s,x+k*2.05,z,y,4.2,.5,.5,0,1,c,13);solid(x-2.3,z,x+2.3,z,.35,false)}
-{ // Time Ball Tower on Portswood Ridge, 1894
- let [x,z]=[3206,-1187],y=top(x,z)-.3,s=bin('shell',x,z);block(s,x,z,y,9.6,3.8,3.8,.5,.866,C3(0xe9e3d4),8,.3);block(s,x,z,y+9.6,.4,4.4,4.4,.5,.866,C3(0xf4f0e6),13);rod(x,y+10,z,x,y+16,z,.16,0xe6e2d8);let o=new T.Mesh(new T.SphereGeometry(.75,18,12),new T.MeshStandardMaterial({color:0x22282b,roughness:.4}));o.position.set(x,y+13.6,z);still(o)
- let corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+1.9*(a*.866+b*.5),z+1.9*(b*.866-a*.5)])
- for(let i=0;i<4;i++)solid(...corners[i],...corners[(i+1)%4])}
-
 // ---------------------------------------------------------------- the working port, seen across the water
 {
  let paint=[0xd9d6cc,0xb9bcbc,0xc9beab,0x9fb0b8,0xd4d2ca]

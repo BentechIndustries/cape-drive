@@ -190,6 +190,8 @@ CITY.tile=(area,i,j,data)=>{
  let quarter=(x,z)=>sq.quarters[(x>=sq.x?1:0)+(z>=sq.z?2:0)]
  // A building belongs to one quarter, but its far walls may be several quarters away.
  sq.reach=HALF
+ // no tree or bush stands in a house and comes out of its roof, unless it was planted in a court or a deck of a bigger place made by hand
+ if(data.trees)data.trees=data.trees.filter(t=>{let b=houseAt(t[0],t[1])?.o;return !b||b.open||b.draw&&b[1]>=180})
  for(let q of sq.quarters){q.B=[];q.things={};q.reach=HALF/2}
  for(let b of data.B){
   let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
