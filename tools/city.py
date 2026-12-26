@@ -239,6 +239,7 @@ RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs,
 # Roads that are not on the map: the turning circle at the end of Chapman's Peak Drive, past the toll plaza
 ADDED = {'houtbay': [("Chapman's Peak Drive", 'tertiary', [(-1185.5 + 13 * math.sin(a), 16424 - 13 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 25)])]}
 # Ground without streets that belongs to the player as well: the harbour with its piers, and the beach down to the water
+SHORE = ('constantia',)  # areas that reach the made-up shore of the island: nothing is built beyond it
 PAST = {'houtbay': box(-1400, 16433, -1100, 16700)}  # streets are left out in here: beyond the turning circle on Chapman's Peak Drive
 MOUNTAIN = {'houtbay': shapely.MultiPolygon([box(-2100, 14950, -1000, 16240), box(-1400, 16355, -1000, 16700)])}  # roads without pavements, kerbs or lamps
 SMOOTH = {'houtbay': box(-4500, 9500, 2500, 17000), 'llandudno': box(-3500, 10260, -3300, 10450), 'constantia': box(1500, 9300, 6500, 14700), 'kirstenbosch': box(1700, 8800, 4000, 10800)}  # in here the main streets get soft bends instead of corners
@@ -532,10 +533,9 @@ def limits(R, ring, touching, sand, sea, pieces=False):
 
 # ------------------------------------------------------------------ trees and leafy streets
 EDGE_LINES = {('bowl', 'Rugby Road'): -1}  # streets with a yellow line along one edge, seen in street pictures
-# How the lines of a main road run, seen in street pictures: within which stretch (None: all of it), whether the middle is
-# unbroken, whether the yellow lines along both edges are, and how far these lie from the kerb
-LINES = {('constantia', 'Constantia Main Road'): [(box(1700, 10300, 3000, 11300), True, True, .55), (None, False, True, .4)],
-         ('constantia', 'Spaanschemat River Road'): [(None, False, False, .75)]}
+# How the lines of a main road run, seen in street pictures: north of which z the middle is unbroken, whether the yellow lines
+# along both edges are, and how far these lie from the kerb
+LINES = {('constantia', 'Constantia Main Road'): (11300, True, .5), ('constantia', 'Spaanschemat River Road'): (0, False, .75)}
 
 
 def crowns(near):
@@ -612,6 +612,8 @@ def build(name):
         first = json.loads(open(f'{OUT}/{BESIDE[name]}.js', encoding='utf8').read()[10:-2])
         strip = shapely.union_all([Polygon(p).buffer(0) for p in first['scene']]); there = [r for r in first['R'] if LineString(r[2]).intersects(ring)]
         scene = scene.difference(strip.buffer(.05))
+    land = Polygon(json.loads(re.search(r'"ring":(\[\[.*?\]\])', open('city/island.js').read()).group(1))).buffer(-6) if name in SHORE else None
+    if land: scene = scene.intersection(land)
     say('sources')
 
     # buildings -----------------------------------------------------------
@@ -621,7 +623,7 @@ def build(name):
         say('footprints added from Google Open Buildings', len(found))
     sea = shapely.union_all([x['w'].buffer(0) for x in rows['water'] if x['class'] == 'ocean' or 'Basin' in x['name']])
     shore = sea.boundary
-    homes = [x for x in rows['building'] if not x.get('is_underground') and x['w'].intersects(scene)]
+    homes = [x for x in rows['building'] if not x.get('is_underground') and x['w'].intersects(scene) and (not land or land.buffer(-8).contains(x['w'].centroid))]
     if name == 'bowl':  # the station covers its platforms with a deck, which tools/rails.py keeps. Only the halls round them stand on the ground
         homes += [dict(x, w=p, name='', id='') for x in homes if x['name'] == 'Cape Town Station' for p in station_halls(x['w'], rows)]
     walls = [x['w'].buffer(0) for x in homes if x['name'] not in SKIP.get(name, ()) and x['class'] not in ('roof', 'shelter', 'parking')]
@@ -790,11 +792,11 @@ def build(name):
             if n == paint[0]:
                 unbroken(w / 2 - edge + .42, .5, 3, lambda z: beyond(z) and not (third(n, p, z)[0] and third(n, p, z)[1][8]), 1); unbroken(.5 - w / 2, .1, 0, lambda z: z > tail)
                 if not south: unbroken(-edge / 2, .11, 0, lambda z: z > tail)
-        lines_ = next((q for q in LINES.get((name, n), ()) if q[0] is None or q[0].contains(l.interpolate(.5, normalized=True))), None) if w >= 7 and not way else None
-        solid_ = n in SOLID.get(name, ()) or bool(lines_ and lines_[1])
-        if solid_ and w >= 7 and not way: unbroken(0, .11, 0)
-        if lines_ and lines_[2]:
-            for e in (1, -1): unbroken(e * (w / 2 - lines_[3]), .12, 1)
+        lines_ = LINES.get((name, n)) if w >= 7 and not way else None
+        if n in SOLID.get(name, ()) and w >= 7 and not way: unbroken(0, .11, 0)
+        if lines_:
+            unbroken(0, .11, 0, lambda z: z < lines_[0])
+            for e in (1, -1) if lines_[1] else (): unbroken(e * (w / 2 - lines_[2]), .12, 1)
         side, lamp, cars = (-1 if rnd(i, 3) < .5 else 1), 12, 0
         if w < 7: lamp = 4
         if name in WILD or n in BARE.get(name, ()): lamp = -1e9
@@ -834,11 +836,11 @@ def build(name):
                 elif way and name in GREEN:  # two lanes
                     if k % 9 in (0, 5): add('marks', x, z, round(r, 3), 1.5, .11, 0)
                 elif not way:
-                    if solid_: pass
+                    if n in SOLID.get(name, ()) or lines_ and z < lines_[0]: pass
                     elif w >= 10 and k % 4 == 0: add('marks', x, z, round(r, 3), 4.05, .11, 0)
                     elif w < 10 and k % 9 == 0 and c not in ('residential', 'living_street'): add('marks', x, z, round(r, 3), 3, .11, 0)
-            if lines_ and not lines_[2] and k % 5 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):
-                for e in (lines_[3] - w / 2, w / 2 - lines_[3]): add('marks', x + e * co, z - e * s, round(r, 3), 2, .13, 1)
+            if lines_ and not lines_[1] and k % 5 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):
+                for e in (lines_[2] - w / 2, w / 2 - lines_[2]): add('marks', x + e * co, z - e * s, round(r, 3), 2, .13, 1)
             if (name, n) in EDGE_LINES and all(j < 0 for j in J[max(0, k - 2):k + 3]):
                 e = EDGE_LINES[name, n] * (w / 2 - .35) * (1 if p[-1][0] > p[0][0] else -1); add('marks', x + e * co, z - e * s, round(r, 3), 1.15, .1, 1)
             if (name == 'victoria' or name == 'houtbay' and n == 'Victoria Road') and w >= 10 and k % 4 == 0 and all(j < 0 for j in J[max(0, k - 3):k + 4]):  # yellow lines along both edges

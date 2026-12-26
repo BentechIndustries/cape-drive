@@ -69,7 +69,6 @@ map-view
 bakoven-land
 llandudno-land
 victoria-land
-kirstenbosch-land
 constantia-land
 houtbay-land
 houtbay-harbour-data

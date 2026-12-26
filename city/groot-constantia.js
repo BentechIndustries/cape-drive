@@ -64,14 +64,17 @@ function manor(){level(base())
 const STEPS=[13.4,18.4],flight=()=>{for(let i=0;i<4;i++)box_('trim',M,(STEPS[0]+STEPS[1])/2,-STOEP-.18-i*.34,-1.4,STEPS[1]-STEPS[0]+i*.2,1.4-tread*(i+1),.36,0xa39a8a)}
 function stoep(){level(base())
  let R=.62,c=0x8c4e3c,Q=(a,b,y)=>at3(M,a,b,y);face('trim',[Q(-.2,-STOEP,0),Q(LONG+.2,-STOEP,0),Q(LONG+.2,0,0),Q(-.2,0,0)],up,c,20,[1,1,1,1])
- face('trim',[Q(-.2,-STOEP,-3.6),Q(LONG+.2,-STOEP,-3.6),Q(LONG+.2,-STOEP,0),Q(-.2,-STOEP,0)],ahead(M,-1),SHADE);for(let [a,s] of [[-.2,-1],[LONG+.2,1]])face('trim',[Q(a,-STOEP,-3.6),Q(a,0,-3.6),Q(a,0,0),Q(a,-STOEP,0)],aside(M,s),SHADE)
+ // its sides go down into the ground, which falls away to the south
+ let foot=(a,b)=>Q(a,b,townGnd(...M.at(a,b))-base()-.35),A=-.2,B=LONG+.2,mid=[A,8,16,24,B]
+ for(let i=1;i<mid.length;i++)face('trim',[foot(mid[i-1],-STOEP),foot(mid[i],-STOEP),Q(mid[i],-STOEP,0),Q(mid[i-1],-STOEP,0)],ahead(M,-1),SHADE)
+ for(let [a,s] of [[A,-1],[B,1]])face('trim',[foot(a,-STOEP),foot(a,0),Q(a,0,0),Q(a,-STOEP,0)],aside(M,s),SHADE)
  // a seat of white plaster closes each end
  for(let a of [.15,LONG-.15]){box_('trim',M,a,-STOEP/2,0,R,1.05,STOEP,WHITE);stop(M,a,-STOEP+.2,a,-.2,.3);for(let b of [-STOEP+.25,-.3])box_('trim',M,a,b,1.05,R+.12,.3,.5,WHITE)}
  flight()
  for(let a of [7.3,24.6]){box_('trim',M,a,-.45,.42,1.9,.07,.45,GREEN);box_('trim',M,a,-.22,.5,1.9,.5,.06,GREEN);for(let s of [-.8,.8])box_('trim',M,a+s,-.42,0,.08,.45,.4,GREEN);stop(M,a-.8,-.4,a+.8,-.4,.25)}
  for(let a of [4,11.3,20.5,28.4]){box_('trim',M,a,-STOEP+.5,0,.5,.45,.5,WHITE);let [x,z]=M.at(a,-STOEP+.5);shape(shrub,new T.Color(0xa9c07a),x,base()-townGnd(x,z)+.85,z,.9,.9,.9,0,a)}}
 {let q=[[-.2,-STOEP-1.6],[LONG+.2,-STOEP-1.6],[LONG+.2,0],[-.2,0]].map(v=>M.at(...v)),xs=q.map(v=>v[0]),zs=q.map(v=>v[1])
- ;(CITY.shelves??=[]).push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),(x,z)=>{let [a,b]=M.back(x,z);if(a<-.2||a>LONG+.2||b>0)return NaN;if(b>-STOEP)return base();if(a<STEPS[0]||a>STEPS[1])return NaN;let i=Math.floor((-STOEP-b)/.34);return i>3?NaN:base()-tread*(i+1)}])}
+ ;(CITY.shelves??=[]).push([Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),(x,z)=>{let [a,b]=M.back(x,z);if(a<-.12||a>LONG+.12||b>0)return NaN;if(b>-STOEP+.05)return base();if(a<STEPS[0]||a>STEPS[1])return NaN;let i=Math.floor((-STOEP-b)/.34);return i>3?NaN:base()-tread*(i+1)}])}
 
 // ---------------------------------------------------------------- the Cloete Cellar
 const C=grid(3054.6,12792.8,.642,.767),WIDE=50.6,TALL=7.3
