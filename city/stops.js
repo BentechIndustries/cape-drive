@@ -66,10 +66,11 @@ function network(){
    if(uses(q)<2&&i<o.p.length-1)continue
    if(len>.05){let e={o,p:line,len,way:abs(way)>.5*len?Math.sign(way):0,a:node(line[0]),b:node(q)};edges.push(e);e.a.ends.push(e);e.b.ends.push(e)}
    line=[q];len=way=0}
-  if(total<130&&o.p.length>5&&hypot(o.p[0][0]-line[0][0],o.p[0][1]-line[0][1])<.5)for(let e of edges)if(e.o===o)e.ring=true // a whole circle that is one street in the table
+  if(total<130&&o.p.length>5&&hypot(o.p[0][0]-line[0][0],o.p[0][1]-line[0][1])<.5)for(let e of edges)if(e.o===o){e.ring=true;rings.push(e.p)} // a whole circle that is one street in the table
   long.set(o.id,(long.get(o.id)||0)+total)}
  // the ring of a traffic circle: one way, short, and always bending the same way. Slip roads are like that too, and nobody stops there either, nor at the end of any other one-way street without a name.
  for(let e of edges)if(e.way&&e.len<130){let sum=0,bent=0;for(let i=2;i<e.p.length;i++){let t=turn(head(e.p[i-2],e.p[i-1]),head(e.p[i-1],e.p[i]));sum+=t;bent+=abs(t)}e.ring||=bent>.5&&abs(sum)>.8*bent&&e.len/bent<34}
+ for(let e of edges)if(e.ring&&e.way&&[e.a,e.b].every(n=>n.ends.some(o=>o!==e&&o.ring)))rings.push(e.p) // part of a circle, and no slip road
  return {nodes,edges,long}}
 
 // ---------------------------------------------------------------- who stops
@@ -152,12 +153,14 @@ const before=(q,[x,z,r])=>{
   if(d<q.w/2&&on>q.far-7&&on<min(34,q.len-(q.way?2:5))&&abs(cos(r-h))<.5&&(q.ring||left>-1.2&&left<1.2+(q.way?0:q.w/4)))return true
   s+=l}
  return false}
-// Do people cross the road here, or up to 7 m behind the line? Then it belongs further back. len: how much of the road the line spans
+// Do people cross the road here, or up to 9 m behind the line? Then it belongs further back. len: how much of the road the line spans
 const walked=(crossings,x,z,r,len)=>crossings.some(m=>{
- let dx=m[0]-x,dz=m[1]-z,on=dx*sin(r)+dz*cos(r),side=abs(dx*cos(r)-dz*sin(r));if(on<-7)return false
+ let dx=m[0]-x,dz=m[1]-z,on=dx*sin(r)+dz*cos(r),side=abs(dx*cos(r)-dz*sin(r));if(on<-9)return false
+ if(m[4]===.12){let q=sin(r)*cos(m[2])-cos(r)*sin(m[2]);if(abs(q)>.7)on=(dx*cos(m[2])-dz*sin(m[2]))/q-abs(cos(m[2]-r))*len/2} // where it lies at a slant, to the nearer end of the stop line
  return m[4]===.12?on<1.2&&abs(cos(m[2]-r))<.5&&side<(m[3]+len)/2-1:on<1.9&&side<len/2})
 // The plain lines that stay. Some lie on the road that is crossed or on a crossing: these go back, against the traffic. Of two
 // behind each other only the first that is met stays. kept: those with lights or a yield sign; the others are for people who cross.
+const rings=[] // the lines of the traffic circles
 let placed=null // what is there already: neighbouring areas share some streets
 function tidy(lines,kept,crossings,stops,area){
  let list=[];placed??=bucket(20)
@@ -173,6 +176,7 @@ function tidy(lines,kept,crossings,stops,area){
    let {s,t,h}=best;return [s.X+t*(s.u-s.X)+on.side*cos(h),s.Z+t*(s.v-s.Z)-on.side*sin(h),h]}
   let steps=[...Array(21).keys()].map(k=>k/2).filter(s=>!crossed(...at(s),on.id,.3))
   if(!(steps[0]<=6))continue // it is in the middle of a junction
+  if(rings.some(p=>hypot(p[0][0]-x,p[0][1]-z)<90&&p.some((q,i)=>i&&gap(x,z,p[i-1],q)[0]<2)))continue // nobody stops in a traffic circle
   let s=steps.find(s=>!walked(crossings,...at(s),len))??(kept.has(m)?steps[0]:-1);if(s<0)continue
   let [X,Z,h]=at(s);list.push({m,x:X,z:Z,h,r:h+PI/2})}
  let ahead=(o,q)=>cos(o.h-q.h)>.7&&abs((o.x-q.x)*cos(q.h)-(o.z-q.z)*sin(q.h))<1.5?(o.x-q.x)*sin(q.h)+(o.z-q.z)*cos(q.h):1e9 // how far o lies ahead of q
@@ -202,7 +206,7 @@ CITY.layStops=(area,i,j,data,tar)=>{
   if(place(q)){q.post=null;post(q,tar);data.stops.push([q.x,q.z,q])}}
  if(marks.length)data.marks=[...marks.filter(m=>!lines.includes(m)),...tidy(lines.filter(m=>kept.has(m)||!other.has(m)&&!CITY.lightsAt(m[0],m[1],20)&&crossings.some(c=>{let dx=c[0]-m[0],dz=c[1]-m[1];return abs(dx*cos(m[2])-dz*sin(m[2]))<7&&abs(dx*sin(m[2])+dz*cos(m[2]))<m[3]/2+1&&(c[4]>.5||abs(cos(c[2]-m[2]))>.8)})),kept,crossings,data.stops,area)]
  // At a traffic light there is always one, right before the post, also where the map has none. Where the paint round it was placed by hand, that is all there is.
- for(let q of CITY.stops())if(q.light&&!q.stop&&!q.through&&q.area===area&&q.x>=x0&&q.x<x0+500&&q.z>=z0&&q.z<z0+500&&!byHand(q)&&!(data.marks??=[]).some(m=>m[6]&&hypot(m[0]-q.x,m[1]-q.z)<9||m[4]>.28&&m[4]<.35&&!m[5]&&before(q,m))){
+ for(let q of CITY.stops())if(q.light&&!q.stop&&!q.through&&!q.painted&&q.area===area&&q.x>=x0&&q.x<x0+500&&q.z>=z0&&q.z<z0+500&&!byHand(q)&&!(data.marks??=[]).some(m=>m[6]&&hypot(m[0]-q.x,m[1]-q.z)<9||m[4]>.28&&m[4]<.35&&!m[5]&&before(q,m))){
   let on=max(-6,min(0,...(data.signals||[]).filter(o=>cos(o[2]-q.r)>.7&&hypot(o[0]-q.x,o[1]-q.z)<q.w/2+6).map(o=>(o[0]-q.x)*sin(q.r)+(o[1]-q.z)*cos(q.r)-.5)));if(on)back(q,-on)
   let busy=()=>walked(crossings,q.x,q.z,q.r,q.w);for(let n=0;n<12&&busy();n++)back(q,1)
   if(!busy()&&place(q))data.marks.push(bar(q))}}
