@@ -377,7 +377,7 @@ function gear(dark){
      let t=dir.y<-.02?(y0-h.up-.03)/-dir.y:99;if(t*flat<at&&t<14){dummy.position.set(p.x+dir.x*t,h.up+.035,p.z+dir.z*t);let w=.16+.18*t;dummy.rotation.set(0,Math.atan2(dir.x,dir.z),0,'YXZ');dummy.scale.set(w*1.1,1,Math.min(2.6,w/Math.max(.3,-dir.y*3)));dummy.updateMatrix();if(kit_.pool.count<kit_.pool.instanceMatrix.count)kit_.pool.setMatrixAt(kit_.pool.count++,dummy.matrix)}}}
    if(h.duty?.k==='radio'&&!limp){hold(11,.07);set('radio',p,dir.set(0,1,0).addScaledVector(a2.set(s,0,c),.15),k)}
    if(drawn(h)){p.copy(h.club.position);p.y+=own?0:h.lift||0;set('baton',p,dir.copy(UP_).applyQuaternion(h.club.quaternion),k)}
-   else{p.copy(q[3]).add(a2.set(-c*.09,.04,s*.09));p.y+=h.up;set('baton',p,limp?dir.subVectors(q[4],q[3]):dir.set(-s*.12,-1,-c*.12),k)}}
+   else if(h.baton||h.spare){p.copy(q[3]).add(a2.set(-c*.09,.04,s*.09));p.y+=h.up;set('baton',p,limp?dir.subVectors(q[4],q[3]):dir.set(-s*.12,-1,-c*.12),k)}}
   let mark=limp?-1:h.aware&&clock-(h.markAt||-9)<1.8||h.duty?.k==='radio'?1:!h.aware&&!quiet&&h.hunch>.3?0:-1
   if(mark>=0&&far<40){let o=kit_.sprites[used]??=(()=>{let o=new T.Sprite(kit_.marks[0]);o.userData.solid=false;scene.add(o);return o})();used++;o.visible=true;o.material=kit_.marks[mark];o.position.set(q[2].x,q[2].y+h.up+.42,q[2].z);o.scale.setScalar(clamp(far*.03,.26,.6)*(mark?1:.7+.5*h.hunch))}}
  for(let i=used;i<kit_.sprites.length;i++)kit_.sprites[i].visible=false

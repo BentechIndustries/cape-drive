@@ -5,7 +5,7 @@
 // fall() is for somebody on foot who loses their balance, on top of a car or on a wall.
 CITY.bail=(()=>{
 const FAST=5           // m/s, about 18 km/h: from here on it is a jump
-const SAFE=8.3,DEADLY=42 // no harm up to here, and knocked out from here on: 30 and 150 km/h, which takes nitro
+const SAFE=8.3,DEADLY=42 // no harm up to here, and knocked out from here on: 30 and 150 km/h, which takes nitro or the supercar
 const DRAG=8.5         // how quickly the road slows a tumbling body, in m/s each second
 const IN_GEAR=1.6      // the same for the empty car, on top of its usual drag
 const {hero}=onfoot,V3=T.Vector3,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}

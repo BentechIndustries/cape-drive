@@ -97,7 +97,9 @@ def hand_over(new):
         if not any(Polygon(p).buffer(0).intersection(ring).area > 50 for p in area['scene']): continue
         gone, tiles = 0, []
         for i, j in area['tiles']:
-            path = f'{city.OUT}/{old}/{i}_{j}.js'; a, data, z = table(path); S = city.TILE
+            path = f'{city.OUT}/{old}/{i}_{j}.js'; S = city.TILE
+            if not os.path.exists(path): continue  # gone on one side of a merge, and still in the list of the other
+            a, data, z = table(path)
             n = square(data, ring, shapely.box(i * S, j * S, i * S + S, j * S + S))
             if n and not data['B'] and not any(l and l[1] for l in data['ground']): os.remove(path); gone += n; continue
             tiles.append([i, j])

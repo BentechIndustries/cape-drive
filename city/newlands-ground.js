@@ -1,4 +1,5 @@
 'use strict'
+// What has to be known about Newlands before its places are built: how high the ground lies, a street and two stops.
 // The land under the sports grounds, pools and forecourt along Newlands Avenue. The measured heights are 14 m apart and slope
 // right across the pitches; the real ones were cut into the hillside and lie nearly flat, with banks and terraces above them.
 // Each piece is a rectangle: the point it is measured from and its direction in degrees, then from and to along and across it,
@@ -19,4 +20,14 @@ for(let [x,z,deg,d0,d1,o0,o1,y,along,across] of LEVEL){
   if(d>d0&&d<d1&&o>o0&&o<o1)CITY.heights.push([X,Z,y+(d-(d0+d1)/2)*along+(o-(o0+o1)/2)*across])}}
 // The cricket oval opposite the Vineyard Hotel, nearly level inside its boundary. See city/vineyard.js.
 for(let x=6812;x<6950;x++)for(let z=7000;z<7120;z++)if((x+1420)%14===0&&(z+2500)%14===0&&Math.hypot((x-6879)/64,(z-7059)/55)<1)CITY.heights.push([x,z,29.6-(x-6879)*.008])
+// Feldhausen Avenue is 3.7 m wide with bare ground beside it, not the 7 m of the map, and one-way: no traffic goes through it.
+// Colinton and Lothian Road stop at Protea Road, and city/feldhausen.js paints both. What drives there has to know this from the
+// start, while that file comes to an iPhone only when somebody is near.
+const south=CITY.areas.find(a=>a.name==='south'),street=name=>south?.R.find(r=>r[0]===name),wide=(name,w)=>{let row=street(name);if(row)row[1]=w}
+wide('Feldhausen Avenue',5);wide('Selborne Road',6.4)
+{ // Protea Road is 8.2 m wide past St Bernard's church, not 10 m
+ let row=street('Protea Road'),p=row?.[2]||[],a=p.findIndex(q=>q[0]===6704.8),b=p.findIndex(q=>q[0]===6745.4)
+ if(a>0&&b>a){let [name,w,,...more]=row,q=[6660.5,7177.3]
+  south.R[south.R.indexOf(row)]=[name,8.2,[q,...p.slice(a,b+1)],...more];south.R.push([name,w,[...p.slice(0,a),q],...more],[name,w,p.slice(b),...more]);CITY.number()}}
+CITY.ownStops=[...CITY.ownStops||[],[6777.4,7075.9],[6769.2,7061.9]]
 }
