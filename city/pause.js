@@ -10,7 +10,6 @@ const KEYS={
   ['Shift','Nitro','Nitro'],
   ['Space','Handbrake','Handbrake'],
   ['E','Get out. At speed, jump out','Get_out'],
-  ['H','In another car: stop, and your own takes over','My_car'],
   ['Mouse','Look around',['drag','Look around']],
   ['C','Change the view','Camera'],
   ['hold B','Look behind','hold Behind'],
