@@ -149,7 +149,7 @@ function keysOf(name){
 return {
  // when the game is paused, or with a page from the start screen
  show(page){
-  toMenu.textContent=launching?'Back':'Main menu';el('bring9').hidden=!CITY.garage?.missed
+  toMenu.textContent=launching?'Back':'Main menu';el('bring9').hidden=!CITY.garage?.missed||!CITY.touch&&!showTouch.checked // with keys it is H
   let m=Math.floor(hour*60+1e-7)%1440
   el('where9').textContent=mall?.mission?'6 Spencer Road':district.textContent+'　'+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
   help.querySelector('h2').hidden=launching
