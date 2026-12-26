@@ -4245,6 +4245,19 @@ function makeBrows(body){
    let near=Math.exp(-(((y-.016)/.013)**2))*(1-clamp((x-.024)/.014,0,1)),in_=clamp((.022-x)/.04,0,1) // in_: 0 at the outer end of a brow, 1 at the inner one
    fist.setXYZ(i,-side*.0025*in_*near*Math.min(1,Math.abs(p.getX(i))/.006),(.0035-.0135*in_)*near,.0015*in_*near)}
   fist.needsUpdate=true}}
+// Skin that goes on under a sleeve or a collar was made 5 mm inside the cloth. Where a joint bends far that is not enough and it came
+// through, so there it lies deeper, the more so the further it is from the skin that can be seen
+function tuckSkin(body){
+ for(let {geometry:g} of body.lods.slice(0,2)){
+  let {position:p,normal,part,boneAt:at,boneBy:by}=g.attributes,C=.045,cell=(x,y,z)=>Math.floor(x/C)*1e6+Math.floor(y/C)*1e3+Math.floor(z/C),cloth=new Map(),bare=[],under=[],X=p.array,N=normal.array
+  for(let i=0;i<p.count;i++){let k=part.getX(i);if(k!==1&&k!==2&&k!==6)continue;let c=cell(X[i*3],X[i*3+1],X[i*3+2]),l=cloth.get(c);l?l.push(i):cloth.set(c,[i])}
+  for(let i=0;i<p.count;i++){
+   let b=at.getComponent(i,0);if(part.getX(i)||b===2||b===5||b===8||b===11||b===14)continue
+   let o=i*3,x=X[o],y=X[o+1],z=X[o+2],hid=false
+   for(let u=-C;u<=C&&!hid;u+=C)for(let v=-C;v<=C&&!hid;v+=C)for(let w=-C;w<=C&&!hid;w+=C)for(let j of cloth.get(cell(x+u,y+v,z+w))||[]){let e=j*3,a=X[e]-x,c=X[e+1]-y,d=X[e+2]-z;if(a*a+c*c+d*d<C*C&&a*N[o]+c*N[o+1]+d*N[o+2]>-.004){hid=true;break}}
+   (hid?under:bare).push(o)}
+  let deeper=under.map(o=>{let near=1;for(let b of bare)near=Math.min(near,hypot(X[o]-X[b],X[o+1]-X[b+1],X[o+2]-X[b+2]));return .016*clamp((near-.012)/.04,0,1)})
+  under.forEach((o,k)=>{for(let c=0;c<3;c++)X[o+c]-=N[o+c]*deeper[k]});p.needsUpdate=true}}
 // Calls f(place from the wrist, vertex, weight) for the bare skin of a hand
 function handPoints(g,bone,W,f){
  let {position:p,boneAt:at,boneBy:by,part}=g.attributes
@@ -4271,7 +4284,7 @@ async function loadFolk(){
    let rows=new T.InstancedBufferAttribute(new Float32Array(FOLK_MAX),1);rows.setUsage(T.DynamicDrawUsage);g.setAttribute('row',rows)
    let mesh=new T.InstancedMesh(g,mat,FOLK_MAX);mesh.customDepthMaterial=depth;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.count=0;mesh.visible=mesh.userData.solid=false;S.add(mesh)
    return mesh})
-  makeFists(rest);makeBrows(rest);folk[i]=rest}))
+  makeFists(rest);makeBrows(rest);tuckSkin(rest);folk[i]=rest}))
  folk.ready=true}
 // ---- joints to bones
 const fA=new V(),fB=new V(),fC=new V(),fM=new T.Matrix4(),fQ=new T.Quaternion()

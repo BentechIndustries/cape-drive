@@ -395,6 +395,7 @@ function small(s,e,left){
   w[A]+=II[p]*dx+II[p+1]*dy+II[p+2]*dz;w[A+1]+=II[p+1]*dx+II[p+3]*dy+II[p+4]*dz;w[A+2]+=II[p+2]*dx+II[p+4]*dy+II[p+5]*dz}}
 
 // ---------------------------------------------------------------- one frame
+const WRUNG=FOLK_LIMBS.map(([b,i,j,p],n)=>[b,n,i,j,p]).filter(([b])=>b%3===0) // bone, its number in body.dir, its two joints, the bone it hangs from
 const xOut=new Float64Array(45),jM=new T.Matrix3()
 function step(h,dt){
  let rag=h.rag||h.limp,s=rag?.parts;if(!s)return
@@ -454,6 +455,11 @@ function show(h,rag,s){
  for(let i=0;i<N;i++){
   for(let [j,p] of rig.carry[i]){let I=i*3;turned(s.q,i*4,p.x*s.k,p.y*s.k,p.z*s.k);q[j].set(xOut[I]+ox,xOut[I+1]+oy,xOut[I+2]+oz)}
   s.turn[i].fromArray(s.q,i*4).multiply(jQ.copy(rig.frame[i]).invert());let left=1-smooth(s.since/.3);if(left>0)s.turn[i].multiply(jQ.identity().slerp(s.skin[i],left))}
+ // An upper arm or a thigh that is turned about its own length would wring the skin out at the shoulder or the hip. The joints at
+ // both of its ends share that turn
+ if(h.body)for(let [b,n,i,j,p] of WRUNG){
+  jA.subVectors(q[j],q[i]).normalize().applyQuaternion(jQ.copy(s.turn[p]).invert());let to=h.body.dir[n],far=smooth((jA.dot(to)+.9)/.4)
+  if(far>0)s.turn[b].slerp(jQ.setFromUnitVectors(to,jA).premultiply(s.turn[p]),.55*far)}
  h.x=q[0].x;h.z=q[0].z
  if(s.flat&&!s.inside){let here=land9(h.x,h.z);for(let p of q)p.y-=land9(p.x,p.z)-here;h.lift=CITY.climbers.lift(h.x,h.z)} // the shader lifts every point by the land under it
  s.last.copy(q[0]);tell(rag,s)}
