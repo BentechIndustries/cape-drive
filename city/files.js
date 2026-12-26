@@ -65,6 +65,7 @@ argyle-fairway
 van-kamp-meadway
 central-drive
 the-drive
+berkley-sedgemoor
 homes-data
 homes
 homes-open

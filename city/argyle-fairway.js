@@ -45,7 +45,7 @@ const lower={K:KP,name:'Argyle Street',from:8,length:126,zones:[[24,103,-39,-5],
   // the lawn of the brick flats behind black railings, all along the street and round the corner by the beach
   [[71.6,-41,'bars',palisade],[71.6,-6.6,'bars',palisade],[122,-6.6,'bars',palisade],[132,-6.2,'bars',palisade],[158,-7,'bars',palisade],[166.8,-11]],
   // the planted wall below the pools, steps up between its two halves
-  [[103,33,...side],[104.6,7,...w(2.4,{col:0x8b8178,cap:0x8b8178,ivy:1})],[119,6.8,...bars(2)],[121.4,6.8,...w(2.6,{col:0x8b8178,cap:0x8b8178,ivy:1})],[136.6,7,...w(2.6,{col:0x8b8178,cap:0x8b8178,ivy:1})],[139,9.4,...w(2.2,{col:0x8b8178,cap:0x8b8178,ivy:1})],[132.7,33,...side],[103,33]]],
+  [[103,27.2,...side],[104.6,7,...w(2.4,{col:0x8b8178,cap:0x8b8178,ivy:1})],[119,6.8,...bars(2)],[121.4,6.8,...w(2.6,{col:0x8b8178,cap:0x8b8178,ivy:1})],[136.6,7,...w(2.6,{col:0x8b8178,cap:0x8b8178,ivy:1})],[139,9.4,...w(2.2,{col:0x8b8178,cap:0x8b8178,ivy:1})],[130.2,36,...side],[99.9,27.7,...side],[103,27.2]]],
  beside:[[23,24.2,-7,-6],[25.4,26.4,-37.4,-36.4],[54.6,55.8,-40.2,-39.2],[71,72.2,-41.6,-40.4],[166.2,167.4,-11.6,-10.4]],pools:[[131.8,134.6,11.4,20]],
  floors:[[9,26,-6.3,BRICKS],[26,54.6,-6.5,TAR],[54.6,71.4,-12,BRICKS],[71.4,126,-6.5,TAR],[6,68,6.5,TAR],[80,104.6,6.4,TAR],[104.6,128,6.6,COBBLE]],
  yards:[[[[70.4,-3.95],[78.2,-3.95],[78.2,-2.3],[70.4,-2.3]],ROAD],[74.6,102.4,-26,-19,TAR],[102.4,127,-36,-13.4,TAR],[73,116,-45,-38.2,TAR],[[[129,9.2],[138.6,9.2],[135.4,22],[129,22]],TILE]],
