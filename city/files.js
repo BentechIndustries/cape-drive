@@ -58,6 +58,8 @@ villas
 strathmore-finish
 strathmore-houses
 strathmore
+lincoln-park
+argyle-fairway
 homes-data
 homes
 homes-open
@@ -74,6 +76,7 @@ trail
 // the ground and the coast. The ground of a new area goes after the last one
 land
 rondebosch-ground
+baxter-ground
 island
 table-data
 devils-peak-data
@@ -117,6 +120,8 @@ suburbs
 shops
 uses
 storeys
+heights
+levels
 fronts
 bowl-fronts
 road-kit
@@ -166,6 +171,7 @@ wynberg-village
 main-road-diep-river
 main-road-plumstead
 wynberg-station
+wynberg-mosque-rank
 diep-river-stations
 plumstead-stations
 by-hand
@@ -190,9 +196,12 @@ taxis
 myciti-stops
 myciti
 supercar
+sixty60
 v12
 stops-data
 stops
+// the player's own garage in Sea Point
+home-garage-row
 `,
 // After it, when the world stands. Here a file can use everything in index.html.
 then:`
@@ -220,7 +229,11 @@ near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
 place-kit
+near 7800 11330 8330 11660: lidford-road
 near 8330 5630 9200 6560: rondebosch-boys
+newlands-forries
+newlands-homes
+near 7800 4400 8000 4680: baxter
 near 2470 13490 2760 13850: klein-constantia
 constantia-streets
 near 5350 9400 6450 14350: constantia-m3
@@ -319,9 +332,11 @@ carjack
 bailout
 breakin
 garage
+home-garage
 boarding
 seated
 passenger
+headlights
 rank-life
 rank-people
 tempers
@@ -336,6 +351,7 @@ chasers
 near 4180 1085 4500 1255: rough-data rough
 parkour
 car-guards
+sixty60-life
 strollers
 mall
 cavendish-inside

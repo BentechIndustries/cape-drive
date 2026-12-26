@@ -230,6 +230,7 @@ const outlines={golf:{W:.83,L:1.92,low:.2,belt:.92,high:1.42,slant:.36,ends:[.3,
 function outlineOf(kind){
  if(outlines[kind])return outlines[kind]
  let d=FLEET[kind];if(!d)return outlines.golf
+ if(kind==='sixty60')return outlines[kind]=CITY.sixty60.outline
  let [W,L]=d.half
  if(!d.side)return outlines[kind]={W:W-.02,L:L-.02,low:.3,belt:9,high:2.95,slant:0,ends:[.35,.25],bow:[.1,0],R:d.wheel,line:[[-4.45,1.1],[-4.25,1.95],[-4.05,2.41],[-3.7,2.75],[-2.1,2.79],[-1.95,2.94],[-.5,2.83],[-.2,2.68],[1.8,2.52],[4.1,2.48],[4.3,2.38],[4.45,2]]} // the bus
  let roof=d.rail.map(([z,y])=>[z,y+d.crown+.02]),[y2,z2]=d.tail.at(-1),high=Math.max(...roof.map(p=>p[1]))

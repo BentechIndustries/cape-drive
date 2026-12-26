@@ -464,7 +464,7 @@ function demand(route){
 let made=0
 function place(l,s){ // a new car, unless there is no room
  if(s<0||s>l.total-4||l.cars.some(q=>Math.abs(q.s-s)<(files(l)?7:13))||l.zones.some(z=>s>z.a-1&&s<z.b+1))return null
- let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s);kind=CITY.buses.moving(kind,l,n,s)
+ let n=made++,key=hash(l.id,n%997),kind=CITY.taxis.moving(['hatch','suv','taxi','sedan','bakkie','city','taxi','hatch','suv','halfton','sedan','bakkie'][n*5%12],l,n),p=locate9(l,s);kind=CITY.sixty60.moving(CITY.buses.moving(kind,l,n,s),l,n)
  let o={s,on:l,path:[l],speed:Math.min(l.speed*.7,p.v,Math.sqrt(3*(l.total-s))),pace:.9+.2*key,kind,paint:paintOf(kind,hash(n%997,3)),tag:n%8,run:[0,0,0,CITY.taxis.load(kind,hash(n%997,9))],wait:0,holds:null,x:p.x,z:p.z,r:p.h,up:p.up,fade:1}
  if(kind==='bus'){o.tag=CITY.buses.routeOf(l,n);o.due=CITY.buses.due();o.paint=[1,1,1];o.run[3]=0;o.dwell=0}
  let i=l.cars.findIndex(q=>q.s>s);if(files(l)&&kind!=='bus'){pickFile(o,[o,...i<0?[]:[l.cars[i]]],0,0);o.aside=aside9(o);moved9(o,o.aside)}
@@ -536,7 +536,8 @@ function choose(o,l){
  if(o.kind==='bus'){ // it keeps to its route
   let list=CITY.buses.ways(o,l.links),k=list[Math.floor(rand9()*list.length)];if(k?.to.bus&&!(k.to.bus&2**o.tag))o.tag=CITY.buses.routeOf(k.to,made);return k}
  let best=null,sum=0,open=l.links.some(k=>!jammed.has(k)),taxi=o.kind==='taxi'&&l.links.some(k=>k.to.taxi&&!(open&&jammed.has(k)))
- for(let k of l.links){if(taxi&&!k.to.taxi||open&&jammed.has(k))continue
+ let bike=o.kind==='sixty60'&&l.links.some(k=>CITY.sixty60.fits(k.to)&&!(open&&jammed.has(k)))
+ for(let k of l.links){if(taxi&&!k.to.taxi||bike&&!CITY.sixty60.fits(k.to)||open&&jammed.has(k))continue
   let on=l.spacing===LONELY&&k.to.spacing===LONELY&&k.turn<.5 // along the coast most drive on past the turn-offs
   let w=1/(on?200:k.to.spacing)*(k.turn<.5?3:k.turn>2.6?.04:1)*Math.max(.03,1-1.6*(k.to.cars.length*9+4)/(k.to.total+9));sum+=w
   if(rand9()*sum<w)best=k}
@@ -639,6 +640,7 @@ function driveCity(dt,x,z){
  for(let i=1,d=route.total-o.s;i<o.path.length&&d<75;d+=o.path[i++].total){
   let r=o.path[i];slow=Math.min(slow,Math.sqrt((r.lane[0].v*o.pace)**2+4*Math.max(0,d)));if(gap>900){let c=r.cars.find(c=>!beside(o,c));if(c)follow(c,d+c.s)}}
  if(taxi){let most=slow;gap=Math.min(gap,hustle.plan(o,dt,most));slow*=q.v>route.speed*.95||o.hustle.rush<1?o.hustle.rush:1}
+ if(o.kind==='sixty60'&&CITY.sixty60.plan)gap=Math.min(gap,CITY.sixty60.plan(o,dt)) // it may have something to deliver
  for(let l of route.stops||[])if((taxi?hustle.waits(o,l.light):l.light.phase)&&l.s>=o.s)gap=Math.min(gap,Math.max(0,l.s-o.s-L+2))
  if(route.halt&&!taxi&&o.halted!==route){ // everybody but the minibus taxis comes to a stop with the nose behind the line
   let d=Math.min(route.halt-L-.3,route.total-.2)-o.s
@@ -662,6 +664,7 @@ function driveCity(dt,x,z){
  if(d>0&&d<26&&Math.abs(dx*b-dz*u)<limit+(o.kind==='bus'&&(limit>1.6||d>L)?.34:0))gap=Math.min(gap,d-L-(limit>1.6?3.4:1.6))}
  if(!(Math.abs(ride.y-y)>2.2))avoid(pos.x,pos.z,2.05);for(let c of CITY.garage?.blocks||[])if(!(Math.abs(c.y-y)>2.2))avoid(c.x,c.z,1.9);if(walk&&!inside9&&!over&&!(Math.abs(hero.y-y)>2.2))avoid(person.x,person.z,1.26)
  for(let h of CITY.combat?.brawlers||[])avoid(h.x,h.z,1.26)
+ for(let b of CITY.sixty60.fallen||[])if(Math.abs(b.x-q.x)<27&&Math.abs(b.z-q.z)<27)avoid(b.x,b.z,1.3)
  for(let b of CITY.baboons?.list||[])if(Math.abs(b.at.y-y)<2.2&&b.mode!=='car'&&b.mode!=='ride')avoid(b.at.x,b.at.z,1.1)
  if(taxi&&hypot(q.x-x,q.z-z)<130)for(let h of people)if(!h.gaatjie&&Math.abs(h.x-q.x)<27&&Math.abs(h.z-q.z)<27&&!(Math.abs((h.up??y)-y)>2.2))avoid(h.x,h.z,1.15)
  for(let c of CITY.patrol?.cars()||[])if(!(Math.abs(c.level-y)>2.2))avoid(c.x,c.z,1.9)
@@ -690,12 +693,12 @@ function driveCity(dt,x,z){
   let r=o.on,next=o.path[1];if(!next){gone.push(o);o.s=r.total;break}
   o.s-=r.total;o.path.shift();o.last=r;r.cars.splice(r.cars.indexOf(o),1);next.cars.unshift(o);o.on=next
   o.through=o.file&&(next.from?straight(r)===next:o.through===r)?next:null}
- let p=locate9(o.on,o.s),step=o.speed*dt,turn=taxi?hustle.move(o,dt,step):0
- if(!taxi&&(o.file||o.aside)){let was=o.aside||0,most=Math.min(1.5*dt,step*.14);o.aside=was+clamp(aside9(o)-was,-most,most);if(step>.001)turn=Math.atan2(o.aside-was,step);if(!o.file&&!o.aside)o.aside=0}
+ let p=locate9(o.on,o.s),step=o.speed*dt,halts=o.round&&o.round.phase!=='ride',turn=taxi?hustle.move(o,dt,step):halts?CITY.sixty60.move(o,step):0
+ if(!taxi&&!halts&&(o.file||o.aside)){let was=o.aside||0,most=Math.min(1.5*dt,step*.14);o.aside=was+clamp(aside9(o)-was,-most,most);if(step>.001)turn=Math.atan2(o.aside-was,step);if(!o.file&&!o.aside)o.aside=0}
  moved9(p,(o.aside||0)+(o.sway||0)+(o.kerb||0));p.r+=turn
  let went=hypot(p.x-o.x,p.z-o.z);o.x=p.x;o.z=p.z;o.up=p.up
  // the line is made of short straight pieces, so the nose follows it over a car's length
- o.r+=turnBy(o.r,p.r)*(1-Math.exp(-went/2.2))
+ let bend=turnBy(o.r,p.r)*(1-Math.exp(-went/2.2));o.r+=bend;if(o.kind==='sixty60')CITY.sixty60.tilt?.(o,bend,dt)
  o.fade=o.on.gate?clamp((o.on.total-o.s)/30,0,1):o.on.start?.gate?clamp(o.s/20,0,1):1 // away over the edge of the map
  let distance=hypot(o.x-x,o.z-z)
  if(distance<120)skidOther(o,before-o.speed,dt)
