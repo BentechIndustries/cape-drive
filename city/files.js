@@ -59,6 +59,7 @@ strathmore-finish
 strathmore-houses
 strathmore
 lincoln-park
+argyle-fairway
 homes-data
 homes
 homes-open

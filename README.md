@@ -927,6 +927,8 @@ From the top of Kloof Nek you can take Camps Bay Drive or Kloof Road down to the
 
 **Lincoln Road and Park Avenue** are the two side streets that the steps from Strathmore Road come down to. `city/lincoln-park.js` builds both of them plot by plot in the same way, Lincoln Road from Argyle Street to its closed end and Park Avenue from its closed end down to The Meadway, with St Peter's church on the corner of The Fairway. The heights of roofs, walls and garages were worked out from where they stand in Street View, and the road lies between its real kerbs. Each stretch between two crossings is one table: `houses`, `lines` (walls, hedges and gates), `kerbs`, `floors` (what the pavement is made of), `yards`, `corners`, `cars`, `trees`.
 
+**Argyle Street and The Fairway** cross Park Avenue on their way down to the beach. `city/argyle-fairway.js` has them in the same tables, with St Theresa's church, the black house with its pools, the five terraced houses by Central Drive and the garage yard of the brick flats. `CITY.sideStreets(name, tables)` in `city/lincoln-park.js` puts such tables into the squares of the map, so another side street of Camps Bay only needs a file with its own tables.
+
 * **Estimated:** heights in metres, windows, everything behind the front of a house, the side and back walls, and plants in the gardens. The house of 88 to 118 m up the street is newer than the aerial pictures and follows Street View alone.
 * A house on a slope has `stand`, the spot whose ground its floors are counted from. `decks`, `skins`, `stone` and `rail` are balconies, things lying against a wall, rubble walls and roof terraces.
 * The streets round it still follow the general rules, but the houses above it have at most three storeys. Large blocks keep theirs.
