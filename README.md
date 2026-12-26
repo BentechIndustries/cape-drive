@@ -466,6 +466,17 @@ Sources: police figures for April 2025 to March 2026 as repeated by [safe-suburb
 
 The eight of them are invented. `CREW` has their names, looks and own words, `SAYS` what any of them may say, and `SIGNS` the hand signals. `MOST` sets how many there are at once. A new car park gets its guard by itself, as long as its bays are off the street or have `true` as their fourth value in the list of cars.
 
+## Rich strollers and their bodyguards
+
+`city/strollers.js` puts rich people on the beach road in Camps Bay from 8:00 to 22:00, one or two at a time, with a bodyguard in a black suit ahead of them and one behind. They walk along the sea or past the restaurants (`LANES`), talk, and stop now and then to look at the sea. There are at most two such parties at once, one on phones.
+
+* **Too close:** walk past and nothing happens. Stay right beside them and a guard steps in between and asks you to keep back. After that he shoves you, and in the end the pistols come out.
+* **Trouble:** a weapon in your hand near them, or a fight close by, and one guard hurries the rich people away along the road while the other covers them with his pistol.
+* **They shoot** only if you hit one of them, fire a pistol near them or charge at them, and stop soon after you stand still or get away. After some quiet seconds (`CALM`) the pistols go away and the walk goes on, but they are quicker to step in.
+* **Knock a guard out** and his pistol falls on the ground. Hitting any of them still counts for ADT and the police.
+
+The people are invented. `PEOPLE` has their looks and what they carry, `PARTIES` who walks with whom and `TEAMS` the guards. The jackets are painted by `jacket()`. What they say is in `WORDS` in `city/tempers.js`. In the console, `CITY.strollers.now()` puts a party close to you if you stand on that road.
+
 ## Who climbs after you
 
 `city/chasers.js` decides who comes up a drainpipe, over a wall or onto a roof after the player. `climbs()` has the rule, `RATE` how fast each climbs. The way is found by `city/climbers.js`, as for the armed response.
