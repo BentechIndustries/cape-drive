@@ -105,7 +105,7 @@ ISLAND = {
     'kirstenbosch': [(5330, 7060), (5400, 7330), (5600, 7480), (5900, 7440), (6200, 7330), (6400, 7250), (6330, 7480), (6260, 7700), (6330, 8100), (6500, 8426), (6583, 8427), (6651, 8494), (6633, 8512), (6646, 8527), (6588, 8583), (6560, 8640), (6530, 8770), (6370, 8900), (6070, 9300),
                      *NEK_LINE[::-1], (1790, 10480), (2150, 10250), (2690, 10000), (3220, 9400), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4800, 7200), (4870, 6900), (5030, 6840), (5420, 6850)],
     # Constantia below that line, up to 250 m on the mountain, with the M3 down to Firgrove Way
-    'constantia': [*NEK_LINE, (6080, 9700), (6225, 10100), (6340, 10500), (6410, 10900), (6310, 11300), (6135, 11700), (5955, 12100), (5775, 12500), (5590, 12900), (5490, 13300), (5485, 13700), (5490, 14220), (5400, 14330), (5080, 14570), (4500, 14600), (3400, 14650), (3200, 14550), (2600, 13700), (2100, 13000), (2180, 12400), (2480, 11800), (2050, 11200)],
+    'constantia': [*NEK_LINE, (6080, 9700), (6225, 10100), (6340, 10500), (6410, 10900), (6310, 11300), (6135, 11700), (5955, 12100), (5775, 12500), (5590, 12900), (5490, 13300), (5485, 13700), (5490, 14220), (5505, 14330), (5440, 14370), (5400, 14330), (5080, 14570), (4500, 14600), (3400, 14650), (3200, 14550), (2600, 13700), (2100, 13000), (2180, 12400), (2480, 11800), (2050, 11200)],
     # East of the M3: Kenilworth, Wynberg, and Plumstead with Diep River
     'kenilworth': [(6400, 7250), (6600, 7200), (6680, 7180), (6700, 7250), (6880, 7560), (6950, 7900), (7030, 8130), (9880, 8130), (9850, 8600), (9850, 9200), (9780, 9420), (9640, 9600),
                    (6080, 9600), (6070, 9300), (6370, 8900), (6530, 8770), (6560, 8640), (6588, 8583), (6646, 8527), (6633, 8512), (6651, 8494), (6583, 8427), (6500, 8426), (6330, 8100), (6260, 7700), (6330, 7480)],
@@ -152,7 +152,10 @@ MORE_SHOPS = {'south': re.compile(r'(Dean|Belmont|Durban|Station) (Street|Road)'
 LATE = ('railway', 'signal', 'victoria')  # these rings take what the others leave
 WILD = ('signal', 'victoria')  # roads over open ground: no pavements, lamps or walls, and the car parks along the way can be driven
 # Grounds whose lanes count as streets, although the map calls them service roads
-CAMPUS = {'kirstenbosch': Polygon([(4330, 7690), (4560, 7560), (4760, 7620), (4660, 8260), (4500, 8500), (4380, 8480), (4440, 8180), (4350, 7880)]),  # the gates and car parks of the garden
+VILLAGE = Polygon([(5470, 11572), (5484, 11570), (5497, 11612), (5506, 11600), (5501, 11584), (5540, 11572), (5560, 11563), (5592, 11548), (5625, 11541), (5655, 11553), (5664, 11572), (5662, 11600), (5650, 11655), (5644, 11692), (5644, 11700),
+                   (5620, 11702), (5618, 11720), (5612, 11780), (5603, 11834), (5444, 11822), (5410, 11822), (5398, 11806), (5352, 11800), (5317, 11712), (5328, 11692), (5343, 11690), (5325, 11636), (5332, 11627), (5414, 11602), (5425, 11610), (5433, 11632), (5480, 11618)])  # the car parks round Constantia Village
+CAMPUS = {'constantia': shapely.union_all([box(2930, 12500, 3420, 13070), VILLAGE.buffer(12), box(5425, 12500, 5700, 12690), box(5985, 10560, 6230, 10790)]),  # Groot Constantia, Constantia Village, the Emporium, Alphen
+          'kirstenbosch': Polygon([(4330, 7690), (4560, 7560), (4760, 7620), (4660, 8260), (4500, 8500), (4380, 8480), (4440, 8180), (4350, 7880)]),  # the gates and car parks of the garden
           'south': Polygon([(6560, 4760), (6700, 4450), (6780, 4250), (6700, 4100), (6760, 3930), (7000, 3930), (7260, 4000), (7330, 4300), (7290, 4760), (7000, 4990), (6780, 5080), (6620, 4950)])}
 # Streets without pavement, kerb or lamps, with forest or a green verge right beside the tar
 BARE = {'kirstenbosch': ('Rhodes Drive', 'Rhodes Avenue')}
@@ -170,6 +173,10 @@ THIRD = {'kirstenbosch': [(0, 7734, 7895, 35, 2.4, 0, -1.73, 1.53, 0, -3.35, -.1
 # kerb. Between the two z the half that goes south has none of it. From the last z on the line between the lanes of the
 # half that goes north is unbroken, and both have a white line along the middle strip. As seen in street pictures
 SHOULDER = {'kirstenbosch': ('Edinburgh Drive', 2.6, (8780, 8975), 9060)}
+# Suburbs of large gardens: every street but the freeway has a lawn between the kerb and the hedges and walls, and no paving
+GREEN = ('constantia',)
+# Where a freeway ends for now: beyond which z, and the loop that leads from one half to the other
+LOOP = {'constantia': ('Simon van der Stel Freeway', 14268, [(5468.4, 14268), (5470.6, 14277), (5470.5, 14286), (5467, 14293), (5460.6, 14296), (5453.8, 14293.4), (5450.6, 14286.5), (5450, 14277), (5450.6, 14268)])}
 # Where bare earth lies beside such a road instead of the pavement
 EARTH = {'kirstenbosch': box(6380, 8505, 6700, 8900)}
 # What stands along its outer sides, as seen in street pictures: 'E' or 'W', from which z to which, the number of its look in
@@ -183,13 +190,19 @@ FRONTS = {'kirstenbosch': [('W', 7290, 7374, 0), ('W', 7374, 7431, 3), ('W', 756
 # with the higher x (1) or the lower one (-1)
 WAYSIDE = {'kirstenbosch': [('Rhodes Avenue', .9, 1.6, (7700, 8440), 1)]}
 # Ground seen on aerial pictures, before anything the map says about it: 15 is lawn, 5 is sand and gravel
-LAID = {'kirstenbosch': [(15, Polygon([(4622, 7952), (4634, 7936), (4645, 7927), (4688, 7923), (4672, 7965), (4664, 7974)])), (15, Polygon([(4612, 7962), (4624, 7960), (4660, 7981), (4646, 8011), (4622, 8003), (4608, 7985)])),
+POOLS = shapely.union_all([Polygon([(3089.9, 12801.1), (3109.8, 12823.1), (3113.6, 12819.7), (3093.8, 12797.6)]), Polygon([(3066.9, 12773.3), (3085.9, 12796.6), (3090, 12793.3), (3071, 12770)]), Polygon([(3078, 12779.4), (3081, 12783), (3084, 12780.4), (3081, 12776.8)])])
+LAID = {'constantia': [(11, POOLS),  # the long ponds before the old cellar of Groot Constantia, then the sandy squares round them and before the manor house
+                       (5, Polygon([(3030, 12801), (3049, 12788), (3060, 12768), (3068, 12760), (3078, 12762), (3092, 12752), (3090, 12738), (3096, 12736), (3101, 12718), (3111, 12718), (3125, 12737), (3133, 12740), (3142, 12747), (3146, 12757), (3154, 12762), (3147, 12772), (3138, 12778), (3122, 12795),
+                                    (3114, 12800), (3122, 12814), (3114, 12829), (3098, 12838), (3088, 12834), (3052, 12791), (3038, 12806), (3024, 12802)])),
+                       (0, shapely.union_all([LineString(p).buffer(5, cap_style='flat') for p in ([(5488.2, 14438.4), (5481.3, 14406.6), (5462.7, 14324.5), (5452.4, 14277)], [(5470.4, 14277), (5481.5, 14328.1), (5503.2, 14424.2), (5507, 14440)])]))],  # the freeway goes on beyond the loop
+        'kirstenbosch': [(15, Polygon([(4622, 7952), (4634, 7936), (4645, 7927), (4688, 7923), (4672, 7965), (4664, 7974)])), (15, Polygon([(4612, 7962), (4624, 7960), (4660, 7981), (4646, 8011), (4622, 8003), (4608, 7985)])),
                          (5, Polygon([(4717, 7893), (4720, 7898), (4691, 7961), (4684, 7958), (4688, 7940), (4702, 7911)])),
                          (16, LineString([(6545, 8517), (6552, 8530), (6572, 8552), (6580, 8563), (6580.5, 8571), (6577, 8580)]).buffer(2.7)),  # the drive of the school
                          (1, Polygon([(4537.4, 8105.4), (4561.5, 8119.7), (4532.8, 8167.8), (4538.9, 8171.5), (4535.4, 8177.4), (4493.2, 8152.2), (4501.0, 8139.1), (4513.0, 8146.3)]))]}  # the court of the visitors' centre
 # Car parks paved with bricks from edge to edge, as seen in street pictures: no tar and no kerbs along their lanes. Then the
 # round beds in them, where trees stand: the middle and the radius
-PAVED = {'kirstenbosch': (Polygon([(4569, 8041.7), (4588, 8043.3), (4617, 8043.3), (4622.5, 8048), (4623, 8056), (4615.5, 8066), (4606.7, 8081.7), (4598.3, 8100), (4593.3, 8115), (4586.7, 8130), (4581.7, 8145), (4573.3, 8165), (4570, 8181.7),
+PAVED = {'constantia': (VILLAGE, []),
+         'kirstenbosch': (Polygon([(4569, 8041.7), (4588, 8043.3), (4617, 8043.3), (4622.5, 8048), (4623, 8056), (4615.5, 8066), (4606.7, 8081.7), (4598.3, 8100), (4593.3, 8115), (4586.7, 8130), (4581.7, 8145), (4573.3, 8165), (4570, 8181.7),
                                    (4564.2, 8190.8), (4550, 8180), (4550, 8172), (4566, 8143), (4570, 8133), (4558, 8124), (4529, 8107), (4534.4, 8094.4), (4537.5, 8083.3), (4545.8, 8070), (4555.8, 8059.2), (4563.5, 8046.5)]),
                           [(4579.3, 8052.5, 2.8), (4557.2, 8086.5, 4.6), (4596.7, 8052.5, 2.8), (4568.6, 8099.4, 3.4), (4611.5, 8053.5, 3), (4578.8, 8112.2, 4.6)])}
 FREEWAY = ('motorway', 'trunk')  # beside these there is no pavement either, on the island
@@ -200,9 +213,12 @@ RAISED = {'Centenary Tree Canopy Walkway': box(4060, 8170, 4091, 8210)}  # city/
 ALOFT = {'kirstenbosch': LineString([(6489, 8583.4), (6494.2, 8585.1), (6548.8, 8600.8), (6557.8, 8602.8)]).buffer(.4)
          .union(Point(6557.8, 8588.7).buffer(16).difference(Point(6557.8, 8588.7).buffer(12)).difference(box(6540, 8590.5, 6550, 8610)))}  # the footbridge over Edinburgh Drive, city/bishopscourt.js
 # Open ground that one can walk all over, away from the streets
-OPEN = {'kirstenbosch': Polygon([(4870, 7640), (4640, 8060), (4540, 8280), (4560, 8470), (4300, 8500), (4080, 8640), (3860, 8640), (3700, 8640), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4640, 7300)])}
+OPEN = {'constantia': shapely.union_all([Polygon([(2700, 12250), (3250, 12230), (3800, 12200), (4160, 12230), (4180, 12420), (3650, 12830), (3420, 13110), (3290, 13220), (2960, 13260), (2640, 12980), (2520, 12620)]),  # the vineyards of Groot Constantia
+                                         Polygon([(5720, 11190), (5900, 11180), (5990, 11200), (5760, 11470), (5690, 11440)])]),  # Alphen Common
+        'kirstenbosch': Polygon([(4870, 7640), (4640, 8060), (4540, 8280), (4560, 8470), (4300, 8500), (4080, 8640), (3860, 8640), (3700, 8640), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4640, 7300)])}
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
-WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4, ('kirstenbosch', 'Rhodes Avenue'): 8.4, ('kirstenbosch', 'Upper Bebington Avenue'): 4}
+WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4, ('kirstenbosch', 'Rhodes Avenue'): 8.4, ('kirstenbosch', 'Upper Bebington Avenue'): 4,
+          **{('constantia', n): 8.4 for n in ('Constantia Main Road', 'Spaanschemat River Road', 'Ladies Mile Extension', 'Ladies Mile Road', 'Kendal Road', 'Firgrove Way')}, ('constantia', 'Groot Constantia Road'): 6.4}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
 PLAIN = {'south': 12, 'claremont': 12, 'kirstenbosch': 9, 'constantia': 9}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
@@ -324,10 +340,20 @@ DRIVE = ('motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential',
 STREETY = re.compile(r'\b(Road|Way|Street|Drive|Boulevard|Avenue|Lane|Close|Crescent|Mall|Square|Terrace)\b')
 
 
+def looped(rows, name):
+    """The streets of the map, but for a freeway that ends here in a loop, which leads back on the other half."""
+    if name not in LOOP: return rows['segment']
+    street, end, loop = LOOP[name]; keep = box(-1e5, -1e5, 1e5, end); out = []
+    for x in rows['segment']:
+        if x['name'] == street and x['w'].bounds[3] > end: x = {**x, 'w': x['w'].intersection(keep)}
+        if x['w'].length > .5: out.append(x)
+    return out + [dict(id='loop', subtype='road', name='', subclass='link', road_flags=None, access_restrictions=[dict(access_type='denied', when=dict(heading='backward'))], w=LineString(loop), **{'class': 'motorway'})]
+
+
 def streets(rows, zone, walls, name):
     near = zone; shapely.prepare(near)
     kept, decks, walks = [], [], collections.defaultdict(list)
-    for x in rows['segment']:
+    for x in looped(rows, name):
         if x['subtype'] != 'road' or x['w'].geom_type != 'LineString' or not x['w'].intersects(near): continue
         if any('is_tunnel' in (f.get('values') or []) for f in x.get('road_flags') or []): continue
         c, n = x['class'], x['name']
@@ -555,12 +581,12 @@ def build(name):
     pave = lambda w: 0 if name in WILD else 3 if w >= 10 else 2.2 if w >= 7 else 1.5 if w >= 5 else .5
     seen, share = crowns(limit.buffer(20))
     if name == 'port': seen = [q for q in seen if q[1] > 470 or q[0] < 4800 and q[1] > 200]  # on the quays the canopy map mistakes cranes and containers for trees
-    leafy = [c in ('residential', 'living_street', 'unclassified') and w < 10 and not centre.contains(LineString(p).centroid) and share(LineString(p), w) > .15 for n, w, p, way, shop, c in R]
+    leafy = [name in GREEN and c not in FREEWAY or c in ('residential', 'living_street', 'unclassified') and w < 10 and not centre.contains(LineString(p).centroid) and share(LineString(p), w) > .15 for n, w, p, way, shop, c in R]
     say('trees seen', len(seen), 'leafy streets', sum(leafy))
-    lawn = [name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
+    lawn = [name in GREEN or name in LAWNS and LAWNS[name].contains(LineString(p).centroid) for n, w, p, *_ in R]
     bare = [n in BARE.get(name, ()) or name in ISLAND and c in FREEWAY for n, w, p, way, shop, c in R]
     dual, inner = DUAL.get(name, ('', Polygon())); halves = [flat(l.coords, w, 0, 'flat') for n, w, p, *_ in R if n == dual for l in lines(LineString(p).intersection(inner))]
-    opens, paint = THIRD.get(name, []), SHOULDER.get(name, ('',))
+    opens, paint = THIRD.get(name, []), SHOULDER.get(name, (None,))
     def third(n, p, z):  # the third lane at this place, and how far it has opened, from 0 to 1
         south = p[0][1] < p[-1][1]
         return next(((min(1, ((z - o[1]) if south else (o[2] - z)) / o[3]), o) for o in opens if n == dual and o[0] == south and o[1] < z < o[2]), (0, None))
@@ -629,6 +655,13 @@ def build(name):
                 if abs(math.sin(math.atan2(u - a, v - b) - r)) > .35 and segs[q].distance(P_) < half[q] + 1: return int(own[q])
             return -1
         J = [junction(*s) for s in S]
+        def merged(x, z, r):  # where a ramp runs in beside a freeway the lines of one would lie across the lanes of the other
+            P_ = Point(x, z)
+            for q in st.query(P_.buffer(7)) if way and c in FREEWAY and name in GREEN else ():
+                if own[q] == i or R[own[q]][5] not in FREEWAY: continue
+                (a, b), (u, v) = segs[q].coords; d = math.hypot(u - a, v - b); t = ((x - a) * (u - a) + (z - b) * (v - b)) / max(d * d, 1e-6)
+                if 0 < t < 1 and abs(math.sin(math.atan2(u - a, v - b) - r)) < .3 and segs[q].distance(P_) < half[q] - .3: return True
+            return False
         def unbroken(off, wide, colour, where=lambda z: True, out=0):  # a line without gaps, in pieces of 4 m that meet end to end. `off` is metres to the driver's left, out: 1 for one that makes way for a third lane
             path = l.offset_curve(-off) if off else l
             for part in lines(path):
@@ -637,7 +670,7 @@ def build(name):
                 if n == dual and out: q = [(x + m * math.cos(S[k][2]), z - m * math.sin(S[k][2])) for x, z in q for k, t in [(min(len(S) - 1, int(l.project(Point(x, z)))), third(n, p, z))] for m in [t[0] * (t[1][4] + t[1][8]) if t[0] else 0]]
                 for (a, b), (u, v) in zip(q[:-1], q[1:]):
                     k = int(l.project(Point((a + u) / 2, (b + v) / 2))); x, z = (a + u) / 2, (b + v) / 2
-                    if where(z) and all(j < 0 for j in J[max(0, k - 3):k + 4]) and at(x, z) in tiles: put[at(x, z)]['marks'].append([round(x, 2), round(z, 2), round(math.atan2(u - a, v - b), 4), round(math.hypot(u - a, v - b) + .04, 2), wide, colour])
+                    if where(z) and all(j < 0 for j in J[max(0, k - 3):k + 4]) and at(x, z) in tiles and not merged(x, z, S[k][2]): put[at(x, z)]['marks'].append([round(x, 2), round(z, 2), round(math.atan2(u - a, v - b), 4), round(math.hypot(u - a, v - b) + .04, 2), wide, colour])
         edge, gone, tail = paint[1:] if n == paint[0] and way else (1.2, (0, 0), 1e9)  # to the yellow line
         south = p[0][1] < p[-1][1]; beyond = lambda z: not (south and gone[0] < z < gone[1])
         if way and c in FREEWAY and name in ISLAND and w >= 7:
@@ -678,10 +711,12 @@ def build(name):
                         for e in (mid + k3 * (o3[6] - mid), *([o3[7]] if k3 > .66 else [])) if k3 else (mid,):
                             if k % 6 == 0 and (south or z < tail): add('marks', x + e * co, z - e * s, round(r, 3), 6.04 if near and (not o3[5] or e == o3[7]) else 2, .11, 0)
                     else:
-                        for e in (-.45,) if k % 9 == 0 else (): add('marks', x + e * co, z - e * s, round(r, 3), 2.8, .11, 0)
+                        for e in (-.45,) if k % 9 == 0 and not merged(x - .45 * co, z + .45 * s, r) else (): add('marks', x + e * co, z - e * s, round(r, 3), 2.8, .11, 0)
                 elif way and w >= 10:
                     if k % 9 in (0, 5):  # lane lines: 1.5 m with gaps of 3 m
                         for e in (-w / 6, w / 6): add('marks', x + e * co, z - e * s, round(r, 3), 1.5, .11, 0)
+                elif way and name in GREEN:  # two lanes
+                    if k % 9 in (0, 5): add('marks', x, z, round(r, 3), 1.5, .11, 0)
                 elif not way:
                     if n in SOLID.get(name, ()): pass
                     elif w >= 10 and k % 4 == 0: add('marks', x, z, round(r, 3), 4.05, .11, 0)
@@ -724,7 +759,7 @@ def build(name):
                     h = min(back, key=lambda h: houses[h].distance(Point(x, z))); u = rnd(*B[h][2][0])
                     if shapely.shortest_line(Point(x, z), houses[h]).intersects(railway): continue  # the back of a house across the line
                     if rnd(math.floor(t / 7.2) + u * 50, e) < (.02 if wide else .1 if leafy[i] else .17): continue
-                    add('walls', x, z, round(r, 3), e, round(u, 3), *([2] if wide else [1] if leafy[i] else []))
+                    add('walls', x, z, round(r, 3), e, round(u, 3), *([2] if wide else [20 + int(u * 997) % 12] if name in GREEN else [1] if leafy[i] else []))
     if name in WILD:  # some of the bays in the car parks are taken
         lanes = shapely.union_all([flat(p, w, 2.6) for n, w, p, *_ in R if n])
         for x in rows['infrastructure']:

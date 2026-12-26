@@ -30,6 +30,7 @@ newlands-cricket
 railway
 signal
 kirstenbosch
+constantia
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
 plots
@@ -57,6 +58,7 @@ bakoven-land
 llandudno-land
 victoria-land
 kirstenbosch-land
+constantia-land
 ground
 // names, places, shops and how the buildings of the tables look
 rails
@@ -108,6 +110,11 @@ near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
 near 6600 6800 7100 7160: vineyard
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
+constantia-streets
+near 5350 9400 6450 14350: constantia-m3
+near 1700 10800 5200 14700: vineyards-data vineyards
+near 2900 12450 3450 13100: groot-constantia
+near 5250 10500 6250 12700: constantia-village
 bowl-towers
 camps-beach
 atlantic

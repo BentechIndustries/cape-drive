@@ -30,6 +30,7 @@ for(let p of [
  ['harfield','Harfield Village','2nd Avenue',8010,7620],
  ['kirstenbosch','Kirstenbosch','Rhodes Avenue',4635,8130],
  ['bishopscourt','Bishopscourt','Canterbury Drive',4899,8671],
+ ['constantia','Constantia','Constantia Main Road',5214,11638],
  ['constantianek','Constantia Nek','Rhodes Drive',2010,10560]])CITY.suburb(...p)
 // Landmarks: for directions only. Streets need no line, because the map's search finds them all.
 for(let p of [
@@ -56,7 +57,8 @@ CITY.starts=['Sea Point','Green Point','Mouille Point',...CITY.places.filter(p=>
 CITY.sights=[[3186,989,"St George's Cathedral"],[3942,1087,'Castle of Good Hope'],[2772,1419,'South African Museum'],[3017,-890,'Two Oceans Aquarium'],
  [2978.2,1207.1,"Company's Garden"],[3207.9,1086.8,'Parliament'],[2980.1,1447.1,'National Gallery'],
  [3433.8,-1056,'Clock Tower'],[3456.5,-1077.3,'Seal Landing'],[3521.6,-843.3,'Zeitz MOCAA'],[3179,-1485,'The Cape Wheel'],[3328,-1099,'Table Mountain frame'],[3206,-1187,'Time Ball Tower'],[5626,296,'Sturrock Dry Dock'],
- [4512,8155,'Kirstenbosch Gardens'],[4160,8186,'Boomslang Tree Canopy Walkway'],[6530,8595,'Edinburgh Drive footbridge']]
+ [4512,8155,'Kirstenbosch Gardens'],[4160,8186,'Boomslang Tree Canopy Walkway'],[6530,8595,'Edinburgh Drive footbridge'],
+ [3126,12767,'Groot Constantia'],[5490,11720,'Constantia Village'],[5555,12580,'Constantia Emporium'],[6035,10717,'Alphen']]
 CITY.peaks=[[2310,5100,'Table Mountain']] // out of reach, so only a name
 
 // ---------------------------------------------------------------- what the map on M shows, and from how close
