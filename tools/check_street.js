@@ -29,7 +29,11 @@ const SPOTS=[
  [3636,425,14,"glass roofs over Saint George's Mall, where nobody drives"],
  [3690,903,6,'buses parked in Castle Street'],[3704.5,914,6,'the same'],[3720,927.6,3,'the same'],[3745.5,956,5,'the same'],
  [5950.4,784.1,2,'the fence of the railway ends under the road bridge'],
- [6412,6567,5,'the gate across the closed end of Finsbury Avenue']]
+ [6412,6567,5,'the gate across the closed end of Finsbury Avenue'],
+ [7238,6991,7,'delivery bikes in their bays at the kerb of Corwen Street'],
+ [7261.6,6989.4,2,'the offices of Sunclare reach out over the pavement, on columns two storeys high'],
+ [7294.9,6961.1,2,'the bow of Renewal House, over the pavement on a single column'],
+ [7290.1,7021.9,2,'the round offices at Corwen Street are wider than the shops below them']]
 const LIST=path.join(__dirname,'street_known.json')
 
 // ---- runs in the page before anything else: how wide every line of letters is, and the canvas it has to fit on

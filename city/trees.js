@@ -3,8 +3,8 @@
 // Sea Point and Green Point (area 'coast') with it, city/mountain.js those of the city squares, where it adds the kinds
 // of the open slopes. Loaded in the middle of index.html, after the leaves and before the trees.
 {
-const PINE=4,OPEN=5,SLIM=6,BUSH=7,BENT=8
-CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT}
+const PINE=4,OPEN=5,SLIM=6,BUSH=7,BENT=8,PLANE=10
+CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT,PLANE}
 // ---------------------------------------------------------------- what grows where
 // The canopy map gives a place, a height and a width, never a kind, and all of those came out as the same round leafy
 // tree. In most of the city that is not what is common, so a share of them, larger or smaller by area, becomes a stone
@@ -81,19 +81,55 @@ function tufts(colors,n,each_,long,thin,spread){
   for(let j=0;j<each_;j++){let q=next()*2*PI,s=spread*(.3+.7*next());b.strokeStyle=colors[Math.floor(next()*colors.length)];b.lineWidth=thin;b.beginPath();b.moveTo(x+s*.25*cos(q),y+s*.25*sin(q));b.lineTo(x+s*.25*cos(q)+long*cos(q),y+s*.25*sin(q)+long*sin(q));b.stroke()}}
  let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
 // cards: [x,y,z,size,tilt] with y from the ground up. They lie nearly flat, and light falls on them as on one mass.
-function foliage(cards,middle,map){
+// `below`: every card turns its front to those who look up at the tree from outside, because its back gets the light of the other side.
+function foliage(cards,middle,map,below){
  let p=[],n=[],u=[],c=[],o=new T.Object3D(),v=new T.Vector3(),low=Math.min(...cards.map(q=>q[1])),high=Math.max(...cards.map(q=>q[1]))
  for(let [x,y,z,size,tilt,sy=1] of cards){
   o.position.set(x,y,z);o.rotation.set(-PI/2+(next()-.5)*tilt,(next()-.5)*tilt,next()*6);o.scale.setScalar(size);o.updateMatrix()
-  for(let [s,t] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+  let back=below&&v.set(0,0,1).applyEuler(o.rotation).dot({x,y:y>.85?.3:-.25,z})<0
+  for(let [s,t] of back?[[0,0],[1,1],[1,0],[0,0],[0,1],[1,1]]:[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
    v.set(s-.5,t-.5,0).applyMatrix4(o.matrix);v.y=y+(v.y-y)*sy;p.push(v.x,v.y,v.z);u.push(s,t)
-   let m=new T.Vector3(v.x,(v.y-middle)*2+.35,v.z).normalize();n.push(m.x,m.y,m.z);let k=.55+.45*clamp((v.y-low)/(high-low||1),0,1);c.push(k,k,k)}}
+   let m=new T.Vector3(v.x,(v.y-middle)*2+.35,v.z).normalize();n.push(m.x,m.y,m.z);let k=(below?.7:.55)+(below?.28:.45)*clamp((v.y-low)/(high-low||1),0,1);c.push(k,k,k)}}
  let g=new T.BufferGeometry();for(let [k,a,s] of [['position',p,3],['normal',n,3],['uv',u,2],['color',c,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s))
  materials.set(g,leafMat(map));foliageSet.add(g);return g}
 const needles=tufts(['#465c30','#566e39','#688246','#7a9350','#8b9f5e'],92,17,12,2.9,18)
 const ring=(n,r,y,size,tilt,turn=0)=>Array.from({length:n},(_,i)=>{let a=turn+i*2*PI/n+(next()-.5)*.5,q=r*(.85+.3*next());return [q*cos(a),y+(next()-.5)*.03,q*sin(a),size*(.85+.3*next()),tilt,.55]})
 // stone pine: an umbrella. The crown is the top quarter of the tree.
 const umbrella=foliage([...ring(9,.34,.84,.46,.9),...ring(6,.2,.91,.48,.8,.4),...ring(2,.07,.95,.46,.5)],.8,needles)
+
+// tubes along [x,y,z,radius] points. up: how often the bark repeats from the foot to the top
+function wood(lines,map,up=5){
+ let p=[],n=[],u=[]
+ for(let [sides,path] of lines)for(let i=1;i<path.length;i++){let a=path[i-1],b=path[i],ring=(q,k)=>{let t=k/sides*2*PI;return [[q[0]+q[3]*cos(t),q[1],q[2]+q[3]*sin(t)],[cos(t),0,sin(t)],[k/sides*2,q[1]*up]]}
+  for(let k=0;k<sides;k++)for(let q of [ring(a,k),ring(b,k),ring(b,k+1),ring(a,k),ring(b,k+1),ring(a,k+1)]){p.push(...q[0]);n.push(...q[1]);u.push(...q[2])}}
+ let g=new T.BufferGeometry();for(let [k,a,s] of [['position',p,3],['normal',n,3],['uv',u,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,s))
+ materials.set(g,new T.MeshLambertMaterial({map}));return g}
+// London plane, the tree of Claremont's streets: a pale trunk with patches of grey and olive bark that runs on to the top, steep limbs
+// one above the other, and a tall crown of fresh green that begins well over the street, with sky and limbs showing through it.
+const plane=(()=>{
+ let kept=seed;seed=23
+ let cv=document.createElement('canvas');cv.width=cv.height=128;let b=cv.getContext('2d');b.fillStyle='#c9c2ae';b.fillRect(0,0,128,128)
+ for(let i=0;i<190;i++){let x=next()*128,y=next()*128,r=2+next()*6,l=1.1+next()*1.3;b.globalAlpha=.3+.35*next();b.fillStyle=['#ddd6c5','#aea692','#a29b86','#bcb39d','#d6cfbd','#a99f8a'][i%6];for(let u of [-128,0,128])for(let v of [-128,0,128]){b.beginPath();b.ellipse(x+u,y+v,r,r*l,0,0,7);b.fill()}}
+ let bark=new T.CanvasTexture(cv);bark.colorSpace=T.SRGBColorSpace;bark.wrapS=bark.wrapT=T.RepeatWrapping;bark.anisotropy=4
+ // leaves with five points, as wide as a hand
+ let green=['#7b9a55','#8ba964','#6b8a47','#98b375','#5c7a40','#82a05c'];cv=document.createElement('canvas');cv.width=cv.height=256;b=cv.getContext('2d')
+ for(let i=0;i<84;i++){let a=next()*2*PI,d=Math.sqrt(next())*110,x=128+d*cos(a),y=128+d*sin(a)
+  for(let j=0;j<7;j++){let q=next()*2*PI,s=3+next()*10,X=x+s*cos(q),Y=y+s*sin(q),t=next()*7,r=4.4+next()*2.8;b.fillStyle=green[Math.floor(next()*6)];b.beginPath();for(let k=0;k<10;k++){let e=t+k*PI/5,l=k%2?r*.55:k?r:r*1.25;b.lineTo(X+l*cos(e),Y+l*sin(e))}b.fill()}}
+ let map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ // [x, height, z, radius]: the trunk, its limbs, and the branches that leave them
+ let stem=[[0,-.03,0,.036],[0,.02,0,.029],[.006,.12,.004,.0245],[.004,.24,-.004,.0215],[.014,.36,.006,.017],[0,.5,.026,.0128],[.024,.64,.028,.0095],[.01,.78,.044,.006],[.02,.93,.05,.002]],limbs=[
+  [[.004,.21,0,.015],[-.07,.31,-.02,.0135],[-.12,.44,-.045,.0105],[-.2,.57,-.06,.0075],[-.28,.7,-.08,.002]],
+  [[.006,.28,0,.013],[.09,.37,-.045,.011],[.17,.47,-.085,.0085],[.25,.58,-.1,.0058],[.34,.68,-.13,.002]],
+  [[.012,.35,.006,.0115],[-.01,.44,.1,.0095],[-.03,.54,.18,.0075],[-.01,.64,.26,.005],[-.03,.73,.34,.002]],
+  [[.006,.43,.015,.0102],[.05,.52,-.07,.0085],[.04,.62,-.17,.0066],[.07,.73,-.24,.0045],[.06,.81,-.3,.002]],
+  [[.01,.56,.028,.0088],[-.07,.65,.06,.007],[-.13,.74,.05,.005],[-.17,.84,.08,.002]]],twigs=[],tips=[]
+ for(let l of limbs)l.forEach((p,k)=>{if(!k||k===l.length-1)return;let q=l[k+1],a=Math.atan2(q[2]-p[2],q[0]-p[0])+(k%2?1:-1)*(.8+.5*next()),r=.1+.07*next(),e=[p[0]+r*cos(a),p[1]+.05+.07*next(),p[2]+r*sin(a),.002];twigs.push([[p[0],p[1],p[2],p[3]*.5],e]);tips.push(e)})
+ let trunk=wood([[8,stem],...limbs.map(l=>[5,l]),...twigs.map(t=>[3,t])],bark,16)
+ // leaves at the ends of the branches, round the top, and all over an egg-shaped crown with gaps in it
+ let cards=[...tips,...limbs.map(l=>l.at(-1)),...limbs.map(l=>l.at(-2)),stem.at(-1),stem.at(-2)].map(([x,y,z])=>[x,y+.02,z,.24+.08*next()])
+ for(let i=0;cards.length<150;i++){let y=.27+.71*((i*.618+.2)%1)**.75,a=i*2.39996,r=.47*Math.sqrt(Math.max(.05,1-((y-.58)/.45)**2))*(.55+.47*next());if(Math.sin(a*2+y*9)+Math.sin(a*3-y*14)>1.1)continue;cards.push([r*cos(a),y,r*sin(a),.21+.09*next()])}
+ let leaves=foliage(cards.map(([x,y,z,k])=>[x,y,z,k,3,.6]),.34,map,true)
+ seed=kept;return {trunk,leaves,stem:[[0,0,0,.03],...stem.slice(2,6)],limbs:limbs.map(l=>l.slice(0,4))}})()
 
 const tone=(x,z,dull=.14)=>new T.Color().setHSL(.2+.06*hash(x,z),dull,.82+.2*hash(z,x))
 CITY.plants={
@@ -110,6 +146,12 @@ CITY.plants={
   let c=new T.Color().setHSL(.21+.05*k,.09,.86+.16*hash(z,x))
   shape(domeLeaf,c,u,h*.76,v,w*1.05,h*.46,w*.9,0,a)
   shape(domeLeaf,c,u-w*.26*cos(b),h*.84,v-w*.26*sin(b),w*.66,h*.34,w*.62,0,a*2)},
- 9:(x,z)=>CITY.limbed(x,z)} // the trees of the streets in city/homes.js
-CITY.leaves={tufts,needles,foliage,umbrella,ring,tone,next,beside,near}
+ 9:(x,z)=>CITY.limbed(x,z), // the trees of the streets in city/homes.js
+ [PLANE](x,z,h,w,lean=[0,0]){ // its head can stand to one side, `lean` in metres; lean[2] is a tint of its leaves, and with lean[3] they grow twice as thick
+  let c=tone(x,z,.1);if(lean[2]){c.r*=lean[2][0];c.g*=lean[2][1];c.b*=lean[2][2]}
+  let a=hash(x,z)*6.28,C=w*cos(a),D=w*sin(a),k=.94+.14*hash(z,x),put=(g,c,C,D)=>{dummy.matrix.set(C,lean[0],D,x,0,h,0,0,-D,lean[1],C,z,0,0,0,1);inBatch(g,c)}
+  put(plane.trunk,new T.Color(k,k,k),C,D);put(plane.leaves,c,C,D);if(lean[3])put(plane.leaves,c,-D,C)
+  let to=([u,y,v,r])=>[x+C*u+D*v+lean[0]*y,h*y,z+C*v-D*u+lean[1]*y,w*r]
+  treeFoot(x,z,w*.031,plane.stem.map(to),plane.limbs.map(l=>l.map(to)))}}
+CITY.leaves={tufts,needles,foliage,umbrella,ring,tone,next,beside,near,wood,plane:plane.leaves}
 }

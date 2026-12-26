@@ -5,7 +5,7 @@
 // Loaded before city/city.js. It changes the squares as they load, so tools/city.py can make them again without losing it.
 // Gardens, streets and parks get fewer trees and more of the kinds that are common here: see commonKind().
 {
-const {PINE,OPEN,SLIM,BUSH,BENT}=CITY.kinds,{tufts,needles,foliage,umbrella,ring,tone,next,beside,near:close_}=CITY.leaves
+const {PINE,OPEN,SLIM,BUSH,BENT,PLANE}=CITY.kinds,{tufts,needles,foliage,umbrella,ring,tone,next,beside,near:close_,wood}=CITY.leaves
 // Outlines in metres. `kind` is what stands there, `gum` says where bluegums stand instead.
 const never=()=>false
 const WOODS=[
@@ -59,13 +59,6 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  data.trees=CITY.common(area,keep)})
 
 // ---------------------------------------------------------------- shapes, all measured for a tree 1 high and 1 wide
-// tubes along [x,y,z,radius] points
-function wood(lines,map){
- let p=[],n=[],u=[]
- for(let [sides,path] of lines)for(let i=1;i<path.length;i++){let a=path[i-1],b=path[i],ring=(q,k)=>{let t=k/sides*2*PI;return [[q[0]+q[3]*cos(t),q[1],q[2]+q[3]*sin(t)],[cos(t),0,sin(t)],[k/sides*2,q[1]*5]]}
-  for(let k=0;k<sides;k++)for(let q of [ring(a,k),ring(b,k),ring(b,k+1),ring(a,k),ring(b,k+1),ring(a,k+1)]){p.push(...q[0]);n.push(...q[1]);u.push(...q[2])}}
- let g=new T.BufferGeometry();for(let [k,a,s] of [['position',p,3],['normal',n,3],['uv',u,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,s))
- materials.set(g,new T.MeshLambertMaterial({map}));return g}
 const barkMap=(()=>{ // plates of grey-brown bark with dark cracks
  let cv=document.createElement('canvas');cv.width=64;cv.height=128;let b=cv.getContext('2d');b.fillStyle='#5a4a40';b.fillRect(0,0,64,128)
  for(let i=0;i<260;i++){b.fillStyle=['#75655a','#806f63','#6b5a4f','#8a7b70','#776153'][i%5];b.fillRect(next()*64,next()*128,2+next()*4,5+next()*14)}
@@ -76,7 +69,7 @@ const openTrunk=wood([[6,[[0,-.03,0,.033],[-.04,.4,.02,.025],[.03,.72,0,.018],[0
 // low mountain bush, for the slopes and for what the canopy map measures as tall bush
 const bush=foliage([...ring(5,.24,.34,.62,1.9).map(q=>[...q.slice(0,5),1.1]),...ring(3,.12,.6,.6,1.5,.5).map(q=>[...q.slice(0,5),.9])],.1,tufts(['#4f6231','#5f7439','#6f8343','#7f8a52','#475a30','#8d8a5c'],190,10,8,3.8,11))
 
-CITY.plantLeaves={[PINE]:umbrella,[OPEN]:ragged,[BUSH]:bush}
+CITY.plantLeaves={[PINE]:umbrella,[OPEN]:ragged,[BUSH]:bush,[PLANE]:CITY.leaves.plane}
 Object.assign(CITY.plants,{
  [OPEN](x,z,h,w){let a=hash(x,z)*6.28;shape(openTrunk,new T.Color().setScalar(.85+.3*hash(z,x)),x,0,z,w,h,w,0,a);shape(ragged,tone(x,z),x,0,z,w,h,w,0,a);treeFoot(x,z,w*.029,[[x,0,z,w*.033],...[[-.04,.4,.02,.025],[.03,.72,0,.018]].map(([u,y,v,r])=>[x+w*(u*cos(a)+v*sin(a)),h*y,z+w*(v*cos(a)-u*sin(a)),w*r])])},
  [SLIM](x,z,h,w){ // a gum in a close row: one stem and two clumps

@@ -95,6 +95,11 @@ rondebosch-main
 claremont-blocks
 claremont-main
 vineyard-road
+by-hand
+sunclare
+dreyer-houses
+corwen-street
+dreyer-street
 kingsbury
 // what drives and where it stops
 taxis

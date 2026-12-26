@@ -135,7 +135,7 @@ CITY.drawStops=(list,near)=>{
   let {x,z,r,w,way}=q,s=sin(r),c=cos(r),mid=way?0:min(w/4,w/2-STOP.w/2-.1)
   words.push([x-STOP.before*s+mid*c,z-STOP.before*c-mid*s,r])
   let [X,Z]=post(q),e=CITY.kerbside('street sign',X,Z,near),left=e&&(e.x-x)*c-(e.z-z)*s
-  if(!e||hypot(e.x-X,e.z-Z)>6||left<w/2)continue // no room for it
+  if(!e||hypot(e.x-X,e.z-Z)>6||left<w/2&&!q.fixed)continue // no room for it. fixed: where the real one stands
   X=e.x;Z=e.z;near.placed?.push({kind:'stop sign',x:X,z:Z,from:[X,Z]})
   shape(mastPole,0x8f9392,X,1.1875,Z,.06,2.375,.06);furniture.push([X,Z,X,Z,.05,false])
   for(let f of [1,-1])for(let [i,j] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){let d=f>0?.042:.034;v.push(X-f*i*.375*c-d*s,2.2+j*.375,Z+f*i*.375*s-d*c);n.push(-f*s,0,-f*c);u.push((f>0?.25:.75)+i*.234,.5+j*.468)}}
