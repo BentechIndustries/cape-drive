@@ -107,6 +107,7 @@ vineyard-road
 street-kit
 wynberg-main
 main-road
+main-road-kenilworth
 main-road-wynberg
 kingsbury
 // what drives and where it stops

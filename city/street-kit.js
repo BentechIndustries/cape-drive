@@ -127,7 +127,8 @@ function kit(e,m,ring){
   return front}
  // how far round each end of this wall a band goes: 1.1 round a square corner, .8 only where the wall bends. wrap: 'n', 's' or 'ns', the ends of the front it goes round
  let ends=wrap=>[-1,1].map(q=>{if(road)return wrap.includes((a(here+1)>0)===(q>0)?'s':'n')?1.1:.8;let far=q=>abs(along(x+q*l/2*tx,z+q*l/2*tz)[1]);return far(q)<far(-q)?1.1:.8})
- let k={l,m,e,a,y0,part,V,ends,top:m.top-y0,first:m.ground-y0,road,edge,s:here,south:!road&&nx*ux+nz*uz>0,north:!road&&nx*ux+nz*uz<0,on:s=>abs(a(s))<l/2-.2,
+ // near: which end of this wall is nearer the road, 1 or -1, for the walls that do not face it
+ let k={l,m,e,a,y0,part,V,ends,near:abs(along(x+tx,z+tz)[1])<abs(along(x-tx,z-tz)[1])?1:-1,top:m.top-y0,first:m.ground-y0,road,edge,s:here,south:!road&&nx*ux+nz*uz>0,north:!road&&nx*ux+nz*uz<0,on:s=>abs(a(s))<l/2-.2,
   // the place to give for a point that many metres from the middle of this wall, whichever way it faces
   at:q=>road?here+q/(tx*ux+tz*uz||1):q,
   // a flat piece on the wall between two places, from height y, h high, standing out as far as `out`; `from`: only its outer part, from that distance on
@@ -194,6 +195,16 @@ function kit(e,m,ring){
    for(let o of [-1,1]){let at=V(q+o*(thick/2+.03),y+h/2,out+w/2);if(level)write(ink,text,at,[-nx*o,0,-nz*o],[0,1,0],[tx*o,0,tz*o],w*share,size,c,face);else write(ink,text,at,[0,1,0],[nx*o,0,nz*o],[tx*o,0,tz*o],h*share,size,c,face)}},
   // an open railing, `out` from the wall
   rail(s0,s1,y,h,out,c){let r=run(s0,s1);if(!r)return;let [X,,Z]=V(r[0],0,min(out,edge));panel(store('rail',X,Z),X,Z,y0+y,y0+y+h,r[1],nx,nz,seen(c),NOWIN,[17,.3,0,0],h)},
+  // A balcony of any plan: its edge as [s, metres out] from the wall round to the wall again. c and `high`: its front, 'brick' as a type too;
+  // rail: [colour, height] of a railing on that front, or in place of it when `high` is 0; cap: a coping; slab: [thickness, colour] of its floor
+  balcony(line,y,{c=0xe9e7e0,high=.95,thick=.12,cap,rail,slab=[.2,0xe9e7e0],type=8}={}){
+   let P=line.map(([s,o])=>[a(s),min(o,road?edge:9)]);if(P.some(([q])=>abs(q)>l/2+1.3))return;if(P[0][0]>P.at(-1)[0])P.reverse()
+   let C=seen(c),F=seen(slab[1]),low=y-slab[0],brick=type==='brick',up=y+high,tri=T.ShapeUtils.triangulateShape((turn(P)<0?[...P].reverse():P).map(v=>new T.Vector2(...v)),[]),Q=turn(P)<0?[...P].reverse():P
+   for(let t of tri)for(let [v,n] of [[y,1],[low,-1]])piece(t.map(i=>V(Q[i][0],v,Q[i][1])),[0,n,0],F,13)
+   P.slice(1).forEach((q,i)=>{let p=P[i],L=hypot(q[0]-p[0],q[1]-p[1]);if(L<.05)return;let u=(q[0]-p[0])/L,v=(q[1]-p[1])/L,N3=[-v*tx+u*nx,0,-v*tz+u*nz],at=(e,h,o)=>V(e[0]-v*o,h,e[1]+u*o),wall_=(h0,h1,o,k,c_,ty,b)=>piece([at(p,h0,o),at(q,h0,o),at(q,h1,o),at(p,h1,o)],N3.map(n=>n*k),c_,ty,b)
+    wall_(low,y,0,1,F,13);if(high){wall_(y,up,.012,1,C,brick?8:type,brick);wall_(y,up,-thick,-1,C,brick?8:type,brick);let [e,o]=cap===undefined?[C,0]:[seen(cap),.03];piece([at(p,up+o,.012+o),at(q,up+o,.012+o),at(q,up+o,-thick-o),at(p,up+o,-thick-o)],[0,1,0],e,13);if(o)for(let [k,b] of [[1,.012+o],[-1,-thick-o]])wall_(up-.05,up+o,b,k,e,13)}
+    if(rail&&L>.25){let [X,,Z]=V((p[0]+q[0])/2+v*.05,0,(p[1]+q[1])/2-u*.05);panel(store('rail',X,Z),X,Z,y0+up,y0+up+rail[1],L,N3[0],N3[2],seen(rail[0]),NOWIN,[17,.3,0,0],rail[1])}})
+   made.push([P[0][0],P.at(-1)[0],low,up,max(...P.map(q=>q[1])),.02])},
   // a strip along a line on the wall, corner by corner as s and height: the coping of a gable
   line(p,w,c,out=.12,thick=.3){for(let i=1;i<p.length;i++){let [a0,b0]=p[i-1],[a1,b1]=p[i],n=hypot(a1-a0,b1-b0),u=(a1-a0)/n*w*.35,v=(b1-b0)/n*w*.35,p_=-(b1-b0)/n*w/2,q_=(a1-a0)/n*w/2;k.shape([[a0-u-p_,b0-v-q_],[a1+u-p_,b1+v-q_],[a1+u+p_,b1+v+q_],[a0-u+p_,b0-v+q_]],c,out+i%2*.012,13,thick)}},
   // a gable on top of the wall with its coping: the right half of its outline, as shares of half its width and of its height
