@@ -383,11 +383,12 @@ const things={
   if(foot){for(let a of [-1,1]){let [X,Z]=at(0,a*(w/2-.15));box(X,Z,g-.2,foot+.3,.14,.14,ux,uz,post)}}box(x,z,g+(foot||-.2),h-foot+(foot?0:.2),w,thick,ux,uz,c);let ink=scribe()
   for(let o of [-1,1]){let n=[ux*o,uz*o],R=[n[1],0,-n[0]];for(let [text,y,size,wide,col,plate] of words){if(plate!==undefined)box(x+n[0]*(thick/2+.012),z+n[1]*(thick/2+.012),g+y-size*.75,size*1.5,min(w-.06,wide+size*.6),.03,...n,plate);write(ink,text,[x+n[0]*(thick/2+.045),g+y,z+n[1]*(thick/2+.045)],R,[0,1,0],[n[0],0,n[1]],wide,size,col)}}hang(ink)
   let [a,b]=[at(0,-w/2+.1),at(0,w/2-.1)];furniture.push([...a,...b,thick/2,false])}),
- // a flat or sloping roof on posts that stands by itself: s from, s to, d from, d to, height, thickness, colour; `fall`: how much lower it is at d1
- roof:(s0,s1,d0,d1,y,h,c,{posts=[2,2],r=.07,post=0x8b9094,fall=0,type=13,under=c}={})=>placed((s0+s1)/2,(d0+d1)/2,hypot(s1-s0,d1-d0)/2+1,({x,z,g})=>{
+ // a flat or sloping roof on posts that stands by itself: s from, s to, d from, d to, height, thickness, colour; `fall`: how much lower it is at d1, `one`: where a
+ // single row of posts stands, from 0 at d0 to 1 at d1
+ roof:(s0,s1,d0,d1,y,h,c,{posts=[2,2],one=.5,r=.07,post=0x8b9094,fall=0,type=13,under=c}={})=>placed((s0+s1)/2,(d0+d1)/2,hypot(s1-s0,d1-d0)/2+1,({x,z,g})=>{
   let P=(s,d,v)=>{let [X,Z]=spot(s,d);return [X,g+v,Z]},top=[P(s0,d0,y+h),P(s1,d0,y+h),P(s1,d1,y+h-fall),P(s0,d1,y+h-fall)],low=top.map(v=>[v[0],v[1]-h,v[2]]),mid=[0,2].map(i=>(top[0][i]+top[2][i])/2),L=hypot(d1-d0,fall),q=[top[3][0]-top[0][0],top[3][2]-top[0][2]],l=hypot(...q),n=[q[0]/l*fall/L,abs(d1-d0)/L,q[1]/l*fall/L]
   piece(top,n,seen(c),type);piece(low,n.map(v=>-v),seen(under),13);top.forEach((a,i)=>{let b=top[(i+1)%4],e=[(a[0]+b[0])/2-mid[0],0,(a[2]+b[2])/2-mid[1]],t=[b[0]-a[0],b[2]-a[2]],m=[t[1],0,-t[0]];if(m[0]*e[0]+m[2]*e[2]<0)m=m.map(v=>-v);piece([a,b,low[(i+1)%4],low[i]],m,seen(c),13)})
-  let [ux,uz]=way((s0+s1)/2);for(let i=0;i<posts[0];i++)for(let j=0;j<posts[1];j++){let u=posts[0]>1?i/(posts[0]-1):.5,v=posts[1]>1?j/(posts[1]-1):.5,[X,Z]=spot(s0+.25+(s1-s0-.5)*u,d0+(d1-d0)*(.06+.88*v)),e=gnd(X,Z);box(X,Z,e-.15,g+y-fall*(.06+.88*v)-e+.2,r*2,r*2,-uz,ux,post);solidAt(X,Z,r+.02)}}),
+  let [ux,uz]=way((s0+s1)/2);for(let i=0;i<posts[0];i++)for(let j=0;j<posts[1];j++){let u=posts[0]>1?i/(posts[0]-1):.5,v=posts[1]>1?j/(posts[1]-1):one,[X,Z]=spot(s0+.25+(s1-s0-.5)*u,d0+(d1-d0)*(.06+.88*v)),e=gnd(X,Z);box(X,Z,e-.15,g+y-fall*(.06+.88*v)-e+.2,r*2,r*2,-uz,ux,post);solidAt(X,Z,r+.02)}}),
  // a steel box of the electricity works or a meter box on the pavement
  cabinet:(s,d,c=0x2f8f57,{w=1.3,h=1.35,deep=.5}={})=>placed(s,d,1,({x,z,g,ux,uz,at})=>{let o=Math.sign(d)||1,n=[uz*o,-ux*o];box(x,z,g-.1,h+.1,w,deep,...n,c);box(x,z,g+h,.07,w+.08,deep+.08,...n,c);for(let e of [-.25,.25]){let [X,Z]=at(e*w,-o*(deep/2+.012));box(X,Z,g+.12,h-.24,w*.44,.02,...n,new T.Color(c).multiplyScalar(.86).getHex())}let [a,b]=[at(-w/2,0),at(w/2,0)];furniture.push([...a,...b,deep/2,false])}),
  // a plain box, such as an office in a yard: s from, s to, d from, d to, and its two heights
