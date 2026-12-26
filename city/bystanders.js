@@ -41,10 +41,10 @@ function notices(h,x,z,level){
 // Something happened at x, z. defence: the player hit back at somebody who had started it. level: 0 a blow, 1 somebody is
 // knocked out or thrown, 2 thrown off a ledge. her: the player has attacked a woman
 function see(x,z,defence,level=0,her=false){
- if(!defence)dread=Math.min(4,dread+ADDS[level])
+ CITY.strollers?.trouble(x,z,level,defence);if(!defence)dread=Math.min(4,dread+ADDS[level])
  let fear=BAD[level]+.5*dread
  for(let h of people){
-  if(h.rag||h.rest||h.tough||h.guard||h.post?.theft||h.crew||h.seated||h.tikkop||h.brawl&&h.brawl.act!=='watch')continue // guards have eyes and ears of their own
+  if(h.rag||h.rest||h.tough||h.guard||h.party||h.post?.theft||h.crew||h.seated||h.tikkop||h.brawl&&h.brawl.act!=='watch')continue // guards have eyes and ears of their own
   if(h.saw&&clock-h.saw.at<9&&fear<h.saw.fear+.7&&!(her&&!h.saw.her)){if(h.brawl)h.brawl.until=Math.max(h.brawl.until,clock+chance(5,9));continue}
   let how=notices(h,x,z,level);if(!how)continue
   h.saw={at:clock,fear,her};react(h,hypot(h.x-x,h.z-z),fear,how,defence,her)}}
@@ -62,9 +62,9 @@ function react(h,d,fear,how,defence,her){
 function run(h,d){end(h);fight.involve(h,false).wait=chance(.1,.4)+d*.025} // the nearest are off first
 // Somebody fired at x, z. The nearest are off first, and those who were fighting have had enough
 function shots(x,z,who){
- dread=Math.min(4,dread+.8);let list=[]
+ CITY.strollers?.trouble(x,z,3,false,who);dread=Math.min(4,dread+.8);let list=[]
  for(let h of people){
-  let b=h.brawl;if(h===who||h.rag||h.rest||h.tough||h.guard||h.crew||h.police||h.seated||h.tikkop||h.driver)continue
+  let b=h.brawl;if(h===who||h.rag||h.rest||h.tough||h.guard||h.party||h.crew||h.police||h.seated||h.tikkop||h.driver)continue
   let d=hypot(h.x-x,h.z-z);if(d>SHOT.far)continue
   if(b?.act==='duck')b.until=Math.max(b.until,clock+chance(1.5,3.5))
   else if(b&&b.act!=='watch'){if(b.fights){b.fights=false;if(b.act==='square'||b.act==='back'){b.act='flee';b.t=0;b.wait=chance(.05,.3)}}b.from=[x,z];b.panic=clock+chance(5,9)}
