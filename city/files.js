@@ -141,7 +141,7 @@ wharf
 near 2560 -2700 8200 660: harbour seals
 near 3400 -960 3580 -750: silo
 map-edge
-near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-road
+near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-beach houtbay-road
 statues
 murals
 // the car and its sounds, and the player on foot

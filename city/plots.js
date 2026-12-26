@@ -182,19 +182,20 @@ function corner([d,o],sides){
 // ---------------------------------------------------------------- planting and paving
 // a tree with limbs, for the ones that make the street: h and w its height and spread, low: where the leaves begin, bare: no
 // leaves, lean: how far the trunk leans over the road, thick: the trunk at the ground, leaf: the tints of its leaves, thin: 1 for few leaves with sky between them
+// clump: how large its clumps of leaves are, .7 leaves sky between them
 // a round limb from p to q that gets thinner on the way
 const cone=k=>cones[k]??=new T.CylinderGeometry(k/20,.5,1,7,1,true)
 function branch(col,p,q,t,end){
  let g=cone(Math.max(1,Math.min(10,Math.round(end/t*10)))),v=new T.Vector3(q[0]-p[0],q[1]-p[1],q[2]-p[2]),l=v.length()
  dummy.position.set((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2);dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.divideScalar(l));dummy.scale.set(t,l+t*.12,t);dummy.updateMatrix()
  inBatch(g,new T.Color(col).multiplyScalar(.5))}
-function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,leaf=LEAF,limbs=5,round=.8,twigs=3,thin=0}={}){
+function tree(d,o,{h=11,w=9,low=.42,bare=0,lean=0,thick=h*.038,bark=0xa79e90,leaf=LEAF,limbs=5,round=.8,twigs=3,thin=0,clump=1}={}){
  let [x,z]=at(d,o),k=hash(x,z),[lx,lz]=toWorld(0,lean);if(roadAt(x,z)[0]<.1)[x,z]=CITY.offRoad(x,z,.5,4)||[x,z]
  let fork=Math.max(1.1,h*low*.62),B=C3(bark),tint=i=>B.clone().multiplyScalar(.9+.2*hash(i,k)).getHex(T.SRGBColorSpace),g=gnd(x,z)
  let limb=(p,q,t,i,end=t*.76)=>branch(tint(i),p,q,t,end),top=[x+lx*fork/h,fork,z+lz*fork/h]
  // the trunk spreads at the ground and carries on into its limbs without a step
  let up=k=>[x+(top[0]-x)*k,fork*k,z+(top[2]-z)*k];limb([x,-.3,z],up(.16),thick*1.5,1,thick*1.08);limb(up(.15),up(.62),thick*1.08,1,thick*.94);limb(up(.61),top,thick*.94,1,thick*.9)
- let leaves=(p,s,i)=>{let c=sunlit(leaf[Math.floor(hash(i,x)*leaf.length)],1.6);shape(thin?gumLeaf:canopy,c,p[0],p[1],p[2],s,s*round,s,0,i*2.1)}
+ let leaves=(p,s,i)=>{s*=clump;let c=sunlit(leaf[Math.floor(hash(i,x)*leaf.length)],1.6);shape(thin?gumLeaf:canopy,c,p[0],p[1],p[2],s,s*round,s,0,i*2.1)}
  let ways=[] // to climb
  for(let i=0;i<limbs;i++){
   let a=k*7+i*2.4,out=w/2*(i===limbs-1?.15:.42+.2*hash(i,z)),up=h*(i===limbs-1?.72:.58+.12*hash(z,i)),mid=[top[0]+out*.42*Math.cos(a)+lx*.2,fork+(up-fork)*.5,top[2]+out*.42*Math.sin(a)+lz*.2],end=[top[0]+out*Math.cos(a)+lx*.5,up,top[2]+out*Math.sin(a)+lz*.5]
