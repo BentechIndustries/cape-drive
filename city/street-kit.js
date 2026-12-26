@@ -384,7 +384,7 @@ const things={
  // the steel hoops round a young street tree
  guard:(s,d,c=0x8b9298)=>placed(s,d,1,({x,z,g})=>{for(let i=0;i<6;i++){let t=i*PI/3;block(store('trim',x,z),x+.36*cos(t),z+.36*sin(t),g-.05,1.1,.035,.035,1,0,seen(c),13,.3)}let {level,turned}=CITY.mason;level(g);for(let y of [.5,.98])turned('trim',x,z,[[.35,y],[.385,y],[.385,y+.04],[.35,y+.04]],10,seen(c).getHex());solidAt(x,z,.4)}),
  // a board on posts beside the road, from s0 to s1, its foot at height y: words are [text, share of the length from its north end where the middle is, y, size, width, colour]
- billboard:(s0,s1,d,y,h,c,words=[],{posts=3,post=0x8b9094,r=.05,back=0xb9bcbe}={})=>placed((s0+s1)/2,d,(s1-s0)/2+1,({ux,uz})=>{
+ billboard:(s0,s1,d,y,h,c,words=[],{posts=3,post=0x8b9094,r=.05,back=0xb9bcbe}={})=>placed((s0+s1)/2,d,(s1-s0)/2+1,function billboard({ux,uz}){
   let [A,B]=[spot(s0,d),spot(s1,d)],L=hypot(B[0]-A[0],B[1]-A[1]),tx=(B[0]-A[0])/L,tz=(B[1]-A[1])/L,o=d>0?-1:1,n=[-tz*o,tx*o],mx=(A[0]+B[0])/2,mz=(A[1]+B[1])/2,g=max(gnd(...A),gnd(...B),gnd(mx,mz)),R=[n[1],0,-n[0]],ink=scribe()
   box(mx,mz,g+y,h,L,.07,...n,c);box(mx-n[0]*.05,mz-n[1]*.05,g+y+.02,h-.04,L-.04,.04,-n[0],-n[1],back)
   for(let i=0;i<posts;i++){let t=posts>1?.06+.88*i/(posts-1):.5,x=A[0]+(B[0]-A[0])*t-n[0]*.1,z=A[1]+(B[1]-A[1])*t-n[1]*.1,e=gnd(x,z);box(x,z,e-.15,g+y+h*.9-e+.15,r*2,r*2,...n,post);solidAt(x,z,r+.02)}
@@ -400,7 +400,7 @@ const things={
   piece(top,n,seen(c),type);piece(low,n.map(v=>-v),seen(under),13);top.forEach((a,i)=>{let b=top[(i+1)%4],e=[(a[0]+b[0])/2-mid[0],0,(a[2]+b[2])/2-mid[1]],t=[b[0]-a[0],b[2]-a[2]],m=[t[1],0,-t[0]];if(m[0]*e[0]+m[2]*e[2]<0)m=m.map(v=>-v);piece([a,b,low[(i+1)%4],low[i]],m,seen(c),13)})
   let [ux,uz]=way((s0+s1)/2);for(let i=0;i<posts[0];i++)for(let j=0;j<posts[1];j++){let u=posts[0]>1?i/(posts[0]-1):.5,v=posts[1]>1?j/(posts[1]-1):.5,[X,Z]=spot(s0+.25+(s1-s0-.5)*u,d0+(d1-d0)*(.06+.88*v)),e=gnd(X,Z);box(X,Z,e-.15,g+y-fall*(.06+.88*v)-e+.2,r*2,r*2,-uz,ux,post);solidAt(X,Z,r+.02)}}),
  // a steel box of the electricity works or a meter box on the pavement
- cabinet:(s,d,c=0x2f8f57,{w=1.3,h=1.35,deep=.5}={})=>placed(s,d,1,({x,z,g,ux,uz,at})=>{let o=Math.sign(d)||1,n=[uz*o,-ux*o];box(x,z,g-.1,h+.1,w,deep,...n,c);box(x,z,g+h,.07,w+.08,deep+.08,...n,c);for(let e of [-.25,.25]){let [X,Z]=at(e*w,-o*(deep/2+.012));box(X,Z,g+.12,h-.24,w*.44,.02,...n,new T.Color(c).multiplyScalar(.86).getHex())}let [a,b]=[at(-w/2,0),at(w/2,0)];furniture.push([...a,...b,deep/2,false])}),
+ cabinet:(s,d,c=0x2f8f57,{w=1.3,h=1.35,deep=.5}={})=>placed(s,d,1,function cabinet({x,z,g,ux,uz,at}){let o=Math.sign(d)||1,n=[uz*o,-ux*o];box(x,z,g-.1,h+.1,w,deep,...n,c);box(x,z,g+h,.07,w+.08,deep+.08,...n,c);for(let e of [-.25,.25]){let [X,Z]=at(e*w,-o*(deep/2+.012));box(X,Z,g+.12,h-.24,w*.44,.02,...n,new T.Color(c).multiplyScalar(.86).getHex())}let [a,b]=[at(-w/2,0),at(w/2,0)];furniture.push([...a,...b,deep/2,false])}),
  // a plain box, such as an office in a yard: s from, s to, d from, d to, and its two heights
  box_:(s0,s1,d0,d1,y0,y1,c,type=8)=>placed((s0+s1)/2,(d0+d1)/2,hypot(s1-s0,d1-d0)/2+1,({x,z,g,ux,uz})=>{box(x,z,g+y0-(y0?0:.3),y1-y0+(y0?0:.3),s1-s0,abs(d1-d0),-uz,ux,c,type);let [a,b]=[spot(s0+.3,(d0+d1)/2),spot(s1-.3,(d0+d1)/2)];if(!y0)furniture.push([...a,...b,abs(d1-d0)/2,false])}),
  // pointed shade nets over parked cars, n along the road and m deep, on posts
@@ -441,8 +441,8 @@ function fenced(line){
   let L=hypot(own(q)[0]-P[0],own(q)[1]-P[1]),n=p[2]==='house'||p[2]==='way'||p[2]==='gate'?1:ceil(L/24)
   for(let j=0;j<n;j++)out.push([...(j?at(p,q,j/n)||P:P),p[2]==='way'?'open':p[2],p[3]])
   if(p[2]==='way'){let look=p[3]||line[i-1]?.[3]||{},Q=own(q),d=[(Q[0]-P[0])/L,(Q[1]-P[1])/L],[X,Z]=spot((p[0]+q[0])/2,0),n=[-d[1],d[0]];if((X-P[0])*n[0]+(Z-P[1])*n[1]>0)n=[d[1],-d[0]];ways.push([(P[0]+Q[0])/2,(P[1]+Q[1])/2,L,function gateway(){
-   let h=min(2.1,look.h||1.8),bars=(a,b)=>K.stretch(a,b,'gate',{type:17,col:look.foot||look.wall||look.solid?0x2b2f31:look.col??0x2b2f31,h:h-.1})
-   if(L>3.6)bars([P[0]+n[0]*.45,P[1]+n[1]*.45],[P[0]+n[0]*.45-d[0]*L*.9,P[1]+n[1]*.45-d[1]*L*.9]);else bars(P,[P[0]+n[0]*(L-.1),P[1]+n[1]*(L-.1)])}])}})
+   let h=min(2.1,look.h||1.8),gateLeaf=(a,b)=>K.stretch(a,b,'gate',{type:17,col:look.foot||look.wall||look.solid?0x2b2f31:look.col??0x2b2f31,h:h-.1})
+   if(L>3.6)gateLeaf([P[0]+n[0]*.45,P[1]+n[1]*.45],[P[0]+n[0]*.45-d[0]*L*.9,P[1]+n[1]*.45-d[1]*L*.9]);else gateLeaf(P,[P[0]+n[0]*(L-.1),P[1]+n[1]*(L-.1)])}])}})
  let under=out.some(p=>p[3]?.low)?K.parts(out.map(p=>p[3]?.low&&p[2]!=='open'?[p[0],p[1],'wall',{h:p[3].low[0],col:p[3].low[1],cap:p[3].low[2]??p[3].low[1],t:.2}]:p[2]?[p[0],p[1],'house']:p)):[]
  return [...K.parts(out),...under].map(([p,r,fn])=>[p[0],p[1],r+1,fn]).concat(ways)}
 // Places for parked cars, [s from, s to, d from, d to, width of one, how]: 'along' the road, nose in ('in' or 'out') or at an angle

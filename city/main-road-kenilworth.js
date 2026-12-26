@@ -336,18 +336,18 @@ const PALEBRICK={h:1.6,col:0x9aa3a6,low:[1.1,0x8f5a40]},HEDGED={h:1.55,col:0x232
 const PRECAST={h:1.7,col:0x9fa19d,piers:2,t:.12},PEBBLE={h:1.9,col:0x9a806a,cap:0xb9bab6,piers:2,t:.14},BUFF={h:1.7,col:0xd3b08e,piers:2.6,t:.12},REED={h:1.7,col:0x3f7060,piers:2.8},GREYS={h:1.7,col:0xa3aaac,piers:2.6,type:17},LOWBRICK={h:1.8,col:0x23282a,low:[.7,0x7d4436]}
 const FENCES=[
  // ---------------- the railway side: Sherwood behind black palings on two sides, with a hedge inside
- [[8246.9,-24,'bars',RAILS],[8250.6,-12,'bars',RAILS],[8268.6,-11.6,'way',{h:1.8,col:0x23282a}],[8272.2,-11.6,'bars',RAILS],[8284,-11.8,'bars',RAILS],[8285.6,-14.5,'bars',RAILS],[8286.4,-28.6]],
+ [[8246.9,-24,'bars',RAILS],[8250.6,-12,'bars',RAILS],[8268.6,-11.6,'way',{h:1.8,col:0x23282a}],[8272.2,-11.6,'bars',RAILS],[8284,-11.8,'bars',RAILS],[8285.6,-14.5,'bars',RAILS],[8285.6,-26,'bars',RAILS],[8281.4,-26.6]],
  [[8252,-12.8,'hedge',{h:1.5,t:.8}],[8267.6,-12.5,'hedge',{h:1.5,t:.8}],[8267.8,-15.9,'house']],[[8273,-12.5,'hedge',{h:1.5,t:.8}],[8283,-12.7]],
  // the drive between, and the pale palings of Heatherton with a gate at either end
  [[8286.8,-12,'way',PALE],[8294,-12,'bars',PALE],[8313.4,-12.4,'bars',PALE],[8315,-12.4,'gate',PALE],[8324.2,-12.6,'wall',{h:2.1,col:0xe3e4e2,cap:0xeceded}],[8324.6,-17]],
  // Eikenhof: black palings and a gate, then a brown wall up to the small garages
  [[8324.6,-12.6,'bars',RAILS],[8337.6,-12.7,'gate',DRIVE],[8343.4,-12.8,'wall',{h:1.7,col:0x8f7a66,cap:0xa8947f}],[8349.6,-13,'wall',{h:1.7,col:0x8f7a66,cap:0xa8947f}],[8349.8,-19.1]],
  // the corner of Pine Road: a low grey wall with black railings and a hedge behind, round into the side street
- [[8358.6,-20.6,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8358.6,-12.2,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8366.4,-12.2,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8386,-14.6,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8387.4,-17,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8384,-38,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8381.4,-54]],
- [[8360,-13.2,'hedge',{h:2.3,t:1.1}],[8366.6,-13.3,'hedge',{h:2.3,t:1.1}],[8376.8,-14.6]],
+ [[8358.6,-20.6,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8358.6,-12.2,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8366.4,-12.2,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8383,-12.2,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8387.4,-17,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8384,-38,'bars',{h:1.6,col:0x23282a,low:[.5,0xb4b9bd]}],[8381.4,-54]],
+ [[8360,-13.2,'hedge',{h:2.3,t:1.1}],[8366.6,-13.3,'hedge',{h:2.3,t:1.1}],[8376.8,-13.3]],
  // black mesh along the pavement, and the grey wall with white palings on it behind the strip of trees
  [[8399.8,-20.5,'mesh',MESH],[8400.7,-13.1,'mesh',MESH],[8402.6,-7.6,'mesh',MESH],[8425,-7.4,'mesh',MESH],[8448.6,-7.4,'mesh',MESH],[8448.8,-11]],
- [[8395.4,-45.8,'bars',PANELS],[8399.9,-20.7,'bars',PANELS],[8447.6,-13.2,'bars',PANELS],[8448.6,-11]],
+ [[7760.1,8399.3,'bars',PANELS],[7748.1,8410.5,'bars',PANELS],[8399.9,-20.7,'bars',PANELS],[8447.6,-13.2,'bars',PANELS],[8448.6,-11]],
  // Northdene: a low wall of red brick with black mesh, its gate frame, and the sliding gate of the drive
  [[8448.8,-11,'mesh',{h:1.6,low:[.6,0x9a4f3e,0xcfa765],col:0x23282a,post:0x23282a}],[8456.6,-11,'gate',DRIVE],[8457.8,-11,'mesh',{h:1.6,low:[.6,0x9a4f3e,0xcfa765],col:0x23282a,post:0x23282a}],[8463.6,-11,'way',DRIVE],[8468,-11,'wall',{h:1.8,col:0xe6e5df}],[8475.6,-7.6]],
  // the ochre wall between white pillars, right on the pavement, and a black gate at its end
@@ -355,7 +355,7 @@ const FENCES=[
  // the pale grey flats: palisade gate, sandstone gate house, and a low white wall
  [[8500.2,-24,'bars',PALE],[8500.2,-8.4,'gate',PALE],[8507,-8.4]],[[8516.2,-8.4,'bars',{h:1.35,col:0x8b9094,low:[.75,0xeceae4],piers:3}],[8520.2,-8.4,'bars',{h:1.35,col:0x8b9094,low:[.75,0xeceae4],piers:3}],[8520.2,-13]],
  // the vet's car park, and the hoarding round the empty corner of Braeside Road
- [[8525.2,-13.4,'bars',DRIVE],[8525.4,-7.5,'way',DRIVE],[8531,-7.5,'bars',DRIVE],[8543.6,-7.5]],[[8543.8,-24,'panel',HOARD],[8543.8,-7.5,'panel',HOARD],[8577,-7.5,'panel',HOARD],[8580.2,-10,'panel',HOARD],[8579,-34]],
+ [[8525.2,-13.4,'bars',DRIVE],[8525.4,-7.5,'way',DRIVE],[8531,-7.5,'bars',DRIVE],[8543.6,-7.5]],[[8543.8,-24,'panel',HOARD],[8543.8,-7.5,'panel',HOARD],[8577,-7.5,'panel',HOARD],[8580.2,-10,'panel',HOARD],[7807.3,8597.4,'panel',HOARD],[7801,8578,'panel',HOARD],[8543.8,-24]],
  // the tall hedge on the other corner, and palings up to the brick drive
  [[8591.4,-34.0,'hedge',{h:2.6,t:1}],[8591.4,-11.5,'hedge',{h:2.6,t:1}],[8592.2,-8,'hedge',{h:2.6,t:1}],[8616.6,-7.9,'hedge',{h:2.6,t:1}],[8617.8,-12]],[[8617.8,-12,'bars',RAILS],[8622.4,-12,'bars',RAILS],[8622.6,-30,'gate',{h:1.9,col:0xf0f1ee}],[8630.2,-30.4]],
 
@@ -370,47 +370,47 @@ const FENCES=[
  // behind the red brick forecourt
  [[8480,24,'bars',{h:1.4,col:0x4a4f54}],[8480,16.6,'way',{h:1.4,col:0x4a4f54}],[8486,16.6,'bars',{h:1.4,col:0x4a4f54}],[8513,15,'bars',{h:1.4,col:0x4a4f54}],[8518,17.4,'bars',{h:1.4,col:0x4a4f54}],[8519.4,24]],
  // Schoonzicht: the green gate at the back of its brick drive, the hedge along the pavement, and the sliding gate
- [[8542.6,24,'bars',GREEN_],[8544.6,10,'gate',GREEN_],[8551.4,10,'hedge',{h:2.2,t:1}],[8552.4,8,'hedge',{h:2.2,t:1}],[8579,8.1,'wall',{h:1.9,col:0xeceae3,t:.5}],[8581.2,8.1,'gate',{h:1.8,col:0x3f6b50,type:17}],[8586.4,8.1,'wall',{h:1.9,col:0xeceae3,t:.4}],[8587.4,8.1,'hedge',{h:1.7,t:.8,col:0x8a3f3a}],[8596,8.1,'wall',{h:1.8,col:0xe6dfc9}],[8596.6,12.4]],
- [[8567,7.2,'bars',{h:1.8,col:0xb9bfc1,piers:2.8}],[8579.2,7.2,'bars',{h:1.8,col:0xb9bfc1,piers:2.8}],[8579.4,8]],
+ [[7741.9,8554.8,'bars',GREEN_],[8542.6,24,'bars',GREEN_],[8544.6,10,'gate',GREEN_],[8551.4,10,'hedge',{h:2.2,t:1}],[8552.4,8,'hedge',{h:2.2,t:1}],[8579,8.1,'wall',{h:1.9,col:0xeceae3,t:.5}],[8581.2,8.1,'gate',{h:1.8,col:0x3f6b50,type:17}],[8586.4,8.1,'wall',{h:1.9,col:0xeceae3,t:.4}],[8587.4,8.1,'hedge',{h:1.7,t:.8,col:0x8a3f3a}],[8596,8.1,'wall',{h:1.8,col:0xe6dfc9}],[8596.6,12.4]],
+ [[8567,9.4,'bars',{h:1.8,col:0xb9bfc1,piers:2.8}],[8567,7.2,'bars',{h:1.8,col:0xb9bfc1,piers:2.8}],[8579.2,7.2,'bars',{h:1.8,col:0xb9bfc1,piers:2.8}],[8579.4,8]],
  // number 268: grey slats, with the gate set back from the pavement
- [[8603.6,12.4,'panel',SLATS],[8603.6,7.6,'panel',SLATS],[8612.4,7.6,'panel',SLATS],[8613.4,11.2,'gate',{h:1.8,col:0x3f4549}],[8624,11.2,'panel',SLATS],[8625,7.6,'panel',SLATS],[8641.6,7.6,'panel',SLATS],[8642.2,14,'panel',SLATS],[8640.6,34]],
+ [[8603.6,12.4,'panel',SLATS],[8603.6,7.6,'panel',SLATS],[8612.4,7.6,'panel',SLATS],[8613.4,11.2,'gate',{h:1.8,col:0x3f4549}],[8624,11.2,'panel',SLATS],[8625,7.6,'panel',SLATS],[8641.6,7.6,'panel',SLATS],[8642.2,14,'panel',SLATS],[8640.6,34,'panel',SLATS],[7741.8,8650.2]],
  [[8642.2,12.8,'gate',GREEN_],[8649.4,12.8]],
  // ================================================ the shops: only the drives between them are fenced
  [[8649.2,24,'bars',GREEN_],[8650.6,12.8,'wall',{h:1.3,col:0x6f8a4a,ivy:1.4}],[8667.4,12.8,'gate',GREEN_],[8673.6,12.8,'wall',{h:1.9,col:0xcfcabc,t:.5}],[8674.4,12.8,'bars',RAILS],[8679,12.8,'gate',DRIVE],[8682.4,12.8,'bars',RAILS],[8694.4,12.8,'wall',{h:1.8,col:0x9a5a40,brick:true}],[8694.6,16.6]],
- [[8694.8,16.4,'bars',{h:1.6,col:0x23282a,foot:.7,wall:0xb07a4a,brick:true,piers:6}],[8694.8,10.8,'bars',{h:1.6,col:0x23282a,foot:.7,wall:0xb07a4a,brick:true,piers:6}],[8708.6,10.8,'way',{h:1.8,col:0x23282a}],[8710.6,10.8,'bars',{h:1.6,col:0x23282a,foot:.7,wall:0xb07a4a,brick:true,piers:6}],[8736.4,10.8,'bars',{h:1.6,col:0x23282a,foot:.7,wall:0xb07a4a,brick:true,piers:6}],[8737.8,20,'bars',{h:1.6,col:0x23282a,foot:.7,wall:0xb07a4a,brick:true,piers:6}],[8738,40]],
+ [[8694.8,16.4,'bars',{h:1.6,col:0x23282a,foot:.7,wall:0xb07a4a,brick:true,piers:6}],[8694.8,10.8,'bars',{h:1.6,col:0x23282a,foot:.7,wall:0xb07a4a,brick:true,piers:6}],[8708.6,10.8,'way',{h:1.8,col:0x23282a}],[8710.6,10.8,'bars',{h:1.6,col:0x23282a,foot:.7,wall:0xb07a4a,brick:true,piers:6}],[8736.4,10.8,'bars',{h:1.6,col:0x23282a,foot:.7,wall:0xb07a4a,brick:true,piers:6}],[7747.5,8753.0,'bars',{h:1.6,col:0x23282a,foot:.7,wall:0xb07a4a,brick:true,piers:6}],[8738,40]],
  [[8695.6,11.8,'hedge',{h:1.8,t:.9}],[8708,11.8]],
  [[8761.5,-13.8,'gate',{h:2.9,col:0x7a5240}],[8763.9,-13.8]],[[8796.3,10.6,'bars',{h:1.9,col:0xe9e8e4,low:[.5,0x9a5a40]}],[8797.5,10.8]],
  // the brick planter in front of the cafe, with grass in it
- [[8826.8,-17,'wall',{h:.95,col:0x9c4a34,cap:0x6b6e70,brick:true}],[8826.4,-11.4,'wall',{h:.95,col:0x9c4a34,cap:0x6b6e70,brick:true}],[8829.6,-9.2,'wall',{h:.95,col:0x9c4a34,cap:0x6b6e70,brick:true}],[8838,-10.6,'wall',{h:.95,col:0x9c4a34,cap:0x6b6e70,brick:true}],[8838.4,-12.8]],[[8827.8,-11.8,'hedge',{h:1.2,t:.8}],[8830,-10.2,'hedge',{h:1.2,t:.8}],[8837.4,-11.4]],
+ [[7759.9,8845.4,'wall',{h:.95,col:0x9c4a34,cap:0x6b6e70,brick:true}],[8826.4,-11.4,'wall',{h:.95,col:0x9c4a34,cap:0x6b6e70,brick:true}],[8829.6,-9.2,'wall',{h:.95,col:0x9c4a34,cap:0x6b6e70,brick:true}],[8838,-9.7,'wall',{h:.95,col:0x9c4a34,cap:0x6b6e70,brick:true}],[8838.4,-12.8]],[[8827.8,-11.8,'hedge',{h:1.2,t:.8}],[8830,-10.2,'hedge',{h:1.2,t:.8}],[8837.4,-11.4]],
  // white wall and black gate, then pale green palisade before the flowering hedge, down to the drive
  [[8872.4,-15.6,'wall',{h:1.9,col:WHITE}],[8879.6,-11.4,'gate',DRIVE],[8883,-11.4,'bars',{h:1.75,col:0xa9b3a8,piers:2.8}],[8908.6,-11.4,'bars',{h:1.75,col:0xa9b3a8,piers:2.8}],[8910.6,-24]],[[8885,-12.8,'hedge',{h:2.4,t:1.4}],[8896.4,-12.8]],
  // the low houses: a picket fence with a hedge behind, then black railings and the palm
  [[8917.4,-19.8,'fence',{h:1.1,col:0x6e5a48}],[8917.4,-8.4,'fence',{h:1.1,col:0x6e5a48}],[8924.6,-8.4,'wall',{h:1.7,col:WHITE,t:.6}],[8925.6,-8.4,'way',RAILS],[8929,-8.6,'bars',RAILS],[8932.6,-10.4,'bars',{h:1.75,col:0xa9b3a8,piers:2.8}],[8966,-10.6,'bars',{h:1.75,col:0xa9b3a8,piers:2.8}],[8967.9,-14.1,'bars',{h:1.75,col:0xa9b3a8,piers:2.8}],[8963.9,-41.8]],
- [[8918.4,-9.4,'hedge',{h:1.5,t:.8}],[8924.2,-9.4]],[[8933.6,-15.4,'wall',{h:1.1,col:0xeceae5}],[8963.6,-15.4]],
+ [[8918.4,-9.4,'hedge',{h:1.5,t:.8}],[8924.2,-9.4]],[[7745.9,8951.5,'wall',{h:1.1,col:0xeceae5}],[8933.6,-15.4,'wall',{h:1.1,col:0xeceae5}],[8963.6,-15.4]],
  // the pole fence on the other corner of Cumnor Avenue, and the gate of the grey house
- [[8984.4,-30,'fence',{h:1.9,col:0x4a3a30}],[8983.4,-11,'fence',{h:1.9,col:0x4a3a30}],[8986,-7.8,'fence',{h:1.9,col:0x4a3a30}],[9009.6,-7.8,'wall',{h:1.9,col:0xeceae5}],[9010.4,-9.6,'gate',DRIVE],[9014.4,-9.6,'wall',{h:1.9,col:0xeceae5}],[9015,-7.9,'wall',PRECAST],[9041.4,-7.9,'wall',PRECAST],[9042.5,-10.4,'gate',DRIVE],[9042.5,-15.4,'wall',PRECAST],[9040.8,-33.3]],
+ [[8983.4,-11,'fence',{h:1.9,col:0x4a3a30}],[8986,-7.8,'fence',{h:1.9,col:0x4a3a30}],[9009.6,-7.8,'wall',{h:1.9,col:0xeceae5}],[9010.4,-9.6,'gate',DRIVE],[9014.4,-9.6,'wall',{h:1.9,col:0xeceae5}],[9015,-7.9,'wall',PRECAST],[9041.4,-7.9,'wall',PRECAST],[9042.5,-10.4,'gate',DRIVE],[9042.5,-15.4,'wall',PRECAST],[9040.8,-33.3]],
  // Norfolk House and the garden with the bare trees
  [[8916.6,16,'bars',RAILS],[8918.6,9.2,'bars',{...RAILS,foot:.4,wall:0x8f5a44,brick:true}],[8932.4,9.2,'way',DRIVE],[8939,9.2,'bars',RAILS],[8970,9.2,'bars',RAILS],[9000,8.6,'way',{h:1.8,col:0x23282a}],[9004.6,8.4,'wall',PEBBLE],[9045.8,7.8]],
  [[8903.6,11.4,'bars',{h:1.9,col:0x9aa0a3,piers:2.4}],[8911.4,22.4]],
  // ================================================ from Hillbrow Road on, railway side: a brick wall with grey pales, the gates of Mount Oak, the hedge of Brentwood
- [[9053.4,-30,'bars',PALEBRICK],[9053.4,-11.6,'bars',PALEBRICK],[9055.4,-9.6,'bars',PALEBRICK],[9072.4,-9.8,'bars',PALEBRICK],[9073,-14,'gate',GREYS],[9079,-14,'bars',GREYS],[9084,-14,'way',GREYS],[9089.4,-14,'bars',GREYS],[9092.6,-14,'bars',GREYS],[9093,-12.2,'bars',HEDGED],[9130.8,-12.2,'bars',HEDGED],[9133.4,-14.6,'bars',HEDGED],[9133.8,-34]],
+ [[7738.2,9069.0,'bars',PALEBRICK],[7720.0,9068.5,'bars',PALEBRICK],[9055.4,-9.6,'bars',PALEBRICK],[9072.4,-9.8,'bars',PALEBRICK],[9073,-14,'gate',GREYS],[9079,-14,'bars',GREYS],[9084,-14,'way',GREYS],[9089.4,-14,'bars',GREYS],[9092.6,-14,'bars',GREYS],[9093,-12.2,'bars',HEDGED],[9130.8,-12.2,'bars',HEDGED],[9133.4,-14.6,'bars',HEDGED],[9133.8,-34]],
  [[9094,-13,'hedge',{h:1.55,t:.9}],[9130.4,-13,'hedge',{h:1.55,t:.9}],[9132.6,-15,'hedge',{h:1.55,t:.9}],[9132.9,-33]],
  // yellow-brown brick with grey slats on the corner of Auburn Road, a drive, number 347, the office block behind its hedge
- [[9148.4,-36,'bars',SLATTED],[9148.4,-13.4,'bars',SLATTED],[9150.4,-11.2,'bars',SLATTED],[9180.4,-10.6,'way',GREYS],[9186,-10,'bars',{h:1.75,col:0x23282a,low:[.9,0xeceeed]}],[9202.6,-9.4,'way',RAILS],[9210,-9.4,'hedge',{h:1.6,t:1}],[9220.6,-9.4,'hedge',{h:1.6,t:1}],[9224.4,-13,'hedge',{h:1.6,t:1}],[9223.4,-36]],
+ [[9148.4,-36,'bars',SLATTED],[9148.4,-13.4,'bars',SLATTED],[9150.4,-11.2,'bars',SLATTED],[9180.4,-10.6,'way',GREYS],[9186,-10,'bars',{h:1.75,col:0x23282a,low:[.9,0xeceeed]}],[9202.6,-9.4,'gate',RAILS],[9210,-9.4,'hedge',{h:1.6,t:1}],[9220.6,-9.4,'hedge',{h:1.6,t:1}],[9224.4,-13,'hedge',{h:1.6,t:1}],[9223.4,-36]],
  // Donore Court behind buff slats, then the black rails and gates of Southbury, Cornhill Gardens and Balgay Court
- [[9237.4,-40,'wall',BUFF],[9237.6,-15.4,'wall',BUFF],[9239.4,-13.6,'wall',BUFF],[9289,-13.4,'way',DRIVE],[9295.4,-13.4,'wall',BUFF],[9296.6,-13.4,'bars',RAILS],[9320.6,-13,'hedge',{h:1.6,t:1}],[9328,-12.2,'wall',{h:1.05,col:0x5a3c34,cap:0x4a322c,brick:true}],[9348,-12,'bars',RAILS],[9350.4,-12,'way',DRIVE],[9356,-12,'bars',RAILS],[9362,-12,'gate',DRIVE],[9367.6,-12,'bars',RAILS],[9382,-12,'way',DRIVE],[9391,-12.6,'bars',RAILS],[9394.4,-13,'way',DRIVE],[9401.6,-12.4,'bars',LOWBRICK],[9404,-10.6,'bars',LOWBRICK],[9421,-10.6,'way',{h:1.8,col:0x23282a}],[9422.4,-10.6,'bars',LOWBRICK],[9466.8,-10.6,'bars',LOWBRICK],[9468.4,-12.6,'way',DRIVE],[9478,-12.6,'bars',LOWBRICK],[9488.4,-10.6,'gate',{h:1.8,col:0x3a4a4c}],[9493,-9,'mesh',MESH],[9552,-8,'bars',GREEN_],[9563,-11,'bars',GREEN_],[9570,-24]],
+ [[9237.4,-40,'wall',BUFF],[9237.6,-15.4,'wall',BUFF],[9239.4,-13.6,'wall',BUFF],[9289,-13.4,'way',DRIVE],[9295.4,-13.4,'wall',BUFF],[9296.6,-13.4,'bars',RAILS],[9320.6,-13,'hedge',{h:1.6,t:1}],[9328,-12.2,'wall',{h:1.05,col:0x5a3c34,cap:0x4a322c,brick:true}],[9348,-12,'bars',RAILS],[9350.4,-12,'way',DRIVE],[9356,-12,'bars',RAILS],[9362,-12,'gate',DRIVE],[9367.6,-12,'bars',RAILS],[9382,-12,'way',DRIVE],[9391,-12.6,'bars',RAILS],[9394.4,-13,'way',DRIVE],[9401.6,-13,'bars',LOWBRICK],[9402.6,-13,'bars',LOWBRICK],[9404,-10.6,'bars',LOWBRICK],[9421,-10.6,'way',{h:1.8,col:0x23282a}],[9422.4,-10.6,'bars',LOWBRICK],[9466.8,-10.6,'bars',LOWBRICK],[9468.4,-12.6,'way',DRIVE],[9478,-12.6,'bars',LOWBRICK],[9486.6,-12.6,'bars',LOWBRICK],[9488.4,-10.6,'gate',{h:1.8,col:0x3a4a4c}],[9493,-9,'mesh',MESH],[9552,-8,'bars',GREEN_],[9558,-8,'bars',GREEN_],[9563,-12.6,'bars',GREEN_],[9570,-24,'bars',GREEN_],[7800.4,9546.5]],
  [[9297.6,-14.2,'hedge',{h:1.4,t:.9}],[9303,-14.2]],[[9368.4,-12.9,'hedge',{h:1.7,t:.9}],[9381.4,-12.9]],[[9507,-13.6,'hedge',{h:2,t:1.2}],[9549,-13]],
  // ---------------- the mountain side: grey pales round the church, the green rails of the car hire and its brick yard
- [[9045.8,14.6,'bars',GREYS],[9045.8,7.8,'bars',GREYS],[9055.6,7.4,'bars',GREYS],[9058.6,9.4]],
+ [[9045.8,14.6,'bars',GREYS],[9045.8,7.8,'bars',GREYS],[9055.6,7.4,'bars',GREYS],[9058.6,9.4,'bars',GREYS],[7698,9069.1]],
  [[9076.4,17.1,'wall'],[9074.9,17.3,'wall',{h:1.9,col:0xeff0ed}],[9071.0,9.3,'wall',{h:1.9,col:0xeff0ed}],[9072.6,7.5,'bars',REED],[9087.6,7.5,'way',REED],[9091,7.5,'bars',REED],[9117,7.4,'wall',{h:1.9,col:0xeff0ed,t:.6}],[9117.7,7.4,'gate',REED],[9127.6,7.4,'wall',{h:1.9,col:0xeff0ed,t:.6}],[9128.3,7.4,'bars',REED],[9161.4,7.4,'bars',REED],[9160.5,8.2,'bars',REED],[9149.1,13.6]],
  [[9099.3,30.3,'panel',{h:1.8,col:0x7d5a48}],[9100.6,33.4,'panel',{h:1.8,col:0x7d5a48}],[9132.6,20.4,'panel',{h:1.8,col:0x7d5a48}],[9149.1,13.6]],
  // the hedge past Bisset Road, the green gates of the car park, and rails with bushes round Palm Grove into Aliwal Road
- [[9176.4,20,'hedge',{h:1.7,t:1.3}],[9176,10,'hedge',{h:1.7,t:1.3}],[9190,7.6,'way',REED],[9200.4,8,'bars',REED],[9203.4,7,'bars',REED],[9221.6,6.9,'way',REED],[9223.4,6.9,'bars',REED],[9252,6.9,'bars',REED],[9256.6,9.6,'bars',REED],[9263,20,'bars',REED],[9271,32]],
- [[9225,8,'hedge',{h:1.3,t:1}],[9251.4,8,'hedge',{h:2.6,t:1.1}],[9255.4,10.4,'hedge',{h:2.6,t:1.1}],[9261.8,20.6,'hedge',{h:2.6,t:1.1}],[9269.6,32]],
+ [[9176.4,20,'hedge',{h:1.7,t:1.3}],[9176,10,'hedge',{h:1.7,t:1.3}],[9191.4,7.5,'gate',REED],[9199.6,7.4,'bars',REED],[9203.4,7,'bars',REED],[9221.6,6.9,'way',REED],[9223.4,6.9,'bars',REED],[9252,6.9,'bars',REED],[9256.6,9.6,'bars',REED],[9263,20,'bars',REED],[7662.4,9288.9]],
+ [[9225,8,'hedge',{h:1.3,t:1}],[9251.4,8,'hedge',{h:2.6,t:1.1}],[9255.4,10.4,'hedge',{h:2.6,t:1.1}],[9261.8,20.6,'hedge',{h:2.6,t:1.1}],[7662.0,9287.4]],
  // ivy over wall and rails on the other corner, the apron of number 306, and the cream wall behind the grass
  [[9283.9,28.2,'hedge',{h:1.7,t:.8}],[9277.2,19.5,'hedge',{h:1.7,t:.8}],[9275.6,9.6,'hedge',{h:1.7,t:.8}],[9278,7.6,'hedge',{h:1.7,t:.8}],[9305.6,7.4,'hedge',{h:1.7,t:.8}],[9306.4,12]],
  [[9319.2,15,'wall',{h:1.6,col:0xdcd0ae,piers:2.2,t:.12}],[9319.4,10.8,'wall',{h:1.6,col:0xdcd0ae,piers:2.2,t:.12}],[9349,10.6,'way',DRIVE],[9355,10.6,'wall',{h:1.6,col:0xdcd0ae,piers:2.2,t:.12}],[9361.6,10.6,'mesh',MESH],[9361.8,7.6,'mesh',MESH],[9402.4,7.6,'mesh',MESH],[9402.6,10.8]],
- [[9361.8,30,'wall',{h:1.7,col:0x8a5442,brick:true}],[9361.8,10.8,'wall',{h:1.7,col:0x8a5442,brick:true}],[9402.6,10.8,'wall',{h:1.7,col:0x8a5442,brick:true}],[9402.8,30]],
+ [[7687.9,9382.1,'wall',{h:1.7,col:0x8a5442,brick:true}],[9361.8,30,'wall',{h:1.7,col:0x8a5442,brick:true}],[9361.8,10.8,'wall',{h:1.7,col:0x8a5442,brick:true}],[9402.6,10.8,'wall',{h:1.7,col:0x8a5442,brick:true}],[9402.8,30,'wall',{h:1.7,col:0x8a5442,brick:true}],[7694.9,9415.5]],
  // Monawee's hedge between green gates, the wall of Robyndale, and the pale pales of Pinehurst round into Riverstone Road
  [[9402.6,7.6,'gate',REED],[9411.4,7.6,'hedge',{h:1.8,t:1.1}],[9454.6,7.6,'gate',REED],[9460.4,7.6,'hedge',{h:1.8,t:1}],[9465,7.8,'gate',DRIVE],[9470,8.2,'wall',{h:1.5,col:0xd6d5d1,piers:4,t:.2}],[9512,8.6,'gate',DRIVE],[9518.8,9,'bars',GREYS],[9552.6,9.2,'bars',GREYS],[9558.6,13.6,'bars',GREYS],[9561.4,22,'bars',GREYS],[9554.7,36.6]],
 ]

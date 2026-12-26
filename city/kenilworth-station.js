@@ -74,23 +74,23 @@ const CREEPER={h:2,t:1.2},CORNERHEDGE={h:1.8,t:1},PALINGS={h:1.8,col:0xaab0b2,pi
 const FENCES=[
  // the station's own: navy with grey rails between its houses and on along Thomas Road
  [[8116.2,8761.6,'bars',NAVYFENCE],[8116.4,8763.8]],[[8117,8771.6,'bars',NAVYFENCE],[8117.6,8784.4]],
- [[8119.8,8805,'bars',NAVYFENCE],[8122.6,8828,'bars',NAVYFENCE],[8126.4,8857,'bars',NAVYFENCE],[8129.4,8880]],
+ [[8119.6,8804.8,'bars',NAVYFENCE],[8120.9,8806,'bars',NAVYFENCE],[8123.6,8828,'bars',NAVYFENCE],[8127.2,8859.6,'bars',NAVYFENCE],[8130,8860]],
  // north of the crossing: creeper over the wall along the line, pale palings and the hedge round the corner of Kenilworth Road
- [[8100.4,8500,'hedge',CREEPER],[8103.6,8550,'hedge',CREEPER],[8107.4,8602,'hedge',CREEPER],[8111.4,8658,'hedge',CREEPER],[8115.2,8706,'hedge',CREEPER],[8115.6,8734]],
+ [[8100.4,8500,'hedge',CREEPER],[8103.6,8550,'hedge',CREEPER],[8107.4,8602,'hedge',CREEPER],[8111.8,8658,'hedge',CREEPER],[8115.8,8706,'hedge',CREEPER],[8116.2,8734]],
  [[8095.4,8677,'bars',PALINGS],[8100.4,8676.6,'bars',PALINGS],[8101.8,8692,'bars',PALINGS],[8103.4,8712,'hedge',CORNERHEDGE],[8102.6,8726,'hedge',CORNERHEDGE],[8097,8736.6,'hedge',CORNERHEDGE],[8076.4,8737.6,'hedge',CORNERHEDGE],[8075.6,8729.6]],
  // the clinic: low wall and white rails on Kenilworth Road, tall grey boards round the car park
  [[8034.4,8767,'bars',CLIN],[8034.4,8750.4,'bars',CLIN],[8058,8750.8,'way',SHUT],[8063,8750.8,'bars',CLIN],[8083,8751.2,'panel',BOARDS],[8083.6,8772,'panel',BOARDS],[8084.4,8792,'panel',BOARDS],[8085,8812,'panel',BOARDS],[8085.4,8832,'panel',BOARDS],[8085.6,8851]],
  // the face brick flats: brown brick with grey rails, up to the ramp of the platform
- [[8147,8764.6,'bars',FLATWALL],[8147,8752,'bars',FLATWALL],[8168,8752.4,'way',SHUT],[8172.6,8752.6,'bars',FLATWALL],[8198.6,8753.4,'bars',WHITEWALL],[8204,8753.6,'way',SHUT],[8208,8753.7,'bars',WHITEWALL],[8215.4,8754,'bars',WHITEWALL],[8226.6,8754.4,'way',SHUT],[8231,8754.6,'bars',WHITEWALL],[8231.2,8758.4]],
+ [[8149.7,8765.3,'bars',FLATWALL],[8147,8764.6,'bars',FLATWALL],[8147,8752,'bars',FLATWALL],[8168,8752.4,'way',SHUT],[8172.6,8752.6,'bars',FLATWALL],[8198.6,8753.4,'bars',WHITEWALL],[8204,8753.6,'way',SHUT],[8208,8753.7,'bars',WHITEWALL],[8215.4,8754,'bars',WHITEWALL],[8226.6,8754.4,'way',SHUT],[8231,8754.6,'bars',WHITEWALL],[8231.2,8758.4]],
  // the grey wall behind the car park
  [[8145.4,8703.6,'wall',GREYWALL],[8146,8712.4,'wall',GREYWALL],[8157.4,8709.6,'wall',GREYWALL],[8171,8709.6]],
  // Kenilworth Road, north side and south side
- [[7805.4,8727.4,'bars',COTTAGE],[7805.4,8733.2,'bars',COTTAGE],[7829,8733.8,'way',SHUT],[7833.4,8733.9,'bars',COTTAGE],[7855,8734.4,'wall',{h:1.8,col:0xe6e4dc}],[7862,8734.6]],
- [[7787.4,8745.4,'wall',TALL],[7788,8743.8,'wall',TALL],[7812,8744.4,'wall',TALL],[7834,8745,'way',SHUT],[7839,8745.1,'wall',TALL],[7852,8745.4,'wall',{h:1.7,col:0xe3e1da}],[7861,8745.8]],
+ [[7805.4,8727.4,'bars',COTTAGE],[7805.4,8733.2,'bars',COTTAGE],[7829,8733.8,'way',SHUT],[7833.4,8733.9,'bars',COTTAGE],[7855,8734.4,'wall',{h:1.8,col:0xe6e4dc}],[7862,8734.6,'wall',{h:1.8,col:0xe6e4dc}],[7862.2,8731.6]],
+ [[7787.4,8745.4,'wall',TALL],[7788,8743.8,'wall',TALL],[7812,8744.4,'wall',TALL],[7834,8745,'way',SHUT],[7839,8745.1,'wall',TALL],[7853.4,8745.5,'wall',TALL],[7851.7,8755.1]],
 ]
 const PIECES=[
  // concrete tubs with little trees along the station, bins, the board with its name on the platform side
- ...[8786,8789,8796.4,8800.4].map(z=>put('pot',8115.6,z,0xb9b0a2)),...[8774.4,8777.6,8781].map(z=>put('pot',8115.2,z,0xb9b0a2)),put('bin',8116.6,8783,0x2f7a4d),put('bin',8103.4,8769.4,0x2f7a4d),put('cabinet',8100,8752.6,0x6f7a74),put('cabinet',8116.4,8747.9,0xa9adae,{w:.7,h:1.1}),
+ ...[8774.4,8777.6].map(z=>put('pot',8115.2,z,0xb9b0a2)),put('bin',8116.6,8783,0x2f7a4d),put('bin',8103.4,8769.4,0x2f7a4d),put('cabinet',8096.4,8753,0x6f7a74),
  // the grey cage where the way to the other platform begins
  box(8143.6,8146,8753,8757.4,2.35,2.5,0x8b9094),...T_.palisade([[8143.6,8757.4],[8143.6,8753],[8146,8753],[8146,8757.4]],0x9aa1a5,2.3),
  // timber posts and rails round the car park
@@ -132,16 +132,16 @@ const SIDE=[
   [[[34.6,6.7,'gate',SLAT],[40.4,6.2,'wall',PALEWALL],[61,5.8,'wall',PALEWALL],[62.6,6.9]],[[m(8400.6,30),'mesh',MESH],[62,-8.4,'mesh',MESH],[82,-8.4,'mesh',MESH],[101.6,-8.4,'mesh',MESH],[102.4,-16.4]]],
   [[41,18,{...white(0xf2f2ee,0x5b5d5e,2),flat:true}],[58,20,white()]],[[47,8,7,6,LEAFY],[53,8.4,8,7,LEAFY],[58,8,7,6,DENSE]]],
  [[[7722.2,8425.2],[7744.3,8406.1],[7762.3,8389.4],[7835.8,8323.7]], // Pine Road
-  [[[m(8381.4,-54),'bars',{h:1.6,col:0x23282a,low:[.6,0x9aa0a2]}],[61,-6.3,'bars',{h:1.6,col:0x23282a,low:[.6,0x9aa0a2]}],[61,-9.4]],[[45.4,6,'wall',PALEWALL],[66,6,'wall',PALEWALL],[66.4,12.4]]],
+  [[[m(8381.4,-54),'bars',{h:1.6,col:0x23282a,low:[.6,0x9aa0a2]}],[61,-6.3,'bars',{h:1.6,col:0x23282a,low:[.6,0x9aa0a2]}],[61,-9.4]],[[45.4,5.8,'wall',PALEWALL],[49.4,5.8]],[[56.6,5.8,'wall',PALEWALL],[66,5.8,'wall',PALEWALL],[66.4,12.4]]],
   [[65,16,white(0xe6ddb8,0x57524c,2)]],[[82,-8,10,6,PALM],[90,-8.4,10,6,PALM],[54,9.4,9,8,LEAFY],[62,9,9,9,LEAFY]]],
  [[[7774.1,8604],[7871.2,8600.8]], // Braeside Road
-  [[[34,5.9,'hedge',IVY],[55.6,5.9,'hedge',IVY],[56,11.2]],[[59.4,-5.4,'panel',{h:1.7,col:0xc9c6bb}],[85.6,-5.4,'panel',{h:1.7,col:0xc9c6bb}],[86.2,-12]]],
+  [[[34,5.9,'hedge',IVY],[55.6,5.9,'hedge',IVY],[56,11.2]],[[[7807.3,8597.4],'panel',{h:1.7,col:0xc9c6bb}],[46,-5.4,'panel',{h:1.7,col:0xc9c6bb}],[85.6,-5.4,'panel',{h:1.7,col:0xc9c6bb}],[86.2,-12]]],
   [],[[13,-13,18,8,NORFOLK],[22,-5.2,9,10,LIMBS],[40,9,8,7,DENSE],[20,9,9,8,DENSE]]],
  [[[7759.7,8761],[7639.6,8739.1]], // Myrtle Road
   [[[m(8738,40),'bars',GREENRAILS],[66.6,5.7,'bars',GREENRAILS],[67,9]],[[30.4,-9.9,'wall',{h:2.2,col:0xa9a49a}],[35.8,-7.9]]],
   [[50,-14,white(0xeceeee,0x5f5148,2)]],[[42,7.6,6,6,DENSE],[48,7.4,5.6,6,DENSE],[55,7.6,6,6,DENSE],[62,7.6,5.6,6,DENSE]]],
  [[[7744.5,8838.5],[7736.5,8839.7],[7728.8,8842.8],[7706.7,8855.4],[7687.8,8865.6],[7653.3,8887.4],[7609.8,8915.2]], // Mains Avenue
-  [[[73.4,-5.6,'bars',{h:1.8,col:0x23282a}],[84,-5.4,'way',{h:1.8,col:0x23282a}],[89,-5.4,'bars',{h:1.8,col:0x23282a}],[95,-5.4,'bars',{h:1.8,col:0x23282a}],[95.4,-13]],[[54.4,7.5,'bars',GREENRAILS],[54.6,5.6,'bars',GREENRAILS],[72,5.6,'wall',{h:1.6,col:0x9d9a92}],[95.4,5.6,'wall',{h:1.6,col:0x9d9a92}],[96,9.2]]],
+  [[[[7681.7,8884.9],'bars',{h:1.8,col:0x23282a}],[73.4,-5.6,'bars',{h:1.8,col:0x23282a}],[84,-5.4,'way',{h:1.8,col:0x23282a}],[89,-5.4,'bars',{h:1.8,col:0x23282a}],[95,-5.4,'bars',{h:1.8,col:0x23282a}],[95.4,-13]],[[54.4,7.5,'bars',GREENRAILS],[54.6,5.6,'bars',GREENRAILS],[59,5.6]],[[67.8,5.6,'bars',GREENRAILS],[72,5.6,'wall',{h:1.6,col:0x9d9a92}],[95.4,5.6,'wall',{h:1.6,col:0x9d9a92}],[96,9.2]]],
   [[88,-18,white(0xe6dcc4,0x8e4438)],[81,15,white(0xb9c3cf,0x8f979b,2)]],[[76,-8.6,8,7,PALM],[62,9,19,9,NORFOLK],[70,8.4,9,6,PALM],[91,-8,7,7,LEAFY]]],
  [[[7744.5,8838.5],[7752.5,8837.7],[7796,8838.4],[7830.4,8841],[7854.5,8842.4],[7911.4,8843.7]], // Summerley Road
   [[[60.6,6.9,'bars',WHITEWALL],[61,5.5,'bars',WHITEWALL],[86.4,5.5,'bars',WHITEWALL],[87,6.7]],[[41.6,-5.2,'mesh',MESH],[73.6,-5.2]]],
@@ -150,7 +150,7 @@ const SIDE=[
   [[[43,-5.5,'wall',PALEWALL],[52,-5.5,'way',{h:1.7,col:0x5a3426}],[57,-5.5,'wall',PALEWALL],[74,-5.5,'wall',PALEWALL],[74.4,-16.8]],[[m(8983.4,-11),'bars',REDBRICK],[13.4,6,'bars',REDBRICK],[76.6,6,'bars',REDBRICK],[77.2,12.5]]],
   [[76,-20,white(0xf0f0ed,0x45474a,2)],[84,18,white(0xe9e4d8,0x6a5a50)]],[...[42,48.4,55,61,67.6,73].map((s,i)=>[s,8.4,7.4+i%3,7,i%2?LEAFY:DENSE])]],
  [[[7708.7,9062.5],[7789.3,9064.6]], // Hillbrow Road
-  [[[34,-5.5,'wall',PRECAST],[52.4,-5.5,'wall',PRECAST],[53,-12.2]],[[m(9053.4,-30),'panel',PICKETS],[48.4,5.6,'panel',PICKETS],[49,15.4]]],
+  [[[34,-5.5,'wall',PRECAST],[52.4,-5.5,'wall',PRECAST],[53,-12.2]],[[[7738.2,9069.0],'panel',PICKETS],[48.4,5.6,'panel',PICKETS],[49,15.4]]],
   [[62,-17,white(0xeceae4,0x6f6a62,2)],[59,20,white(0xc9cdd0,0x7b7a74)]],[[26,-7.6,8,8,DENSE],[44,8.4,9,8,LEAFY],[38,8,7,7,LEAFY]]],
  [[[7700.3,9153.8],[7746.9,9158.5],[7759.6,9157.9],[7797.3,9153],[7852.7,9146.5]], // Auburn Road
   [[[33.6,-9.4,'wall',GREYBRICK],[34.8,-5.6,'wall',GREYBRICK],[60,-5.6,'wall',ICE],[72.6,-5.6,'wall',ICE],[73.2,-7]],[[m(9148.4,-36),'wall',MINT],[46.4,7.4]]],
@@ -162,8 +162,8 @@ const SIDE=[
   [[[m(9223.4,-36),'wall',ICE],[57,-5.4,'wall',ICE],[73.4,-5.4,'wall',ICE],[74,-14.6]],[[m(9237.4,-40),'bars',{h:1.7,col:0x35606a,low:[.8,0x9a5a46]}],[79.4,6.4,'bars',{h:1.7,col:0x35606a,low:[.8,0x9a5a46]}],[79.8,13.2]]],
   [[65,-18,{...white(0xf3f3f0,0x9a5a4a),more(k){if(k.road&&k.l>6)k.gable('curl',k.at(0),3.1,2.6,2.2,0xf3f3f0,WHITE)}}]],[[45,9.4,9,10,LIMBS],[56,9.6,9,10,LIMBS],[67,9.4,9,10,LIMBS],[52,-8,6,6,LEAFY]]],
  [[[7691.3,9273.5],[7684.8,9275.3],[7678.8,9279.8],[7658.8,9303.1],[7634.2,9334.1],[7595.6,9389.4]], // Aliwal Road
-  [[[m(9271,32),'wall',PALEWALL],[37,6.4,'wall',PALEWALL],[64.4,6.4,'wall',PALEWALL],[65,15]],[[38,-5.6,'wall',BROWNBRICK],[65,-5.6,'wall',BROWNBRICK],[65.6,-9.2]]],
-  [],[...[36,44,52,60].map((s,i)=>[s,5,9+i%2,8,FIG]),[46,-8,8,8,LEAFY],[56,-8.4,8,8,LEAFY]]],
+  [[[[7662.4,9288.9],'wall',PALEWALL],[37.4,6.4]],[[46.4,6.4,'wall',PALEWALL],[64.4,6.4,'wall',PALEWALL],[65,15]],[[38,-5.6,'wall',BROWNBRICK],[65,-5.6,'wall',BROWNBRICK],[65.6,-9.2]]],
+  [],[...[36,48,54,60].map((s,i)=>[s,5,9+i%2,8,FIG]),[46,-8,8,8,LEAFY],[56,-8.4,8,8,LEAFY]]],
  [[[7771,9576],[7746.7,9576.8],[7740.1,9576.8],[7732.5,9575.6],[7725.8,9573.6],[7718,9570.4],[7711,9566.5],[7679.5,9543.2],[7628.5,9503.5]], // Riverstone Road
   [[[43,6.8,'bars',{h:1.7,col:0xa3aaac,type:17}],[84,6.8,'bars',{h:1.7,col:0xa3aaac,type:17}],[84.4,9.4]]],[],[[60,9,8,8,LEAFY],[72,8.8,8,8,DENSE]]],
 ]
