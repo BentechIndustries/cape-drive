@@ -348,6 +348,7 @@ function dressFronts(rows,list,mine){
 // what with: 1 paving (as it is without), 2 red brick, 4 tar, 6 sand, 7 grass, 14 concrete. A sixth value of 1 covers what is paved as well
 function pave(ground,list){
  let quads=list.flatMap(([s0,s1,d0,d1,to=1,all])=>{let out=[];for(let s=s0;s<s1;s+=80){let e=min(s+80,s1),q=[spot(s,d0),spot(e,d0),spot(e,d1),spot(s,d1)].map(q=>[q[0]*10,q[1]*10]),xs=q.map(v=>v[0]),zs=q.map(v=>v[1]);if(turn(q)<0)q.reverse();out.push({q,to,all,box:[min(...xs),max(...xs),min(...zs),max(...zs)]})}return out})
+ for(let k=max(0,...list.map(q=>q[4]||1));k--;)ground[k]??=[[],[]] // no holes in the list below a surface that this square did not have yet
  let add=([v,ix],p)=>{let n=v.length/2;for(let q of p)v.push(round(q[0]*100)/100,round(q[1]*100)/100);for(let i=2;i<p.length;i++)ix.push(n,n+i-1,n+i)}
  for(let from of [7,8,1,2,3,4,5]){
   let here=quads.filter(o=>o.to!==from&&(from>6||o.all)),layer=ground[from];if(!here.length||!layer?.[1].length)continue
@@ -386,6 +387,13 @@ const things={
   box_(thick/2,-.4,h);box_(thick/2+.04,h,h+.07)
   if(pillars)for(let [e,on] of [[A,!j],[B,j===n-1&&i===corners.length-2]])if(on){let t=store('trim',x,z),g=gnd(...e);block(t,...e,g-.3,h+.65,.42,.42,nx,nz,C,8,.3);block(t,...e,g+h+.35,.1,.52,.52,nx,nz,C,13,.3)}
   furniture.push([...A,...B,thick/2,false])}]})}),
+ // the old wall of a bridge from corner to corner: concrete, solid below, a heavy rail on short blocks above, and a thick block at either end
+ parapet:(corners,c=0x98917f)=>corners.slice(1).flatMap((b,i)=>{let [p,q]=[corners[i],b].map(v=>v[1]>2e3?v:spot(...v)),l=hypot(q[0]-p[0],q[1]-p[1]),n=ceil(l/2.6),last=corners.length-2;return Array.from({length:n},(_,j)=>{let [A,B]=[j/n,(j+1)/n].map(t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]),x=(A[0]+B[0])/2,z=(A[1]+B[1])/2;return [x,z,2,()=>{
+  let L=l/n,ux=(q[0]-p[0])/l,uz=(q[1]-p[1])/l,nx=-uz,nz=ux,ga=gnd(...A),gb=gnd(...B),P=(k,o,y)=>[A[0]+ux*k+nx*o,ga+(gb-ga)*k/L+y,A[1]+uz*k+nz*o]
+  let bar=(k0,k1,o,y0,y1,c)=>{c=seen(c);for(let v of [-1,1]){piece([P(k0,o*v,y0),P(k1,o*v,y0),P(k1,o*v,y1),P(k0,o*v,y1)],[nx*v,0,nz*v],c,8);let k=v<0?k0:k1;piece([P(k,-o,y0),P(k,o,y0),P(k,o,y1),P(k,-o,y1)],[ux*v,0,uz*v],c,8)}piece([P(k0,-o,y1),P(k1,-o,y1),P(k1,o,y1),P(k0,o,y1)],[0,1,0],c,13);if(y0>.3)piece([P(k0,-o,y0),P(k1,-o,y0),P(k1,o,y0),P(k0,o,y0)],[0,-1,0],c,13)}
+  let dark=new T.Color(c).multiplyScalar(.86).getHex();bar(0,L,.15,-.4,.55,c);bar(0,L,.19,.72,.96,c);for(let k of [.25,.75])bar(L*k-.2,L*k+.2,.13,.55,.73,dark)
+  for(let [on,k0,k1] of [[!i&&!j,-.06,.9],[i===last&&j===n-1,L-.9,L+.06]])if(on)bar(k0,k1,.24,-.4,1.08,c)
+  furniture.push([...A,...B,.19,false])}]})}),
  // the steel hoops round a young street tree
  guard:(s,d,c=0x8b9298)=>placed(s,d,1,({x,z,g})=>{for(let i=0;i<6;i++){let t=i*PI/3;block(store('trim',x,z),x+.36*cos(t),z+.36*sin(t),g-.05,1.1,.035,.035,1,0,seen(c),13,.3)}let {level,turned}=CITY.mason;level(g);for(let y of [.5,.98])turned('trim',x,z,[[.35,y],[.385,y],[.385,y+.04],[.35,y+.04]],10,seen(c).getHex());solidAt(x,z,.4)}),
  // a board on posts beside the road, from s0 to s1, its foot at height y: words are [text, share of the length from its north end where the middle is, y, size, width, colour]
