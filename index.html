@@ -5755,10 +5755,13 @@ function offMap(x,z,r=.3){
 
 // ---------------------------------------------------------------- on foot: moving
 const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
-const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,sneak:false,tapped:false,skid:false,legs:0,lifting:0,dived:-9,slide:0,lean:0,brace:-9,tuck:null,dodge:null,lead:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,hung:0,both:false,loose:-1,stuck:0,lowered:false,snatch:0,brake:9,sure:false,brink:false,nudge:0,nudged:false,rock:0,rocking:0,shaken:0,kicks:false,stamp:0,peek:0,pull:1}
+const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,ran:0,sprung:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,sneak:false,tapped:false,skid:false,legs:0,lifting:0,dived:-9,slide:0,lean:0,brace:-9,tuck:null,dodge:null,lead:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,hung:0,both:false,loose:-1,stuck:0,lowered:false,snatch:0,brake:9,sure:false,brink:false,nudge:0,nudged:false,rock:0,rocking:0,shaken:0,kicks:false,stamp:0,peek:0,pull:1}
 // what city/flow.js moves: how fast the eye goes down (dipping, ducking) and up (rising), the lean into a turn, and when Space was last
 // pressed (want), the feet last left an edge (left) and a hand a wall (beside). head: a way off for the eye, right, up and forward
 const STEADY={dipping:0,ducking:0,rising:0,bank:0,want:-9,left:-9,beside:null,pace:0};Object.assign(hero,STEADY,{head:[0,0,0],hips:0,stance:0})
+// Wall runs may not add up to a way up: each leap off a wall carries less high than the one before, in m/s, and after so many
+// runs the next ones only go down. Ground under the feet or a real hold for the hands gives all of it back (ran, sprung).
+const WALL_LEAPS=[4.4,3.2,1.8],WALL_RUNS=3
 const EARLY=.16,LATE=.15 // seconds that Space still counts, pressed before the feet are down or after they ran off an edge
 let diveLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
@@ -6585,6 +6588,7 @@ function onFoot(dt,up,down,jump){
  // on top of a barrier with a deep drop behind it, a W still held from the climb stops for a moment
  if(h.brink){if(f<=0||jump||h.mode!=='foot'&&h.mode!=='move'||h.mode==='foot'&&(holdBack(dt,2*NUDGE)||![.5,.9,1.3].some(d=>floorAt(person.x+lx*d,person.z+lz*d,h.y+.3)<h.y-DEEP)))h.brink=false;else f=0}
  let wx=(s*cos(yaw)+f*lx)/n,wz=(-s*sin(yaw)+f*lz)/n,X=person.x,Z=person.z,Y=h.y
+ if(h.grounded||h.mode==='hang'||h.mode==='perch'||h.mode==='climb'&&h.pipe)h.ran=h.sprung=0
  h.cool=Math.max(0,h.cool-dt);h.pace=Math.max(hypot(vx,vz),h.pace-dt*9)
  if(h.mode!=='foot'){h.tuck=h.dodge=null;endSlide();h.tall=TALL}
  if(h.mode==='sit')(CITY.passenger?.on?CITY.passenger:CITY.buses).sit(dt,f||s||press)
@@ -6733,14 +6737,14 @@ function onFoot(dt,up,down,jump){
   if(busy){h.want=-9;h.legs=h.lifting=0;if(h.mode==='move'&&h.move.way){h.move.t=dt;CITY.flow.carry(h.move)}} // the first bit of a vault, so that nobody stands still for a step
   else{
    if(hung){h.y=Y+=hung;h.duck+=hung}
-   if(press&&!h.grounded&&(h.run||h.clock-h.beside?.at<LATE)){let w=h.wall||h.beside;vx+=w.nx*4;vz+=w.nz*4;CITY.flow.push(4.4-vy);vy=4.4;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=h.beside=null;h.want=-9;freeHands()}
+   if(press&&!h.grounded&&(h.run||h.clock-h.beside?.at<LATE)){let w=h.wall||h.beside;vx+=w.nx*4;vz+=w.nz*4;let up=Math.max(vy,WALL_LEAPS[h.sprung++]||0);CITY.flow.push(up-vy);vy=up;impactSound('jump',4,person);h.run=0;h.cool=.3;h.wall=h.beside=null;h.want=-9;freeHands()}
    else if(press&&(h.grounded||h.clock-h.left<LATE&&vy<=0)&&!h.tuck&&stand){endSlide();h.sneak=h.skid=h.clock-h.dived<.12;h.legs=h.lifting=0;h.tall=TALL;CITY.flow.push(4.55-vy);vy=4.55;h.grounded=false;h.took=h.y;h.air=0;h.leap=true;h.want=h.left=-9;impactSound('jump',4,person)} // C pressed with Space counts for the jump
    // running along a wall
    if(!h.grounded&&!h.run&&!h.cool&&!h.tuck&&!h.skid&&keys.shift&&f>0&&go>4&&vy<2.6&&h.air>.12&&h.y-floorAt(X,Z,h.y+.1)>.35){
     let ux=vx/go,uz=vz/go
     for(let i of [-1,1]){let hit=runWall(-uz*i,ux*i,1,HAND_UP+.35);if(!hit)continue // it goes up a little first
      let along=Math.abs(ux*hit[1]+uz*hit[2]);if(along>.6)continue
-     h.run=1.25;h.side=i;h.wall={nx:hit[1],nz:hit[2]};vy=Math.max(vy,1.5);break}}
+     h.run=1.25;h.side=i;h.wall={nx:hit[1],nz:hit[2]};vy=Math.max(vy,h.ran++<WALL_RUNS?1.5:-.8);break}}
    if(h.run){
     let i=h.side,w=h.wall,go=clamp(Math.abs(vx*w.nz-vz*w.nx),6.2,7.4),tx=-w.nz*-i,tz=w.nx*-i,hit=null;if(tx*vx+tz*vz<0){tx=-tx;tz=-tz}
     hit=runWall(-w.nx,-w.nz,1.1);h.run-=dt

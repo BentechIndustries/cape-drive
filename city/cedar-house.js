@@ -96,8 +96,8 @@ near(S,12.7,71.2,7,()=>{let WOOD=0xc4713a,g=Math.max(S.level(9.8,70),S.level(15.
  let wall=(d,o,w,l,y,h)=>slab(S,'trim',d,o,g+y,h,w,l,WOOD,21);wall(12.7,72.5,5.8,.1,0,2.5);for(let d of [9.85,15.55])wall(d,71.55,.1,2,0,2.6);wall(12.7,70.6,5.8,.1,0,1);wall(10.75,70.6,1.9,.1,1,1.65);wall(14.75,70.6,1.7,.1,1,1.65);wall(12.8,70.6,2.3,.1,2.2,.45)
  slab(S,'trim',12.7,70.25,g+.98,.07,5.8,.6,0xb5652f,21);slab(S,'trim',12.7,71.1,g+2.65,.14,6.6,4,0xb5652f,21);slab(S,'trim',12.7,69.12,g+2.5,.24,6.6,.06,WOOD,21);for(let d of [9.6,15.8])slab(S,'trim',d,69.2,g,2.6,.12,.12,WOOD,13)
  slab(S,'trim',12.8,72.4,g+.02,2.4,2.6,.08,0x3b2f27,13);slab(S,'trim',13.45,72,g+.02,1.95,.7,.6,0x20262a,13);slab(S,'trim',13.45,71.68,g+.5,1.2,.55,.04,0xb9d3da,13);slab(S,'trim',13.45,71.67,g+1.75,.18,.62,.05,0xb23a30,13)
- for(let [d,l] of [[14.8,['Chips  R12','Chocolates  R10','Lollipops  R3','Sandwiches  R12','Fruit roll  R15']],[10.7,['Cool drink  R12','Iced tea  R16','Juice  R10','Lemon lime  R6','Ice cream  R5']]]){let b=T_(d,70.55);M.box_('trim',b,0,-.02,1.12,1.5,1.4,.05,0x2c3032,13);l.forEach((t,i)=>M.words(t,T_(d,70.5),0,2.34-i*.255,1.3,.19,'#e4e6e2'))}
- for(let i=0;i<4;i++)slab(S,'trim',11.7+i*.36,69.6,g,.3,.32,.24,[0x3f8a4a,0xd07a2c,0xa8322c,0x8a4a9c][i],13);for(let d of [9.6,15.8])solid(S,[d,69.2],[d,69.2],.08);solid(S,[9.8,71.5],[15.6,71.5],1)
+ for(let d of [14.8,10.7])M.box_('trim',T_(d,70.55),0,-.02,1.12,1.5,1.4,.05,0x2c3032,13) // the chalkboards, wiped clean
+ for(let d of [9.6,15.8])solid(S,[d,69.2],[d,69.2],.08);solid(S,[9.8,71.5],[15.6,71.5],1)
  let b=S.level(17,69.2);slab(S,'trim',17,69.4,b-.05,1.05,.55,.65,0xe8b52a,13);slab(S,'trim',17,69.4,b+1,.08,.6,.72,0xd9a51f,13);solid(S,[17,69.4],[17,69.4],.35)})
 bench(S,18.6,68.9)
 // ---------------------------------------------------------------- the classrooms with green roofs, and a white roof on posts
@@ -112,12 +112,12 @@ near(S,69,41,16,()=>{marks([64.2,30.9,74.2,30.9],[64.2,52.6,74.2,52.6],[64.2,30.
 near(S,64.2,18,14,()=>{marks([58.8,7.2,69.8,7.2],[58.8,28.6,69.8,28.6],[58.8,7.2,58.8,28.6],[69.8,7.2,69.8,28.6],[58.8,17.9,69.8,17.9],[61.2,7.2,61.2,10.4],[67.4,7.2,67.4,10.4],[61.2,10.4,67.4,10.4],[61.2,25.4,67.4,25.4],[61.2,25.4,61.2,28.6],[67.4,25.4,67.4,28.6])
  for(let o of [7.4,28.4])for(let [p,q] of [[62.6,66]]){let g=S.level(64.3,o);for(let d of [p,q])stick(S,d,o,2.1,.09,0xf0efe9);slab(S,'trim',64.3,o,g+2.02,.09,3.4,.09,0xf0efe9,13)}})
 near(S,47,30.3,4,()=>marks([44.7,30.3,49.3,30.3],[47,28.1,47,32.5]));near(S,33.4,33,5,()=>marks([31,30.3,35.8,30.3],[31,35.7,35.8,35.7],[31,30.3,31,35.7],[35.8,30.3,35.8,35.7],[33.4,30.3,33.4,35.7],[31,33,35.8,33]))
-// the net round the green court, open towards the yard
-const NET={h:3.6,col:0x2f8a74,post:0x8b9296,piers:3.2}
+// the net round the green court, open towards the yard. Nobody can get over a thin fence with a drop of more than 2.6 m behind it
+const NET={h:2.5,col:0x2f8a74,post:0x8b9296,piers:3.2}
 lines_(S,[[60.6,29.3,'mesh',NET],[58.1,29.3,'mesh',NET],[58.1,6.6,'mesh',NET],[70.4,6.6,'mesh',NET],[70.4,29.3,'mesh',NET],[63.4,29.3]])
 // tables with benches, where the pupils eat
 const eat=(d,o,turn=0)=>{let K=frame(...S.at(d,o),S.deg+turn);near(K,0,0,2,()=>{let g=K.level(0,0);slab(K,'trim',0,0,g+.7,.06,1.8,.75,0x7c8082,13);for(let s of [-1,1]){slab(K,'trim',0,s*.68,g+.42,.05,1.8,.28,0x7c8082,13);slab(K,'trim',s*.6,0,g-.05,.75,.09,1.2,0x5e6264,13)}solid(K,[-.6,0],[.6,0],.5)})}
-for(let [d,o,t] of [[8.9,33.6,90],[8.9,38,90],[9.4,43.6,90],[12.2,43.6,90],[9.2,49.4,90],[11.8,39,0],[14.4,41,0],[61.6,33.6,0],[61.6,36.4,0],[61.6,39.2,0],[46.2,25.6,8],[49.8,25.6,-5],[53.4,25.6,0],[41.8,24.4,-20],[70.6,57.6,20],[75.6,58.4,0]])eat(d,o,t)
+for(let [d,o,t] of [[61.6,33.6,0],[61.6,36.4,0],[61.6,39.2,0],[46.2,25.6,8],[49.8,25.6,-5],[53.4,25.6,0],[41.8,24.4,-20],[70.6,57.6,20],[75.6,58.4,0]])eat(d,o,t)
 
 // ---------------------------------------------------------------- walls, gates and signs
 const LOW={h:1.95,foot:1.15,wall:REDBRICK,brick:1,piers:3.6,zap:1},BLACK={h:2.1,col:DARK,piers:2.6,zap:1},SLAB={h:2,col:PANEL,post:PANEL,rail:.25,piers:2.4,zap:1},DOOR={h:2.1,type:17,col:DARK,pier:REDBRICK,brick:1},SIGN={h:1.95,col:0x787a86,cap:0x8b8d96,t:.3,zap:1}

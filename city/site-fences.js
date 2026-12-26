@@ -30,7 +30,7 @@ const REAL={"Rondebosch Boys' High School":(x,z)=>z<5760&&x<8530?'clinker':z>600
  'Grove Primary Grade R':()=>'brick','Claremont Primary School':()=>'mesh','Claremont High School':()=>'white','Livingstone High School':()=>'mesh',
  'Abbotts College Claremont':(x,z)=>z<7575?'white':'palisade','Newlands Main Substation':()=>'brickwall',
  "Sans Souci Girls' High School":(x,z)=>x>7175?'clipped':'mesh','Hoërskool Groote Schuur':()=>'railings','Laerskool Groote Schuur':(x,z)=>x>8180?'white':'palisade',
- "Rustenburg Girls' Junior School":(x,z)=>z>4740&&x>7870?'highwhite':x>7918&&z>4726?'named':x>7922?'capped':x>7870&&z<4662?'railings':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade',
+ "Rustenburg Girls' Junior School":(x,z)=>z>4740&&x>7870?'highwhite':x>7918&&z>4726?'named':x>7922?'capped':x>7870&&z<4662?'railings':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade','Vista Nova Special Needs School':()=>'plinth',"Red Cross War Memorial Children's Hospital":()=>'palisade',
  'Cape Town High School':(x,z)=>z<1678||x>2790?'green':z>1774&&x<2752?'plaster':'front'} // the long white wall round the corner of Orange and Hatfield Street
 const kloof=(x,z)=>{let st=CITY.kloof;return !!st&&st.near(x,z)&&Math.abs(st.along(x,z)[1])<16} // the side of Kloof Street
 REAL['Hoërskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'terrace':'palisade';REAL['Laerskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'amber':'palisade'

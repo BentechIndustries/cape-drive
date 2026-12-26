@@ -102,6 +102,10 @@ function press(o){
  let u=o.userData;if(since<AGAIN)return true
  if(u.left<1){CITY.response.tell('The can is empty');weapons.drop();return true}
  u.left--;since=0;met=new Set();gunfire.play('hiss',cam.position,.8);return true}
+// R in time: a burst straight into their eyes, while the left arm keeps their blow away
+function counter(o,well,go){
+ let u=o.userData;if(go){u.left--;since=0;met=new Set();gunfire.play('hiss',cam.position,.8)}
+ return go||u.left>0?'press':''}
 function step(dt,o){
  since+=dt;let on=since<BURST&&weapons.inHand==='spray';raised+=((since<BURST+.25?1:0)-raised)*(1-Math.exp(-dt*17));if(!on||since<.06)return
  cam.getWorldDirection(way);mist(o,dt)
@@ -113,7 +117,7 @@ const f=V3()
 function pose(i,mix,ready,fingers){
  if(!i)return false
  let k=raised,b=.005*sin(clock*2.3),v=HOLD.map((a,j)=>a+(OUT[j]-a)*k);f.set(-.08*k-.12*(1-k),.1-.05*k,-1).normalize();mix(v[0],v[1]+b,v[2],f.toArray(),[-1,.05,.1],fingers,1);return true}
-weapons.kind('spray',{name:'pepper spray',word:'Spray',use:'Spray',make,press,step,pose,better:(a,b)=>a.userData.left>b.userData.left,spent:o=>o.userData.left===0,
+weapons.kind('spray',{name:'pepper spray',word:'Spray',use:'Spray',make,press,counter,step,pose,better:(a,b)=>a.userData.left>b.userData.left,spent:o=>o.userData.left===0,
  taken(o){o.userData.left??=Math.round(chance(...FILLED));since=9;raised=0},
  fit(o){o.position.set(0,-.028,.082);o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V3(0,-1,0),V3(1,0,0),V3(0,0,1)))}, // upright in the fist, the thumb on top
  belt(o,q,k){o.position.copy(q[3]).addScaledVector(k,.06);o.position.y+=.05;o.quaternion.setFromUnitVectors(V3(0,1,0),vA.set(k.x*.12,1,k.z*.12).normalize())}})

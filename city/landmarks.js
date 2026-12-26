@@ -533,6 +533,11 @@ const AQUA=grid(3029,-934.4,.4793,.8777),AQUB=grid(2979.1,-842.3,-.627,-.779),OR
 function vault(f,a0,a1,b0,b1,y,h,colour,n=10){let m=(b0+b1)/2,w=(b1-b0)/2,P=(a,i)=>at3(f,a,m-w*cos(PI*i/n),y+h*sin(PI*i/n)),k=Math.round((a1-a0)/2.6)
  for(let i=0;i<n;i++){let t=PI*(i+.5)/n;for(let j=0;j<k;j++){let p=a0+(a1-a0)*j/k,q=a0+(a1-a0)*(j+1)/k;face('shell',[P(p,i),P(q,i),P(q,i+1),P(p,i+1)],[f.uz*cos(t),sin(t)+.02,-f.ux*cos(t)],j%2?colour:0x2d6bb0)}}
  for(let [a,s] of [[a0,-1],[a1,1]])for(let i=0;i<n;i++)face('shell',[P(a,i),P(a,i+1),at3(f,a,m,y)],aside(f,s),colour)}
+// the same on a round wall of radius r: a reaches w to either side and b reaches d, but nowhere past the circle, and the ends come straight down to y
+function roundVault(f,r,w,d,y,h,colour,n=12){let k=Math.round(w*2/2.6),E=i=>{let b=-d*cos(PI*i/n);return [Math.min(w,Math.sqrt(r*r-b*b)),b,y+h*sin(PI*i/n)]}
+ for(let i=0;i<n;i++){let [a,b,u]=E(i),[A,B,v]=E(i+1),t=PI*(i+.5)/n
+  for(let j=0;j<k;j++){let p=2*j/k-1,q=2*(j+1)/k-1;face('shell',[at3(f,a*p,b,u),at3(f,a*q,b,u),at3(f,A*q,B,v),at3(f,A*p,B,v)],[f.uz*cos(t),sin(t)+.02,-f.ux*cos(t)],j%2?colour:0x2d6bb0)}
+  for(let s of [-1,1])face('shell',[at3(f,s*a,b,y),at3(f,s*A,B,y),...(v>y+.01?[at3(f,s*A,B,v)]:[]),...(u>y+.01?[at3(f,s*a,b,u)]:[])],aside(f,s),colour)}}
 function aquarium(p){
  let f=AQUA,g=AQUB,H=9.2;Y=gnd(3040,-900)
  around(p,(x,z,l,nx,nz)=>{let a=f.back(x,z),drum=hypot(x-3018.5,z+911)<15.5
@@ -543,13 +548,13 @@ function aquarium(p){
   for(let i=0;i<=n;i++){let t=(i/n-.5)*(l-.9);block(store('trim',x,z),x+t*nz+nx*.18,z-t*nx+nz*.18,Y-1,H+.7,.9,.45,nx,nz,C3(0xa06f59),8,.3)}})
  flat(p,H-.15,0x8d918c)
  // green sheds: three ridges over the big tanks, one along the quay side, a flat green wing in the middle
- let sheds=[[27,64.5,17,28.6],[27,64.5,28.6,40.2],[27,64.5,40.2,51.4],[29,64.5,1,15.5]];for(let [a0,a1,b0,b1] of sheds)hip(f,a0,a1,b0,b1,H,3.4,VERDI,21,0,0,VERDI)
- for(let [a0,a1,b0,b1] of sheds.slice(0,3)){let m=(b0+b1)/2;face('trim',[[a0+4,.8],[a1-6,.8],[a1-6,4.6],[a0+4,4.6]].map(([a,d])=>at3(f,a,m+d,H+3.55-3.4*d/5.8)),up,0x26303f)}
- mass(f,4,26,34,58,H-.2,H+1.6,VERDI,{type:21,top:VERDI});mass(f,1,26,.6,5,H-.2,H+.9,VERDI,{type:21,top:VERDI})
+ let sheds=[[27,64.5,17,28.6],[27,64.5,28.6,40.2],[27,64.5,40.2,51.4],[32.3,64.2,1,15.5]];for(let [a0,a1,b0,b1] of sheds)hip(f,a0,a1,b0,b1,H-.2,3.6,VERDI,21,0,0,VERDI) // everything on the roof starts a little below it, so that nothing is open underneath
+ for(let [a0,a1,b0,b1] of sheds.slice(0,3)){let m=(b0+b1)/2;face('trim',[[a0+4,.8],[a1-6,.8],[a1-6,4.6],[a0+4,4.6]].map(([a,d])=>at3(f,a,m+d,H+3.55-3.6*d/5.8)),up,0x26303f)}
+ mass(f,4.3,26,34,58,H-.2,H+1.6,VERDI,{type:21,top:VERDI});mass(f,1,26,.6,4.8,H-.2,H+.9,VERDI,{type:21,top:VERDI})
  mass(g,1.5,21,12,33,H-.2,H+2.2,0x4a4744,{top:0x3f4245});mass(g,40,62,3,27,H-.2,H+.8,0xd9d4c6,{top:0x707574});for(let i=0;i<5;i++)panels(g,44+i*4,15,H+.9,3.2,18)
  // the canvas: a wide vault over the round tank, two smaller ones by the marina side
- {let r=13,c=[3018.5,-911],q=grid(c[0],c[1],.877,.48);turned('shell',c[0],c[1],[[14.2,H-.3],[14.2,H+1.5],[13.6,H+1.5]],28,0xe9e6dc);vault(q,-r*.86,r*.86,-r*.82,r*.82,H+1.4,4.6,CANVAS,12)}
- vault(g,24,42,10,25,H-.1,4.4,CANVAS);vault(g,2,19,1.5,11.5,H-.1,3.6,CANVAS)
+ {let c=[3018.81,-911.46],R=13.75;turned('shell',...c,[[R-.5,H-.3],[R+.2,H-.3],[R+.2,H+1.5],[.01,H+1.5]],28,0xe9e6dc);roundVault(grid(...c,.877,.48),R-.4,11.2,10.7,H+1.4,4.6,CANVAS)}
+ vault(g,24,42,10,25,H-.2,4.5,CANVAS);vault(g,2,19,1.5,11.5,H-.2,3.7,CANVAS)
  // the way in, facing Dock Road
  let d=grid(...f.at(13.5,-3.4),f.ux,f.uz)
  box_('shell',f,13.5,-1.6,3.9,12,.4,3.6,0x245c9e);for(let a of [8.2,18.8])column(f,a,-3,-.4,3.9,.2,0xe9e6dc,10);words('TWO OCEANS AQUARIUM',d,0,4.9,13,1.25,'#ffffff','#245c9e')

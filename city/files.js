@@ -261,6 +261,7 @@ place-kit
 near 7780 5360 8060 5580: rouwkoop-churches
 near 7800 11330 8330 11660: lidford-road
 near 8330 5630 9200 6560: rondebosch-boys
+near 9100 3980 9860 7540: milner-road
 near 7770 4400 8000 4680: baxter college-of-music
 near 7780 4600 8000 4840: rustenburg-junior
 newlands-forries
@@ -277,6 +278,7 @@ near 4900 10500 6250 12700: constantia-east
 near 3850 11750 4500 12350: high-constantia
 near 6560 6800 7100 7290: vineyard feldhausen st-bernards
 near 8530 9110 8630 9205: cedar-house
+near 8110 9500 8220 9590: cedar-prep
 genadendal-plan
 near 7350 5270 7565 5710: genadendal
 bowl-tall
