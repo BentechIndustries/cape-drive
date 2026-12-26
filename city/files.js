@@ -223,6 +223,7 @@ worn-data
 who
 lions-head
 underpasses
+steurhof-subway
 near 3700 -920 8660 13600: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
