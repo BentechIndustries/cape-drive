@@ -55,8 +55,9 @@ const ROWS=[
  [1207,-27,{...home,floors:1,wall:0xe9e7e1,trim:WHITE,roof:0x8d8172}],
  [1307,-19,{...homes_,floors:3,wall:0xe6d5ca,trim:0xf0e9e2,bay:3.4,frac:.4,kind:4,roof:0xb24d38}],
  [1358,-22,{...plain,floors:5,high:3,shops:false,wall:0xb8b4a6,trim:0xc9c5b7,bay:3.2,frac:.5,rails:'solid',whole:false,top:.6,pergola:0x54291f}],
- [1238,-30,{...plain,floors:3,wall:0xc7a35c,brick:true,trim:WHITE,bay:3.4,frac:.45,shops:false}],
- [1388,-12,{...home,floors:1,high:3.6,wall:0xe3dfd4,trim:WHITE,roof:0x6b4a3a}], // the shop at the crossing, whose front is in city/rondebosch-road.js
+ [1117.6,-69,{...homes_,floors:5,wall:0xf1f0ec,trim:WHITE,bay:3.4,frac:.5,rails:'solid',whole:false,roof:0x6b4636}],
+ [1246,-35,{...plain,floors:3,wall:0xc7a35c,brick:true,trim:WHITE,bay:3.4,frac:.45,shops:false}],
+ [1388,-12,{...homes_,floors:1,high:3.4,wall:0xe3dfd4,trim:0x1b1c1f,bay:3.6,frac:.86,sill:.1,head:2.5,kind:3,roof:0x4d342a,outline:[[1382,-9.4],[1397.2,-9.4],[1397.2,-19],[1382,-19]]}], // the shop at the crossing, whose front is in city/rondebosch-road.js
  [1445,-22,{...homes_,floors:4,wall:0xe6dfcd,trim:WHITE,bay:3.6,frac:.6,rails:'solid',whole:true,reach:1.5,roof:0xb0683f}],
  [1515,-20,{...homes_,floors:4,wall:0xf0eee8,trim:0xa3714c,bay:3.4,frac:.5,rails:'solid',whole:false,roof:0x8f887e}],
  // ------------------------------------------------ the mountain side

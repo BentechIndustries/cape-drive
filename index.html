@@ -59,7 +59,7 @@ nav button+button{position:relative}
 </style>
 <style>
 #map{cursor:pointer}
-#atlas{position:absolute;inset:0;z-index:9;background:#9cc8d8}#atlas[hidden]{display:none}
+#atlas{position:absolute;inset:0;z-index:9;background:#296f80}#atlas[hidden]{display:none}
 #atlasSheet{width:100%;height:100%;cursor:grab;touch-action:none}#atlasSheet:active{cursor:grabbing}
 #atlasTools{position:absolute;right:20px;top:20px;display:flex;flex-direction:column;gap:6px}
 #atlasTools button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:10px;background:#14252aee;color:#fffcf4}#atlasTools button:hover{background:#2c4148}
@@ -77,13 +77,13 @@ nav button+button{position:relative}
 #waiting #art9{position:absolute;inset:0;background:center/cover no-repeat}#waiting #art9:not(.there){opacity:0}#art9:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#062419f2,#06241999 24%,transparent 45%)}
 #waiting.art{align-content:end;justify-items:start;gap:14px;padding:5vh 5vw;text-align:left}#waiting.art .logo{width:min(70vw,420px)}#waiting.art #load9{width:100%}
 #atlasNotes{position:absolute;left:20px;bottom:20px;display:flex;flex-wrap:wrap;gap:6px 16px;max-width:calc(100% - 40px);box-sizing:border-box;padding:10px 14px;border-radius:10px;background:#14252aee;font:500 12px Arial}
-#atlasNotes span{display:flex;align-items:center;gap:7px}#atlasNotes [hidden]{display:none}#atlasNotes u{width:12px;height:12px;border-radius:50%}#atlasNotes u.line{width:18px;height:4px;border-radius:2px}
+#atlasNotes span{display:flex;align-items:center;gap:7px}#atlasNotes [hidden]{display:none}#atlasNotes u{width:12px;height:12px;border-radius:50%}#atlasNotes .credit{font-size:11px;color:#c5d4d8}
 </style>
 <div id="waiting" class="on first"><div id="art9"></div><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg><div id="journey" class="on" role="status">Loading the city…</div><div id="load9" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
 <div id="atlas" role="dialog" aria-label="Map" hidden><canvas id="atlasSheet"></canvas>
 <div id="atlasGo" hidden><span id="atlasGoName" role="status"></span><button id="atlasGoNow">Fast travel here</button></div>
 <div id="atlasTools"><button id="atlasClose"></button><button id="atlasIn"></button><button id="atlasOut"></button><button id="atlasMe"></button></div>
-<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span><u class="line" style="background:#1fa79b"></u>Promenade</span><span id="atlasShut"><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="background:#6d3f9c"></u>Fast travel</span><span><u style="background:#a8500f;border-radius:0;transform:rotate(45deg) scale(.8)"></u>Landmark</span><span id="atlasIn9"><u style="background:#007749;border-radius:3px"></u>You can go in</span><span>Pick any spot for directions</span><span>© OpenStreetMap contributors</span></div></div>
+<div id="atlasNotes"><span><u style="background:#1268e8"></u>You</span><span id="atlasGolf"><u style="background:#e8481c"></u>Your Golf</span><span id="atlasShut"><u style="background:linear-gradient(#d3221f 4.5px,#fff 4.5px 7.5px,#d3221f 7.5px)"></u>Road closed</span><span><u style="box-sizing:border-box;background:#fff;border:3px solid #007749"></u>Fast travel</span><span><u style="background:#f0a040;border-radius:0;transform:rotate(45deg) scale(.8)"></u>Landmark</span><span id="atlasIn9"><u style="background:#007749;border-radius:3px"></u>You can go in</span><span id="atlasHint"></span><span class="credit">© OpenStreetMap contributors. Contains modified Copernicus Sentinel data</span></div></div>
 <style>
 #splash{position:fixed;inset:0;background:linear-gradient(90deg,#071922ee,transparent 85%),linear-gradient(0deg,#091c29a6,transparent);z-index:15;display:grid;align-content:center;padding:7vw;font-family:Arial}
 #splash[hidden],body.launching :is(header,footer,aside,nav,#dial,#touch,#roadCall){display:none!important}
@@ -190,7 +190,7 @@ if(r-l>10&&b-t>10){c.fillStyle='#b0a999';c.fillRect((r+l)/2,(b+t)/2,2.3,2)}}
 line(C,'#e8dbbe',.45)
 for(let p of beaches)line(p,'#edd5ae')
 line(poolGround,'#c58265')
-for(let p of pools)line(p,'#6ac7dc')
+for(let p of [...pools,...CITY.ponds.map(p=>p.shape)])line(p,'#6ac7dc')
 for(let p of gyms)line(p,'#637272')
 for(let [m,col] of batches.get(cube)){
 let e=m.elements
@@ -366,6 +366,7 @@ function cutLine(p){ // the pieces of a line on the Sea Point side
  swap(locations,locations.filter(([,x,z])=>!inGP(x,z)).concat(GP.things))
  beaches.push(...GP.beaches);L[0]=GP.L;swap(C,GP.C)
  for(let edit of CITY.edits)edit()
+ CITY.number()
  GP.inland=CITY.growEdge() // one line round Green Point and every city area
 }
 // The elevation table reads tree tops and stands as ground on the flat common, so there the ground is
@@ -636,6 +637,8 @@ deckCells=bucket(16)
 const onFreeway=(p,name)=>p[0][0]>2700&&p[0][0]<4900&&p[0][1]<1700&&p[0][1]>-700&&!/Barnard|Old Marine/.test(name)&&!(Math.hypot(p[0][0]-4234.7,p[0][1]-873.8)<3||Math.hypot(p[0][0]-4204.5,p[0][1]-899.2)<3)
 const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name,more],n)=>{
  let freeway=!more?.own&&onFreeway(p,name) // a deck that another file draws is no part of it, even in the same place
+ // where a ramp comes down to the ground it is as wide as the street that it runs into
+ if(freeway)for(let q of [p[0],p.at(-1)]){let [d,o]=roadAt(q[0],q[1]);if(q[3]<.3&&d<0&&Math.abs(o.w-(q[4]??w))<2)q[4]=o.w}
  let list=p.slice(1).map((q,i)=>{
   let o=p[i],l=hypot(q[0]-o[0],q[1]-o[1])||.01,h=(o[3]+q[3])/2,last=i===p.length-2
   // ramps and the lowest stretches stand on solid ground; an end that meets another deck reaches a little into it
@@ -644,6 +647,14 @@ const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name,more],n)=>{
  list.forEach((s,i)=>{let across=(a,b)=>{let x=a.dz+b.dz,z=-a.dx-b.dx,l=hypot(x,z)||1;return [x/l,z/l]};[s.ax,s.az]=across(list[i-1]||s,s);[s.bx,s.bz]=across(s,list[i+1]||s)
   let r=Math.max(s.w0,s.w1)/2+2;deckCells.add(Math.min(s.x,s.u)-r,Math.min(s.z,s.v)-r,Math.max(s.x,s.u)+r,Math.max(s.z,s.v)+r,s)})
  return list})
+// Raised roads that run into each other share that line too, so that no gap opens up between them. Where a road forks, or two
+// become one, it lies square across the road that is alone on its side. d is the direction away from the joint.
+{let tips=deckPieces.flatMap(l=>[l[0],l.at(-1)].map((s,e)=>({s,e,x:e?s.u:s.x,z:e?s.v:s.z,y:e?s.y1:s.y0,d:e?[-s.dx,-s.dz]:[s.dx,s.dz]})))
+ while(tips.length){
+  let a=tips.pop(),all=[a,...tips.filter(b=>hypot(a.x-b.x,a.z-b.z)<.1&&Math.abs(a.y-b.y)<.2)];tips=tips.filter(b=>!all.includes(b))
+  let one=all.length>1&&all.find(q=>all.every(o=>o===q||o.d[0]*q.d[0]+o.d[1]*q.d[1]<-.8));if(!one)continue
+  let fork=all.length>2,o=all.find(o=>o!==one),x=one.d[0]-(fork?0:o.d[0]),z=one.d[1]-(fork?0:o.d[1]),l=hypot(x,z)
+  for(let {s,e} of all){let c=(x*s.dx+z*s.dz)/l,k=Math.sign(c)/l;s[e?'bx':'ax']=z*k;s[e?'bz':'az']=-x*k;if(fork){s[e?'w1':'w0']*=Math.abs(c);s.w=(s.w0+s.w1)/2}}}}
 // distance to the edge of the nearest road within 26 m
 function roadAt(x,z,skip=-1){
  let best=1e6,seg=null
@@ -956,7 +967,9 @@ const GROUND=[
  {tex:'asphalt_02',k:5,tint:0x47705e,gain:.33,kind:5},{tex:'asphalt_02',k:5,tint:0x2a4cc0,gain:.42,kind:5},{tex:'asphalt_02',k:5,tint:0x16343a,gain:.62,kind:6},{tex:'grass_ground',k:6.5,tint:0xa6e07e,gain:1.62,kind:3},
  {tex:'asphalt_02',k:2.1,tint:0xc9bba8,gain:2.9,kind:0},{tex:'asphalt_02',k:5.4,tint:0xbcbfc0,gain:2.35,kind:0}, // the ballast of the railway and the concrete of the harbour
  {tex:'asphalt_02',k:5,tint:0x8a3f36,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x6f8a45,gain:.36,kind:5},{tex:'asphalt_02',k:5,tint:0x2f5a45,gain:.26,kind:5},
- {tex:'asphalt_02',k:5,tint:0x4fb4c4,gain:.7,kind:6}] // sports grounds: dark red round a court, olive and dark green turf, and a swimming pool
+ {tex:'asphalt_02',k:5,tint:0x4fb4c4,gain:.7,kind:6}, // sports grounds: dark red round a court, olive and dark green turf, and a swimming pool
+ {tex:'brick_pavement_02',k:3.3,tint:0xd98f78,gain:2.1,kind:1}] // the dark red brick of the village of Hout Bay
+// shore 'deck': the same surface on a raised road, which stands at its own height
 function groundMaterial(g,shore='top',city,wild){ // city: the town map of one square of the wider city; wild: that square lies on the open mountain
  let m=new T.MeshStandardMaterial({map:textures[g.tex],roughness:g.kind===6?.08:g.kind?.95:.86,metalness:0,envMapIntensity:.55});m.color.setHex(g.tint).multiplyScalar(g.gain);if(g.kind===6)wet.push([m,.55])
  m.onBeforeCompile=s=>{
@@ -966,8 +979,8 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
   s.fragmentShader=PIN+TOWN+NOISE+LAND+(g.kind===4?HILLSIDE+ROCK+OPEN:'')+'uniform sampler2D paveMap,tarMap;uniform float grey;\n'+s.fragmentShader.replace('#include <map_fragment>',`
   #define KIND ${g.kind}
   #define CITY ${city&&!wild?1:0}
-  if(seaward(vAt.xz)${shore==='top'?'>':'<='}.5)discard;
-  vec2 w=vAt.xz,p=vMapUv;vec3 tm=town(w);float far=length(cameraPosition.xz-w);
+  ${shore==='deck'?'':`if(seaward(vAt.xz)${shore==='top'?'>':'<='}.5)discard;`}
+  vec2 w=vAt.xz,p=vMapUv;vec3 tm=${shore==='deck'?'vec3(0.)':'town(w)'};float far=length(cameraPosition.xz-w);
   vec3 a=texture2D(map,p).rgb,b=texture2D(map,mat2(.756,.813,-.813,.756)*p+.43).rgb;
   float big=fbm(w*.035),mid=vn(w*.31),fineN=vn(w*2.7);
   #if KIND==0
@@ -1027,7 +1040,8 @@ function groundMaterial(g,shore='top',city,wild){ // city: the town map of one s
   #endif
    diffuseColor.rgb*=1.-.42*smoothstep(.62,1.,tm.r);`)
   .replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.2126,.7152,.0722))),grey);\n#include <opaque_fragment>')
-  .replace('#include <normal_fragment_maps>',`float gh=gnd(vAt.xz);vec3 gn=normalize(vec3(gh-gnd(vAt.xz+vec2(9.,0.)),9.,gh-gnd(vAt.xz+vec2(0.,9.))));
+  if(shore==='deck')s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>\nvMapUv=position.xz/${g.k.toFixed(2)};`)
+  else s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`float gh=gnd(vAt.xz);vec3 gn=normalize(vec3(gh-gnd(vAt.xz+vec2(9.,0.)),9.,gh-gnd(vAt.xz+vec2(0.,9.))));
    normal=normalize((viewMatrix*vec4(gn,0.)).xyz);`)}
  m.userData.kind=g.kind;m.userData.shore=shore
  let run=m.onBeforeCompile;m.onBeforeCompile=Object.assign(s=>run(s),{toString:()=>'ground'+g.kind+shore+(city?wild?'wild':'city':'')})
@@ -1093,9 +1107,12 @@ let segments=[]
 for(let [n,w,p] of R)each(p,(x,z,l,r,X,Z,u,v)=>segments.push([X,Z,u,v,w,n]))
 // m: where a corner is on its line, sideways and along, and half the line's width and length; r: the line's heading
 const lines={v:[],c:[],m:[],r:[]}
+// is this spot of the ground under the solid foot of a ramp? Paint there would show through the road above it.
+const buried=(x,z)=>deckCells.at(x,z).some(s=>{if(!s.fill)return false;let t=along(s,x,z);if(t!==t)return false;let h=deckTop(s,clamp(t,0,1),x,z)-gnd(x,z);return h>.03&&h<3})
 function paintLine(x,z,r,len,wid,color,y=.014,soft=Math.min(len,wid)<=1.2){
  let c=new T.Color(color),n=Math.max(1,Math.ceil(len/6)),dx=sin(r),dz=cos(r)
- for(let i=0;i<n;i++){let a=(i/n-.5)*len,b=((i+1)/n-.5)*len,q=[[a,-1],[a,1],[b,1],[b,-1]].map(([t,s])=>[x+t*dx+s*wid/2*dz,y,z+t*dz-s*wid/2*dx])
+ for(let i=0;i<n;i++){let a=(i/n-.5)*len,b=((i+1)/n-.5)*len;if(buried(x+(a+b)/2*dx,z+(a+b)/2*dz))continue
+  let q=[[a,-1],[a,1],[b,1],[b,-1]].map(([t,s])=>[x+t*dx+s*wid/2*dz,y,z+t*dz-s*wid/2*dx])
   for(let k of [0,2,1,0,3,2]){lines.v.push(...q[k]);lines.c.push(c.r,c.g,c.b);lines.m.push((k===1||k===2?1:-1)*wid/2,k>1?b:a,soft?wid/2:0,len/2);lines.r.push(r)}}}
 // Paint lies in the ground. Two things would make it come and go: the ground covering it where the two are cut into
 // different triangles, and lines thinner than a pixel. So it is tested for depth 3 cm and 1.5% nearer to the camera, at the same
@@ -1104,8 +1121,9 @@ const NEARER='\ngl_Position=projectionMatrix*vec4(mvPosition.xyz*(.985-.03/max(-
 function inGround(m){
  m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>'+NEARER)}
  return m}
-function roadPaint(opacity){
- let m=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:T.DoubleSide,transparent:true,opacity,depthWrite:false,envMapIntensity:.55})
+// raised: paint on a raised road. Its corners carry their own height, and it is not seen from below or through a wall.
+function roadPaint(opacity,raised=false){
+ let m=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:raised?T.FrontSide:T.DoubleSide,transparent:true,opacity,depthWrite:false,envMapIntensity:.55})
  m.onBeforeRender=r=>{PIXEL.value=2/(r.getRenderTarget()?.height||r.domElement.height)}
  m.onBeforeCompile=s=>{
   s.uniforms.pixel=PIXEL
@@ -1114,17 +1132,18 @@ function roadPaint(opacity){
 vMark=mark;
 if(mark.z>0.){
  vec2 along=vec2(sin(lie),cos(lie)),side=vec2(along.y,-along.x);
- vec3 to=vec3(position.x,gnd(position.xz),position.z)-cameraPosition;
+ vec3 to=vec3(position.x,${raised?'position.y':'gnd(position.xz)'},position.z)-cameraPosition;
  float d=length(to),wide=d*pixel/projectionMatrix[1][1],deep=wide*d/max(-to.y,.4);vec2 f=normalize(to.xz+1e-4);
  vec2 pad=min(vec2(length(vec2(dot(side,f)*deep,(side.x*f.y-side.y*f.x)*wide)),length(vec2(dot(along,f)*deep,(along.x*f.y-along.y*f.x)*wide))),3.);
  if(abs(mark.y)<mark.w-.001)pad.y=0.; // a joint in the middle of a long line
  pad*=sign(mark.xy);transformed.xz+=side*pad.x+along*pad.y;vMark.xy+=pad;
- if(abs(position.y)>.1)transformed.y+=gnd(position.xz)-gnd(transformed.xz);} // on ground that is drawn higher or lower than the grid (CITY.shelves)
-`)
-   .replace('#include <project_vertex>','#include <project_vertex>'+NEARER)
+ ${raised?'':'if(abs(position.y)>.1)transformed.y+=gnd(position.xz)-gnd(transformed.xz);'} // on ground that is drawn higher or lower than the grid (CITY.shelves)
+}`)
+   .replace('#include <project_vertex>','#include <project_vertex>'+(raised?NEARER.replace('.985-','.996-'):NEARER))
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vMark;')
    .replace('#include <color_fragment>',`#include <color_fragment>
 if(vMark.z>0.){vec2 w=max(fwidth(vMark.xy),vec2(1e-4)),part=clamp((min(vMark.zw,vMark.xy+.5*w)-max(-vMark.zw,vMark.xy-.5*w))/w,0.,1.);diffuseColor.a*=part.x*part.y;}`)}
+ let run=m.onBeforeCompile;m.onBeforeCompile=Object.assign(s=>run(s),{toString:()=>'paint'+(raised?'raised':'')})
  return m}
 // STOP painted on the road. Sizes from the South African Road Traffic Signs Manual, volume 4, chapter 12: letters 2.5 m
 // long on streets for 60 km/h or less, always .3 m apart, and the word starts 1 m before the stop line. r: the heading of
@@ -1572,8 +1591,10 @@ void facade(inout vec4 diffuse_){
   float e=1.-cov(.08,vS.x-.08,f.x,px.x);paint=mix(paint*(1.-.35*bars(f.y,.62,.02,px.y)),vec3(.8,.78,.73),e);fRough=.45;}
  else if(type==24)paint=entrance(paint,f,px,v);
  else if(type==10){float n=fbm(f*.3+vH.y*20.);paint*=.8+.36*n;paint*=1.-.12*bars(f.x+vH.y,1.05,.03,px.x)*grain;paint=mix(paint,paint*.55,smoothstep(.62,.75,vn(f*.21+8.))*.5);}
- else if(type==11){grain*=1.-smoothstep(.035,.105,far);float row=f.y/.33;float bend=fract(f.x/.24+mod(floor(row),2.)*.5);
-  paint*=mix(.92,(.62+.5*sin(bend*3.14159))*(.70+.42*fract(row)),grain);paint*=.8+.4*mix(.5,h21(floor(vec2(f.x/.24+mod(floor(row),2.)*.5,row))),grain)*1.;paint*=.86+.26*vn(f*.5+vH.y*9.);}
+ else if(type==11){ // curved tiles, or flat slates where their width and height are given
+  bool slate=vG.x<.95;vec2 z=slate?vG.xy:vec2(.24,.33);grain*=1.-smoothstep(.035,.105,far);float row=f.y/z.y,bend=fract(f.x/z.x+mod(floor(row),2.)*.5);
+  float body=slate?(.84+.16*fract(row))*(1.-.38*max(1.-cov(.02,.98,bend,px.x/z.x),1.-cov(.07,1.,fract(row),px.y/z.y))):(.62+.5*sin(bend*3.14159))*(.70+.42*fract(row));
+  paint*=mix(.92,body,grain);paint*=.8+.4*mix(.5,h21(floor(vec2(f.x/z.x+mod(floor(row),2.)*.5,row))),grain)*1.;paint*=.86+.26*vn(f*.5+vH.y*9.);}
  else if(type==12){paint*=mix(1.,.74+.36*(.5+.5*sin(f.x*82.6)),1.-smoothstep(.015,.05,px.x));paint*=.84+.3*vn(f*vec2(.8,.3)+vH.y*9.);paint=mix(paint,vec3(.28,.13,.07),smoothstep(.72,.9,vn(f*vec2(1.7,.5)+3.))*.4);fRough=.5;fMetal=.25;}
  else if(type==14){fRough=.05;fGlass=.8;fAlpha=max(.30,1.-cov(.05,vS.y-.05,f.y,px.y));paint=mix(vec3(.10,.17,.18),vec3(.5),1.-cov(.05,vS.y-.05,f.y,px.y));}
  else if(type==15){float gx=max(bars(f.x,.166,.006,px.x),bars(f.y,.166,.006,px.y)),fr=max(bars(f.x,1.,.025,px.x),bars(f.y,1.65,.025,px.y));paint=mix(mix(vec3(.008,.014,.04),vec3(.07,.09,.13),gx),vec3(.6),fr);fRough=.12;fGlass=.6;}
@@ -1605,6 +1626,7 @@ void facade(inout vec4 diffuse_){
   for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 o=c+vec2(i,j);vec2 d=o+.15+.7*vec2(h21(o),h21(o.yx+7.3))-q;float l=length(d);if(l<a){b=a;a=l;id=h21(o+31.7);}else b=min(b,l);}
   grain=1.-smoothstep(.05,.2,far);float joint=1.-smoothstep(.04,.14,b-a);
   paint*=mix(.93,.62+.66*id+.22*(vn(f*19.)-.5),grain);paint=mix(paint,paint*.35+vec3(.2,.185,.16),joint*.75*grain);paint*=mix(.8,1.,smoothstep(-.1,.5,f.y));fRough=.95;}
+ else if(type==26){float n=vn(f*.8)*.45+vn(f*3.7)*.3+mix(.5,vn(f*vec2(33.,28.)),1.-smoothstep(.02,.09,far))*.45;paint*=.5+.9*n;fRough=.95;} // mown grass on a bank
  else paint*=.95+.1*vn(f*2.);
  fGlassN*=1.-plain;fGlow*=1.-plain;
  diffuse_.rgb=paint;}
@@ -1780,7 +1802,7 @@ const seen=h=>{let c=C3(h),g=c.r*.3+c.g*.59+c.b*.11;for(let k of 'rgb')c[k]=Math
 const PLASTER=[0xf1ede3,0xe6dcc6,0xf4f1ea,0xdfd6c4,0xcfc6b6,0xe4d3b2,0xecd9b8,0xdcdcd6,0xc2beb5,0xb9a68c],DECO=[0xf0d3b0,0xe3c4a4,0xf0dfa8,0xc9dbc0,0xecc0ae,0xf3ecd9,0xc4d6de],LATE=[0xf0eee9,0xc9c7c2,0x8d8c89,0x5b5b5b,0xe5e1d8,0xb7aea1],BRICK=[0x9a5a42,0xa9694b,0x8a4f3b,0xb58a66],COTTAGE=[0xf3efe4,0xeee3cb,0xe6cdb2,0xd9d9cf,0xc9d5d6,0xe8c9b4,0xf2e6b8,0xb9c4b1,0xdfb39c,0xf5f3ee]
 const SHOPS=['Kelp & Co','Tidal Coffee','Atlantic Bread','Gull Grocer','Signal Books','The Copper Pan','Moja Barbers','Rooibos Room','Spaza on Main','Blue Crane Deli','Harbour Hardware','Lekker Laundry','Protea Pharmacy','Lion & Lime','Kabeljou Grill','Sunset Optical','Fynbos Florist','Granadilla Gelato','Milkwood Vet','Penny Whistle','Southeaster Surf','Bo Peep Shoes','Salt River Records','Naartjie Kids','Promenade Cycles','Galjoen Fish Bar','Tamarind Kitchen','Ocean View Keys','Karoo Butchery','Little Lagos','Dassie Pets','Table for Two']
 // what a shop sells, by its name, for what is behind its window: see shopfront() in the facade shader
-const TRADES=[ // the first line that fits counts
+const TRADES=[ // the first line that fits counts. What follows a | in a name is not written on the sign and only says what is sold: '|bar'
  [2,/charity|clothing|clothes|surf/i],
  [6,/motor|\bcars?\b|parking|dealer|showroom|tyre|\bmazda|\bmg\b|\bbmw|europcar|supa quick|\bauto\b/i],
  [4,/\bfoods\b|woolworths food|food lover|health food|wine shop|liquor|book exchange/i],
@@ -1797,7 +1819,7 @@ const letterInk=(board,i)=>(board>>16)*.3+(board>>8&255)*.59+(board&255)*.11>140
 const signLook=SHOPS.map((s,i)=>{let own=CITY.signColours?.[s],board=own?parseInt(own[0].slice(1),16):[0x1f3d3a,0xf2ece0,0x8e2f23,0x20324a,0xe0a63b,0x2b2b2b,0xf7f5ef,0x3f6b57][(i*5+(i>>3))%8];return {board,ink:own?parseInt(own[1].slice(1),16):letterInk(board,i),own:!!own,wide:0}}) // wide: how long the name is on the sheet
 {let g=signAtlas.getContext('2d'),fonts=['bold 30px Georgia','600 28px Arial','italic 600 31px Georgia','bold 27px "Trebuchet MS",Arial']
  g.fillStyle='#000';g.fillRect(0,0,2048,SIGN_SHEET);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle'
- SHOPS.forEach((s,i)=>{let {own}=signLook[i],name=own||i%3?s:s.toUpperCase();g.font=own?'bold 34px Arial':fonts[i%4];signLook[i].wide=Math.min(470,g.measureText(name).width);g.fillText(name,i%4*512+256,(i>>2)*40+21,470)})}
+ SHOPS.forEach((s,i)=>{let {own}=signLook[i],name=(own||i%3?s:s.toUpperCase()).split('|')[0];g.font=own?'bold 34px Arial':fonts[i%4];signLook[i].wide=Math.min(470,g.measureText(name).width);g.fillText(name,i%4*512+256,(i>>2)*40+21,470)})}
 const signTex=new T.CanvasTexture(CITY.lean(signAtlas));signTex.anisotropy=8;CITY.drawnOnce(signTex)
 const signQuads={p:[],n:[],u:[],e:[],c:[]},SIGN_PARTS=[['position','p',3],['normal','n',3],['place','u',4],['extent','e',4],['tint','c',2]]
 // Letters for a sign of w by h metres, smaller where the name would not fit. plate: [width, height, colour] of a board that is larger than that
@@ -1890,11 +1912,12 @@ function rooflineOf(o){
  let [floors,area,p,,,type]=o,known=o.front||{};if(type==='roof')return Math.max(...p.map(q=>gnd(...q)))+5.3
  floors=known.floors||floors||(area<240?3:0);if(!floors)return 1e9
  let fh=known.high||(type==='church'?4.2:/^(industrial|warehouse|manufacture)$/.test(type)?4.4:floors<=3?3.45:3.2)
- return Math.max(...p.map(q=>gnd(...q)))-.25+floors*fh+(type==='church'?8:o.draw?4:o.roof!==undefined?3:known.top??.85)}
+ return Math.max(...(known.foot||p).map(q=>gnd(...q)))-.25+(known.lift||0)+floors*fh+(type==='church'?8:o.draw?4:o.roof!==undefined?3:known.top??.85)}
 // A wall against a neighbour is only blank as far up as that neighbour reaches. Gives the stretches of the storeys above
 // the ground floor as [from, to, storeys that stay blank], cut between two windows so that these stay in line with the
 // other walls. A stretch of fewer than CLEAR storeys stays blank altogether, as party walls often are. So does the end
-// wall of a tower, narrower than BROAD metres, unless the building would have no windows at all.
+// wall of a tower, narrower than BROAD metres, unless the building would have no windows at all. What street pictures show
+// of a building can say that fewer storeys are enough: front.clear.
 const CLEAR=3,BROAD=20
 function clearAbove(item,{x,z,l,nx,nz},bay,ground,fh,storeys){
  let n=Math.max(1,Math.floor(l/bay+.5)),bw=l/n,runs=[]
@@ -1903,7 +1926,7 @@ function clearAbove(item,{x,z,l,nx,nz},bay,ground,fh,storeys){
   for(let k of [.1,.5,.9])for(let d of [.7,2.5]){
    let a=(i+k)*bw-l/2,X=x+a*nz+nx*d,Z=z-a*nx+nz*d
    for(let h of houseCells.at(X,Z))if(h.o!==item&&h.o!==item.podium&&inside(X,Z,h.p))crown=Math.max(crown,rooflineOf(h.o))}
-  let blank=clamp(Math.ceil((crown-ground)/fh),0,storeys);if(storeys-blank<CLEAR)blank=storeys
+  let blank=clamp(Math.ceil((crown-ground)/fh),0,storeys);if(storeys-blank<(item.front?.clear??CLEAR))blank=storeys
   if(runs.at(-1)?.[2]===blank)runs.at(-1)[1]=(i+1)*bw;else runs.push([i*bw,(i+1)*bw,blank])}
  return runs}
 function raise(item){ // one building, from its row in the table
@@ -1962,7 +1985,7 @@ function raise(item){ // one building, from its row in the table
  if(item.wall!==undefined)paint=item.front?seen(item.wall):C3(item.wall) // wall and roof colours read off pictures, set by a file in the city folder
  if(known.brick!==undefined)brick=known.brick
  paint.multiplyScalar(.9);let pale=C3(0xefeae0),accent=known.trim!==undefined?seen(known.trim):look==='late'?C3(0x494a4b):pale
- let seed=rnd(),y0=hiG-.25,h=floors*fh,top=y0+h,foot=loG-1.2,darkFrame=look==='late'||(look==='flats'&&rnd()<.4)||kiosk?1:0
+ let seed=rnd(),y0=hiG-.25+(known.lift||0),h=floors*fh,top=y0+h,foot=loG-1.2,darkFrame=look==='late'||(look==='flats'&&rnd()<.4)||kiosk?1:0
  if(known.dark!==undefined)darkFrame=known.dark
  let shell=store('shell',mx,mz),trim=far?unseen:store('trim',mx,mz),rail=far?unseen:store('rail',mx,mz)
  let bay=look==='main'||look==='manor'?2.3+rnd()*.5:look==='house'?2.7+rnd()*.9:look==='church'?3.4:2.7+rnd()*1.1
@@ -2003,11 +2026,11 @@ function raise(item){ // one building, from its row in the table
   // are drawn, so that they leave its place open. wall() draws a storey around it.
   let gate=null
   if(e===door&&!shop&&!church&&!shed&&!known.doorless){
-   let n=Math.max(1,Math.floor(l/bay+.5)),bw=l/n,i=Math.min(n-1,Math.floor(hash(z,x+5)*n)),at=i=>gnd(x+((i+.5)*bw-l/2)*tx,z+((i+.5)*bw-l/2)*tz),one=n===1&&l>=3.4,big=floors>2&&!known.terrace
-   if(at(i)>y0+.3)for(let k=0;k<n;k++)if(at(k)<at(i))i=k // where the ground swells between the corners, a door there would reach into the next storey
+   let n=Math.max(1,Math.floor(l/bay+.5)),bw=l/n,i=Math.min(n-1,Math.floor((known.way??hash(z,x+5))*n)),at=i=>gnd(x+((i+.5)*bw-l/2)*tx,z+((i+.5)*bw-l/2)*tz),one=n===1&&l>=3.4,big=floors>2&&!known.terrace
+   if(at(i)>y0+.3&&known.way===undefined)for(let k=0;k<n;k++)if(at(k)<at(i))i=k // where the ground swells between the corners, a door there would reach into the next storey
    let half=Math.max(Math.min(bw*frac/2,.56)+.17,kind===4?0:bw*frac/2+.1),most=one?1.5:Math.min(l-.2,n>1?2*(bw-half)-.12:l) // up to the window beside it
    let from=one?(hash(z,x)<.5?0:l-1.7):i*bw,to=one?from+1.7:from+bw,a=(from+to-l)/2,X=x+a*tx,Z=z+a*tz
-   let deep=known.terrace&&l>4?Math.min(1.7,space(2.6)-.8):0,low_=deep>1?Math.min(...[-.5,0,.5].map(k=>gnd(x+tx*k*l+nx*deep,z+tz*k*l+nz*deep))):0
+   let deep=known.terrace&&l>4?Math.min(known.terrace.deep||1.7,space((known.terrace.deep||1.7)+.9)-.8):0,low_=deep>1?Math.min(...[-.5,0,.5].map(k=>gnd(x+tx*k*l+nx*deep,z+tz*k*l+nz*deep))):0
    let stoep=deep>1&&y0-low_<2.4&&!CITY.wallBefore(x,z,nx,nz,l,deep+.2)&&!CITY.wetBefore?.(x,z,nx,nz,l,deep+.2)&&![-.4,0,.4].some(k=>houseAt(x+nx*deep+tx*k*l,z+nz*deep+tz*k*l,item))
    // y0 follows the uphill corner. The street entrance can be several storeys below it.
    let width=big?2.2:1.35,free=Math.min(...[-.5,0,.5].map(t=>roadAt(X+t*width*tx,Z+t*width*tz)[0]))-1.1
@@ -2076,7 +2099,7 @@ function raise(item){ // one building, from its row in the table
    panel(shell,x,z,y0,ground,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
    panel(trim,x+nx*.03,z+nz*.03,y0,y0+2.2,Math.min(l-.5,2.6),nx,nz,C3([0xe8e4da,0x4a4d4d,0x7b5a3e][Math.floor(rnd()*3)]),NOWIN,[6,seed,0,0],2.2)
   }else wall(y0,ground,W,[shed?0:kind,seed,darkFrame,brk],fh)
-  let party=e.joined&&l>=1.5&&mode&&!church&&!shed&&!known.blind&&floors>CLEAR&&(l>=BROAD||!edges.some(o=>o.l>=(o.joined?BROAD:4)))?clearAbove(item,e,bay,ground,fh,floors-1):[]
+  let party=e.joined&&l>=1.5&&mode&&!church&&!shed&&!known.blind&&floors>(known.clear??CLEAR)&&(known.clear||l>=BROAD||!edges.some(o=>o.l>=(o.joined?BROAD:4)))?clearAbove(item,e,bay,ground,fh,floors-1):[]
   if(party.some(q=>q[2]<floors-1))for(let [a,b,blank] of party){
    let w=b-a,m=(a+b-l)/2,X=x+m*tx,Z=z+m*tz,from=ground+blank*fh
    if(blank)panel(shell,X,Z,ground,from,w,nx,nz,paint,W,[0,seed+.37,darkFrame,brk],fh,a,l,ground)
@@ -2130,7 +2153,9 @@ function raise(item){ // one building, from its row in the table
    let edge=[[-l/2,-.1],[l/2,-.1],[l/2,deep],[-l/2,deep]].map(([k,b])=>[x+k*tx+b*nx,z+k*tz+b*nz]),ex=edge.map(q=>q[0]),ez=edge.map(q=>q[1])
    blocks.push([Math.min(...ex),Math.max(...ex),Math.min(...ez),Math.max(...ez),edge]) // stops the car
    for(let [from,to] of [[-l/2,a-.65],[a+.65,l/2]]){
-    part(from,to,deep/2,deep,low_-.4,y0-low_+.4,C3(0x8f8474),18);part(from,to,deep-.09,.18,y0,.72,paint,8);part(from,to,deep-.09,.24,y0+.72,.07,accent,13)}
+    let {base,rail:bars}=known.terrace;part(from,to,deep/2,deep,low_-.4,y0-low_+.4,base===undefined?C3(0x8f8474):seen(base),base===undefined?18:8)
+    if(bars)for(let [k,b,w,u,v] of [[(from+to)/2,deep-.07,to-from,nx,nz],[from===-l/2?from+.07:to-.07,deep/2,deep,from===-l/2?-tx:tx,from===-l/2?-tz:tz]])panel(rail,x+k*tx+nx*b,z+k*tz+nz*b,y0,y0+.95,w,u,v,seen(bars),NOWIN,[17,seed,0,0],.95)
+    else{part(from,to,deep-.09,.18,y0,.72,paint,8);part(from,to,deep-.09,.24,y0+.72,.07,accent,13)}}
    for(let i=0;i<=n;i++)part(a-.65,a+.65,run*(i+.5),run,low_-.4,y0-low_+.4-i*(y0-step)/(n+1),C3(0xa8704f),8)
    entrance(gate,rnd())
   }else if(gate){
@@ -2208,7 +2233,7 @@ function raise(item){ // one building, from its row in the table
   let {dx,dz,w,d,x,z}=rect;if(d>w){[dx,dz]=[dz,-dx];[w,d]=[d,w]}
   let ex=.35,a=w/2+ex,b=d/2+ex,rise=church?d*.62:Math.min(4,d*(.3+rnd()*.12)),hip=!church&&rnd()<.55,zinc=!hip&&rnd()<.55,ty=zinc?12:11
   let col=C3(zinc?[0x8d9492,0x6d7a74,0x7c4435,0x4f5c60][Math.floor(rnd()*4)]:[0xa8593a,0x9a4c33,0x6a625c,0xb56b45,0x54504d][Math.floor(rnd()*5)])
-  if(item.roof!==undefined){col=C3(item.roof);hip=true;ty=11}
+  if(item.roof!==undefined){col=C3(item.roof);hip=!known.gable;ty=known.iron?12:11}
   let P=(s,t,y)=>[x+s*dx+t*dz,y,z+s*dz-t*dx],y=top-.05,r=hip?Math.max(.05,a-b):a,Y=y+rise
   // The slopes are laid over the bounding rectangle, then cut to the outline of the house, so an
   // L-shaped house has an L-shaped roof. Walls that end under a slope are carried up to meet it.
@@ -2869,6 +2894,7 @@ const tight=[];
     if((X<-190||X>1260||Z<-1200||Z>640)&&!gpStreets(X,Z)||gnd(X,Z)>95)continue
     if(roadAt(X,Z)[0]<2.75||roadAt(X+1.2*dx,Z+1.2*dz)[0]<2.6||roadAt(X-1.2*dx,Z-1.2*dz)[0]<2.6||greenAt(X,Z))continue
     let own=null;if([0,1.2,-1.2].some(k=>houseAt(X+k*dx-nx*.4,Z+k*dz-nz*.4)||houseAt(X+k*dx+nx*.5,Z+k*dz+nz*.5)))continue
+    if([-1.2,-.6,0,.6,1.2].some(k=>CITY.wayThrough?.(X+k*dx,Z+k*dz)))continue // public steps between the gardens
     for(let d=1;d<13&&!own;d+=1.5)own=houseAt(X-nx*d,Z-nz*d)
     if(!own||own.o[1]<40)continue
     let k=hash(own.b[0],own.b[1])
@@ -2877,6 +2903,7 @@ const tight=[];
     stretches.push([X,Z,r,side,k])}})})
  let joining=CITY.joinWalls(stretches),step;do step=joining.next();while(!step.done)
  for(let w of step.value.runs)CITY.drawWall(w)
+ CITY.firstSteps?.([...B,...SEA_POINT.buildings,...GP.B])
  settlePipes(ownHolds)
  let open=CITY.coreGateway=CITY.gateways(step.value.gates,step.value.runs);for(let i=yardPlants.length-1;i>=0;i--)if(open(yardPlants[i][0],yardPlants[i][1],yardPlants[i][2]*.6))yardPlants.splice(i,1)
 }
@@ -3055,7 +3082,7 @@ R.forEach(([n,w,p],id)=>{
  each(p,(x,z,l,r,X,Z)=>{for(let t=0;t<l;t+=1){acc2+=1
   let px=X+t*sin(r),pz=Z+t*cos(r);if((px<-200||px>1270||pz<-1200||pz>640)&&!gpStreets(px,pz)||gnd(px,pz)>95)continue
   if(acc2>33){let off=w/2+.65,a=px+lampSide*off*cos(r),b=pz-lampSide*off*sin(r)
-    if(roadAt(a,b)[0]>.45&&openSpot(a,b,.5)&&!coreTrunks.at(a,b).some(q=>hypot(q[0]-a,q[1]-b)<q[2])&&CITY.lampRoom([a,b,r-lampSide*PI/2],CITY.older.lamps,CITY.older.posts)){
+    if(roadAt(a,b)[0]>.45&&openSpot(a,b,.5)&&!CITY.wayThrough?.(a,b)&&!coreTrunks.at(a,b).some(q=>hypot(q[0]-a,q[1]-b)<q[2])&&CITY.lampRoom([a,b,r-lampSide*PI/2],CITY.older.lamps,CITY.older.posts)){
      acc2=0;CITY.older.lamps.push([a,b,r-lampSide*PI/2]);CITY.older.posts.push({x:a,z:b});lampPost(a,b,r-lampSide*PI/2,7.2,1.5)}}}})})
 
 // ---------------------------------------------------------------- the other cars
@@ -5113,8 +5140,9 @@ let d=Math.hypot(x-X-t*dx,z-Z-t*dz)-w/2
 if(d<best){best=d;title=n}}
 return [best,title]}
 // ---------------------------------------------------------------- the map on M
-// A north-up street map drawn from the same tables as the world, so new streets, buildings and a
-// wider perimeter show up here without further work. The game waits while it is open.
+// North is up. It lies on the pictures of the city from above that tools/aerial.js takes (city/map-photo.js). The streets and
+// their names come from the same tables as the world, so new ones and a wider perimeter show up here without further
+// work. Without the pictures the ground is drawn from those tables too. The game waits while the map is open.
 let atlasOpen=false,atlasLocked=false,atlasShapes=null,atlasView={x:0,z:0,k:1},atlasFit=1,atlasQueued=false
 // x, z, name, where visit() goes, a spot picked by hand, a place to travel to. Those are the suburbs, with one point each,
 // Lion's Head and the paragliding launches. Everything else is a landmark, for directions only.
@@ -5124,7 +5152,7 @@ const atlasPins=[[178,-60,'Sea Point','start',false,true],[1857,-930,'Green Poin
  [384,2110,"Lion's Head summit"],[518,-711,'The Rhinosaur'],[1105,-1044,'Outdoor Gym'],[-32,254,'Sea Point Pavilion'],[54,157,'Brokenbath Beach'],[115,37,'Sea Point Promenade'],
  [GP.stadium[0],GP.stadium[1],'Cape Town Stadium'],[GP.lighthouse[0],GP.lighthouse[1],'Green Point Lighthouse'],[1480,-1330,'Green Point Park'],...CITY.sights]
 let atlasSpots=[],atlasPick=null,atlasOver=null
-const ATLAS_SEA='#9cc8d8'
+const ATLAS_SEA='#9cc8d8',SUBURB_ZOOM=.2 // further out than this a click anywhere in a suburb picks the suburb
 const atlasBox=()=>{let xs=perimeter.map(p=>p[0]),zs=perimeter.map(p=>p[1]);return [Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}
 function atlasPaths(){
  let trace=(o,p,shut)=>{p.forEach(([x,z],i)=>i?o.lineTo(x,z):o.moveTo(x,z));if(shut)o.closePath()}
@@ -5132,8 +5160,10 @@ function atlasPaths(){
  let areas=list=>{let o=new Path2D();for(let p of list)trace(o,area2(p)<0?[...p].reverse():p,true);return o}
  let routes=list=>{let o=new Path2D();for(let p of list)trace(o,p);return o}
  let streets_=[...R,...CITY.allStreets(),...CITY.land.decks.filter(d=>!d[4]?.own).map(([w,p,,name])=>[name,w,p])],widths=new Map();for(let [,w,p] of streets_){if(!widths.has(w))widths.set(w,[]);widths.get(w).push(p)}
- return {land:areas(CITY.coast),green:areas([...G,...CITY.greens()]),sand:areas(beaches),paving:areas([poolGround,...gyms]),lots:areas(PARKING.map(p=>p[0])),water:areas(pools),harbour:areas(CITY.water||[]),houses:areas(blocks.map(b=>b[4])),
-  paths:routes([...P.filter(p=>p[2]!==promenade),...CITY.trail].map(p=>p.at(-1))),prom:routes([promenade]),
+ let ground=()=>({land:areas(CITY.coast),green:areas([...G,...CITY.greens()]),sand:areas(beaches),paving:areas([poolGround,...gyms]),lots:areas(PARKING.map(p=>p[0])),water:areas([...pools,...CITY.ponds.map(p=>p.shape)]),harbour:areas(CITY.water||[]),houses:areas(blocks.map(b=>b[4])),
+  paths:routes([...P.filter(p=>p[2]!==promenade),...CITY.trail].map(p=>p.at(-1))),prom:routes([promenade])})
+ // the ground is only needed when there are no pictures of it
+ return {get ground(){return this.drawn??=ground()},
   roads:[...widths].sort((a,b)=>a[0]-b[0]).map(([w,list])=>[w,routes(list)]),
   names:[...streets_,['Sea Point Promenade',7.4,promenade]].filter(r=>r[0]).map(([name,w,p])=>{
    let run=[0];for(let i=1;i<p.length;i++)run.push(run[i-1]+hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]))
@@ -5142,53 +5172,83 @@ function alongRoute({p,run},d){
  let i=1;while(i<run.length-1&&run[i]<d)i++
  let t=(d-run[i-1])/(run[i]-run[i-1]||1);return [p[i-1][0]+(p[i][0]-p[i-1][0])*t,p[i-1][1]+(p[i][1]-p[i-1][1])*t]}
 // a place to travel to is bold with a round dot, a landmark plain with a diamond, and a small suburb only a name
-const atlasFont=pin=>(pin[5]&&!CITY.mapPlain(pin)?'bold ':'')+(CITY.mapPlain(pin)?12.5:13)+'px Arial'
+const atlasFont=(pin,on)=>{let plain=CITY.mapPlain(pin)&&!on;return (pin[5]&&!plain?'bold ':'')+(plain?12.5:13)+'px Arial'}
+// a suburb, as on the start screen
+function atlasDot(g,a,b,size=1){
+ g.globalAlpha=size<1?.8:1;for(let [r,c] of [[7,'#0008'],[6,'#007749'],[3,'#fff']]){g.fillStyle=c;g.beginPath();g.arc(a,b,r*size,0,7);g.fill()}g.globalAlpha=1}
+// a place with its name. A landmark has a diamond and no label behind the name
+function atlasPin(g,[a,b,name,at,,pin,plain]){
+ let on=pin===atlasPick||pin===atlasOver,go=pin[5],glide=/^fly/.test(pin[3]),r=on?9:6
+ if(go&&!glide&&!plain)atlasDot(g,a,b,on?1.6:1)
+ else if(!plain){
+  g.beginPath()
+  if(glide){r+=3;g.arc(a,b+r*.35,r,PI*1.08,PI*1.92);g.lineTo(a,b+r*.9);g.closePath()} // a wing with someone under it
+  else{g.moveTo(a,b-r);g.lineTo(a+r,b);g.lineTo(a,b+r);g.lineTo(a-r,b);g.closePath()}
+  g.lineWidth=4;g.strokeStyle='#0009';g.stroke();g.lineWidth=2;g.strokeStyle='#fff';g.stroke();g.fillStyle=glide?'#007749':'#f0a040';g.fill()}
+ if(!at)return
+ g.font=atlasFont(pin,on)
+ if(go){let w=g.measureText(name).width;g.fillStyle=on?'#007749':'#07161fb3';g.beginPath();g.roundRect(at[0]-w/2-5,at[1]-9.5,w+10,19,5);g.fill()}
+ else{g.lineWidth=3.5;g.strokeStyle='#0a161cc4';g.strokeText(name,...at)}
+ g.fillStyle='#fffcf4';g.fillText(name,...at)}
 function paintAtlas(){
  atlasQueued=false
  if(!atlasOpen)return
- let W=innerWidth,H=innerHeight,ratio=Math.min(devicePixelRatio,2),{x,z,k}=atlasView,g=atlasSheet.getContext('2d'),A=atlasShapes
+ let W=innerWidth,H=innerHeight,ratio=Math.min(devicePixelRatio,2),{x,z,k}=atlasView,g=atlasSheet.getContext('2d'),A=atlasShapes,photo=CITY.photoMap?.ready()
  if(atlasSheet.width!==Math.round(W*ratio)||atlasSheet.height!==Math.round(H*ratio)){atlasSheet.width=Math.round(W*ratio);atlasSheet.height=Math.round(H*ratio)}
  let fill=(p,c)=>{g.fillStyle=c;g.fill(p)},line=(p,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.stroke(p)}
  g.setTransform(ratio,0,0,ratio,0,0);g.fillStyle=ATLAS_SEA;g.fillRect(0,0,W,H)
  g.setTransform(ratio*k,0,0,ratio*k,ratio*(W/2-x*k),ratio*(H/2-z*k));g.lineJoin=g.lineCap='round'
- fill(A.land,'#f1ece0');g.save();g.clip(A.land);CITY.relief?.(g);g.restore();fill(A.green,'#c4dca6');fill(A.sand,'#f3dfae');fill(A.paving,'#e3cdb6');fill(A.lots,'#cfd2d6')
- if(k>.55)line(A.paths,'#d9c7a6',Math.max(1.6,1/k))
- fill(A.houses,'#d6cbbb');if(k>1.1)line(A.houses,'#b8ab98',.7/k)
- for(let p of CITY.houses?.()||[]){fill(p,'#d6cbbb');if(k>1.1)line(p,'#b8ab98',.7/k)}
- fill(A.harbour,ATLAS_SEA);fill(A.water,'#58b7d4')
- let wide=w=>Math.max(w,(w>7?4:2.4)/k)
- for(let [w,p] of A.roads)line(p,'#b9ab95',wide(w)+2/k)
- for(let [w,p] of A.roads)line(p,w>7?'#fbd97f':'#ffffff',wide(w))
- line(A.prom,'#1fa79b',Math.max(5,2.6/k))
+ if(photo)CITY.photoMap.paint(g,W,H,ratio,A)
+ else{
+  let B=A.ground
+  fill(B.land,'#f1ece0');g.save();g.clip(B.land);CITY.relief?.(g);g.restore();fill(B.green,'#c4dca6');fill(B.sand,'#f3dfae');fill(B.paving,'#e3cdb6');fill(B.lots,'#cfd2d6')
+  if(k>.55)line(B.paths,'#d9c7a6',Math.max(1.6,1/k))
+  fill(B.houses,'#d6cbbb');if(k>1.1)line(B.houses,'#b8ab98',.7/k)
+  for(let p of CITY.houses?.()||[]){fill(p,'#d6cbbb');if(k>1.1)line(p,'#b8ab98',.7/k)}
+  fill(B.harbour,ATLAS_SEA);fill(B.water,'#58b7d4')
+  let wide=w=>Math.max(w,(w>7?4:2.4)/k)
+  for(let [w,p] of A.roads)line(p,'#b9ab95',wide(w)+2/k)
+  for(let [w,p] of A.roads)line(p,w>7?'#fbd97f':'#ffffff',wide(w))
+  line(B.prom,'#1fa79b',Math.max(5,2.6/k))}
  g.setTransform(ratio,0,0,ratio,0,0);g.textAlign='center';g.textBaseline='middle'
  let sx=u=>(u-x)*k+W/2,sy=v=>(v-z)*k+H/2,taken=[]
  CITY.gps?.paint(g,sx,sy)
- let text=(s,u,v,color,halo=4)=>{g.lineWidth=halo;g.strokeStyle='#fffdf6';g.strokeText(s,u,v);g.fillStyle=color;g.fillText(s,u,v)}
+ let text=(s,u,v,color,halo=4)=>{g.lineWidth=halo;g.strokeStyle=photo?'#0a161cc4':'#fffdf6';g.strokeText(s,u,v);g.fillStyle=photo?'#fffcf4':color;g.fillText(s,u,v)}
  // claim room for a label as a row of circles, or leave it out when something is there already
- let claim=(u,v,w,r,angle=0)=>{
+ let claim=(u,v,w,r,angle=0,own=null)=>{ // own: its dot, which is taken already
   let row=[];for(let d=-w/2;d<=w/2+.01;d+=Math.max(1,w/Math.ceil(w/r)))row.push([u+d*cos(angle),v+d*sin(angle),r])
-  if(row.some(([a,b,r])=>taken.some(([c,d,q])=>hypot(a-c,b-d)<r+q)))return false
+  if(row.some(([a,b,r])=>taken.some(t=>t!==own&&hypot(a-t[0],b-t[1])<r+t[2])))return false
   taken.push(...row);return true}
  let me=walk?person:pos,mx=sx(me.x),my=sy(me.z);taken.push([mx,my,17,true])
  for(let [x,z] of CITY.garage?.dots()??[])taken.push([sx(x),sy(z),11,true])
  let shut=k>=CITY.mapFrom.closed?closed:[];for(let [u,v] of shut)taken.push([sx(u),sy(v),7])
  atlasShut.hidden=!shut.length
  let doors=CITY.entrances?.places(sx,sy,k)||[];for(let [u,v] of doors)taken.push([u,v,9]);atlasIn9.hidden=!doors.some(([u,v])=>u>0&&u<W&&v>0&&v<H)
- let pins=[],ranks=new Map(atlasPins.map(p=>[p,p===atlasPick?-1:CITY.mapFrom(p)]))
+ let pins=[],bare=[],held=new Map(),ranks=new Map(atlasPins.map(p=>[p,p===atlasPick?-1:CITY.mapFrom(p)]))
+ let shown=atlasPins.filter(p=>ranks.get(p)<=k).sort((p,q)=>ranks.get(p)-ranks.get(q)||CITY.fame(p)-CITY.fame(q))
+ let hidden=(a,b,own)=>a<-200||b<-40||a>W+200||b>H+40||taken.some(t=>t!==own&&!t[3]&&hypot(a-t[0],b-t[1])<t[2]+7)
+ // no name may lie on the dot of a suburb
+ for(let pin of shown)if(pin[5]&&!CITY.mapPlain(pin)&&!hidden(sx(pin[0]),sy(pin[1]))){let dot=[sx(pin[0]),sy(pin[1]),9];held.set(pin,dot);taken.push(dot)}
  // the best known first, because a place without room for its name is left out until the map is closer
- for(let pin of atlasPins.filter(p=>ranks.get(p)<=k).sort((p,q)=>ranks.get(p)-ranks.get(q)||CITY.fame(p)-CITY.fame(q))){
-  let [u,v,name]=pin,a=sx(u),b=sy(v),picked=pin===atlasPick
-  if(!picked&&(a<-200||b<-40||a>W+200||b>H+40||taken.some(([c,d,q,you])=>!you&&hypot(a-c,b-d)<q+7)))continue
-  g.font=atlasFont(pin);let w=g.measureText(name).width,plain=!picked&&CITY.mapPlain(pin)
+ for(let pin of shown){
+  let [u,v,name]=pin,a=sx(u),b=sy(v),picked=pin===atlasPick,own=held.get(pin)
+  if(!picked&&hidden(a,b,own))continue
+  g.font=atlasFont(pin,picked);let w=g.measureText(name).width,plain=!picked&&CITY.mapPlain(pin)
   // right, left, above or below the dot, wherever there is room, and further out when the arrow is on it
-  let at=(plain?[[a,b]]:[[a+w/2+13,b],[a-w/2-13,b],[a,b-18],[a,b+18],[a+w/2+28,b],[a-w/2-28,b]]).find(([c,d])=>c-w/2>3&&c+w/2<W-3&&claim(c,d,w,8))
-  if(!at&&!picked)continue
-  taken.push([a,b,9]);pins.push([a,b,name,at,w,pin,plain])}
- atlasSpots=pins;placeAtlasGo(sx,sy)
+  let at=(plain?[[a,b]]:[[a+w/2+13,b],[a-w/2-13,b],[a,b-18],[a,b+18],[a+w/2+28,b],[a-w/2-28,b]]).find(([c,d])=>c-w/2>3&&c+w/2<W-3&&claim(c,d,w,8,0,own))
+  if(!at&&!picked){if(own)bare.push([a,b,name,null,0,pin,1]);continue}
+  if(!own)taken.push([a,b,9]);pins.push([a,b,name,at,w,pin,plain])}
+ // as on the start screen a suburb without room for its name is only a dot, and far out a small suburb a small one
+ for(let pin of atlasPins)if(CITY.mapPlain(pin)&&ranks.get(pin)>k){let a=sx(pin[0]),b=sy(pin[1]);if(!taken.some(t=>hypot(a-t[0],b-t[1])<t[2]+6))bare.push([a,b,pin[2],null,0,pin,.62])}
+ atlasSpots=[...pins,...bare];placeAtlasGo(sx,sy);atlasHint.textContent=k<SUBURB_ZOOM?'Pick a suburb, or zoom in to pick any spot':'Pick any spot for directions'
+ // one that is pointed at always shows its name, over whatever is there, so that nothing else has to move
+ if(atlasOver&&!pins.some(p=>p[5]===atlasOver)){
+  let [u,v,name]=atlasOver,a=sx(u),b=sy(v);g.font=atlasFont(atlasOver,true);let w=g.measureText(name).width
+  pins.push([a,b,name,[clamp(a,w/2+10,W-w/2-10),b-20],w,atlasOver,false])}
  // mountains that nobody can go up are named only
  g.font='italic 14px Arial';let peaks=CITY.peaks.map(([u,v,name])=>[name,sx(u),sy(v)]).filter(([name,a,b])=>claim(a,b,g.measureText(name).width,9))
  let written=new Map()
- for(let o of A.names){
+ if(!photo||k>.1)for(let o of A.names){
   let size=o.w>7?13:k>1.6?12.5:11.5;g.font=(o.w>7?'bold ':'')+size+'px Arial'
   let w=g.measureText(o.name).width,span=o.length*k
   if(span<w*1.05)continue
@@ -5206,16 +5266,8 @@ function paintAtlas(){
  for(let [u,v] of shut){
   g.beginPath();g.arc(sx(u),sy(v),6,0,7);g.fillStyle='#d3221f';g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.fillRect(sx(u)-3.5,sy(v)-1.2,7,2.4)}
  g.font='italic 14px Arial';for(let q of peaks)text(...q,'#6a6455')
- for(let [a,b,name,at,,pin,plain] of pins){
-  let on=pin===atlasPick||pin===atlasOver,big=on?3:0,go=pin[5],glide=/^fly/.test(pin[3])
-  g.font=atlasFont(pin);g.lineWidth=2.5;g.strokeStyle='#fff';g.fillStyle=pin===atlasPick?'#007749':go?'#6d3f9c':'#a8500f'
-  if(!plain){
-   g.beginPath()
-   if(glide){let r=8+big;g.arc(a,b+r*.35,r,PI*1.08,PI*1.92);g.lineTo(a,b+r*.9);g.closePath()} // a wing with someone under it
-   else if(go)g.arc(a,b,7+big,0,7)
-   else{let r=7+big;g.moveTo(a,b-r);g.lineTo(a+r,b);g.lineTo(a,b+r);g.lineTo(a-r,b);g.closePath()}
-   g.stroke();g.fill()}
-  if(at)text(name,...at,pin===atlasOver?'#007749':go?'#55297f':'#7d3808')}
+ for(let [a,b,,,,pin,size] of bare)if(pin!==atlasOver)atlasDot(g,a,b,size)
+ for(let pin of pins)atlasPin(g,pin)
  for(let [x,z,c] of CITY.garage?.dots()??[]){g.beginPath();g.arc(sx(x),sy(z),8,0,7);g.fillStyle=c;g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
  CITY.entrances?.paint(g,doors);CITY.gps?.paintFlag(g,sx,sy)
  g.save();g.translate(mx,my);g.beginPath();g.arc(0,0,22,0,7);g.fillStyle='#1268e833';g.fill()
@@ -5228,15 +5280,22 @@ function paintAtlas(){
  g.fillText(step<1000?step+' m':'1 km',66+bar/2,36);g.fillRect(66,46,bar,3);g.fillRect(66,42,2,7);g.fillRect(64+bar,42,2,7)}
 // the landmark under a point on the screen: the nearest dot, or else a name
 function atlasAt(u,v,reach){
- let near=atlasSpots.map(s=>[hypot(s[0]-u,s[1]-v),s]).sort((p,q)=>p[0]-q[0])[0]
- return (near&&near[0]<reach?near[1]:atlasSpots.find(([,,,at,w])=>at&&Math.abs(u-at[0])<w/2+5&&Math.abs(v-at[1])<12))?.[5]||null}
+ let near=atlasSpots.map(s=>[hypot(s[0]-u,s[1]-v),s]).sort((p,q)=>p[0]-q[0])[0],dot=r=>near&&near[0]<r&&near[1],land=suburbAt(u,v)
+ // inside a suburb only a dot that is hit exactly comes before it
+ return (dot(land?reach*.55:reach)||atlasSpots.find(([,,,at,w])=>at&&Math.abs(u-at[0])<w/2+5&&Math.abs(v-at[1])<12))?.[5]||land}
+// the suburb under a point, while the map is far out
+function suburbAt(u,v){
+ let {x,z,k}=atlasView;if(k>=SUBURB_ZOOM)return null
+ let name=CITY.suburbAt((u-innerWidth/2)/k+x,(v-innerHeight/2)/k+z);return name&&atlasPins.find(p=>p[5]&&p[2]===name)||null}
 function pickAtlas(pin){atlasPick=pin;atlasGo.hidden=!pin;if(pin)atlasGoName.textContent=pin[2];CITY.gps?.picked(pin);queueAtlas()}
-// the box sits above its landmark, or below when there is no room
+// the box sits above its landmark, or below when there is no room. It keeps clear of the search box and of the buttons
 function placeAtlasGo(sx,sy){
  if(!atlasPick)return
  let a=sx(atlasPick[0]),b=sy(atlasPick[1]),w=atlasGo.offsetWidth,h=atlasGo.offsetHeight
  atlasGo.style.visibility=a<0||b<0||a>innerWidth||b>innerHeight?'hidden':'visible'
- atlasGo.style.transform=`translate(${Math.round(clamp(a-w/2,8,innerWidth-w-8))}px,${Math.round(b-h-18<8?b+18:b-h-18)}px)`}
+ let x=clamp(a-w/2,8,innerWidth-w-8),top=x<300?122:8,y=b-h-18<top?Math.max(top,b+18):b-h-18
+ if(y<222)x=Math.max(8,Math.min(x,innerWidth-w-72))
+ atlasGo.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`}
 function fastTravel(){let pin=atlasPick;if(!pin?.[5])return;visit(pin[3],pin);atlasLocked=false;showAtlas(false)}
 function queueAtlas(){if(!atlasQueued){atlasQueued=true;requestAnimationFrame(paintAtlas)}}
 function moveAtlas(dx,dy){
@@ -5251,10 +5310,10 @@ function showAtlas(on){
  if(on&&mall?.openMap())return // inside the mall its own map comes first
  atlasOpen=paused=on;atlas.hidden=!on;pickAtlas(null);atlasOver=null;atlasSheet.classList.remove('over');keys={};stopHorn();paintControls()
  if(on){
-  atlasLocked=!!document.pointerLockElement;document.exitPointerLock?.();silence()
+  CITY.photoMap?.open();atlasLocked=!!document.pointerLockElement;document.exitPointerLock?.();silence()
   atlasShapes??=atlasPaths();atlasGolf.hidden=!walk&&ours===GOLF;fitAtlas()
   let [l,t,r,b]=atlasBox();atlasView={x:(l+r)/2,z:(t+b)/2,k:atlasFit};queueAtlas();CITY.gps?.opened()
- }else{audioStart();if(atlasLocked)takeMouse()}}
+ }else{CITY.photoMap?.close();audioStart();if(atlasLocked)takeMouse()}}
 function centreAtlas(){let o=walk?person:pos;atlasView={x:o.x,z:o.z,k:Math.max(atlasView.k,1.6)};moveAtlas(0,0)}
 function atlasKey(k,e){
  if(k==='escape'&&atlasPick)pickAtlas(null)
@@ -5267,18 +5326,24 @@ buttonFace(atlasClose,'close','Close map (M)');buttonFace(atlasIn,'plus','Zoom i
 map.onclick=()=>showAtlas(true);atlasClose.onclick=()=>showAtlas(false)
 atlasIn.onclick=()=>zoomAtlas(1.5);atlasOut.onclick=()=>zoomAtlas(1/1.5);atlasMe.onclick=centreAtlas;atlasGoNow.onclick=fastTravel
 {let held=new Map(),tap=null,reach=e=>e.pointerType==='touch'?26:16
+ let point=e=>{let over=!e||e.pointerType==='touch'?null:atlasAt(e.clientX,e.clientY,16);if(over!==atlasOver){atlasOver=over;atlasSheet.classList.toggle('over',!!over);queueAtlas()}}
+ atlasSheet.onpointerleave=()=>point(null)
  atlasSheet.onpointerdown=e=>{atlasSheet.setPointerCapture(e.pointerId);held.set(e.pointerId,[e.clientX,e.clientY]);tap=held.size===1?[e.clientX,e.clientY]:null}
  // a press that did not turn into a drag picks a landmark or a spot to get directions to
- atlasSheet.onpointerup=e=>{if(tap)pickAtlas(atlasAt(e.clientX,e.clientY,reach(e))||CITY.gps?.spot(e.clientX,e.clientY)||null);tap=null}
+ atlasSheet.onpointerup=e=>{
+  if(tap){pickAtlas(atlasAt(e.clientX,e.clientY,reach(e))||CITY.gps?.spot(e.clientX,e.clientY)||null)
+   // the click that follows a touch must not press a button of the box, which may have opened under the finger
+   if(e.pointerType==='touch'){atlasGo.style.pointerEvents='none';setTimeout(()=>atlasGo.style.pointerEvents='',400)}}
+  tap=null}
  atlasSheet.onpointermove=e=>{
   let was=held.get(e.pointerId)
-  if(!was){let over=e.pointerType==='touch'?null:atlasAt(e.clientX,e.clientY,reach(e));if(over!==atlasOver){atlasOver=over;atlasSheet.classList.toggle('over',!!over);queueAtlas()}return}
+  if(!was)return point(e)
   if(tap){if(hypot(e.clientX-tap[0],e.clientY-tap[1])<7)return;tap=null}
   let now=[e.clientX,e.clientY],other=[...held].find(([id])=>id!==e.pointerId)?.[1],n=held.size
   held.set(e.pointerId,now);moveAtlas((now[0]-was[0])/n,(now[1]-was[1])/n)
   if(other)zoomAtlas(hypot(now[0]-other[0],now[1]-other[1])/Math.max(1,hypot(was[0]-other[0],was[1]-other[1])),(now[0]+other[0])/2,(now[1]+other[1])/2)}
  atlasSheet.onlostpointercapture=e=>held.delete(e.pointerId)
- atlasSheet.addEventListener('wheel',e=>{e.preventDefault();zoomAtlas(Math.exp(-clamp(e.deltaY*(e.deltaMode?30:1),-240,240)*.0022),e.clientX,e.clientY)},{passive:false})
+ atlasSheet.addEventListener('wheel',e=>{e.preventDefault();zoomAtlas(Math.exp(-clamp(e.deltaY*(e.deltaMode?30:1),-240,240)*.0022),e.clientX,e.clientY);requestAnimationFrame(()=>point(e))},{passive:false}) // once it is drawn
  addEventListener('resize',()=>{if(atlasOpen){fitAtlas();zoomAtlas(1)}})}
 let m=map.getContext('2d'),clock=new T.Clock()
 </script><script>CITY.loaded(62)
@@ -7124,7 +7189,7 @@ m.fillStyle='#2b3b37';m.fill(CITY.landPath());m.fillStyle='#214a57';for(let q of
 for(let [,,p] of B)if(Math.hypot(p[0][0]-x,p[0][1]-z)<200){path(p);m.fill()}
 for(let [n,w,p] of R){path(p);m.strokeStyle='#f7ebd5';m.lineWidth=w*.82;m.stroke()}
 m.strokeStyle='#6be4da';m.lineWidth=5;for(let [,,p] of promenades){path(p);m.stroke()}
-for(let q of pools){path(q);m.fillStyle='#58bcd4';m.fill()}
+for(let q of [...pools,...CITY.ponds.map(p=>p.shape)]){path(q);m.fillStyle='#58bcd4';m.fill()}
 for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
  if(hypot(x-a,z-b)>115||hypot(x-a,z-b)<19)continue
  m.save();m.translate(a,b);m.rotate(-heading);m.fillStyle='#f4dbab';m.beginPath();m.arc(0,0,10,0,7);m.fill();m.fillStyle='#212f32';m.textAlign='center';m.font='bold 14px Arial';m.fillText(name,0,5);m.restore()}
