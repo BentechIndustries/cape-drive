@@ -6,6 +6,7 @@
 CITY.tempers=(()=>{
 const REACH=1.45,DOWN=2 // how far the fist gets from the eye, and down onto the car the player stands on
 const COOL=14 // seconds after the last blow until a driver has got over it
+const SCARED=28 // metres. Drivers nearer than this to a shot speed off.
 // How likely each reaction is, for cars and for minibus taxis, with the player on the roof or beside the car
 const MOODS={
  top:{car:{brake:3,swerve:3,bolt:3,fight:2,run:1},taxi:{brake:1,swerve:1.5,bolt:1,fight:6}},
