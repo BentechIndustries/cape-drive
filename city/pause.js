@@ -38,11 +38,15 @@ const KEYS={
   ['Shift + Space','Beside a tall wall, run along it',['run + Jump','Beside a tall wall, run along it']],
   ['Space','Just before landing, roll out of a big drop','Jump']],
  Fighting:[
-  ['F or Click','Punch. After three that land, kick','Punch'],
-  ['A or D + F','Send them that way',['Stick + Punch','Send them that way']],
+  ['F or Click','Jab, cross, hook','Punch'],
+  ['C then F','Crouched, a low punch that folds them over',['Crouch then Punch','Crouched, a low punch that folds them over']],
+  ['Shift + W + F','Running, or off a wall or a vault, kick. A or D: to that side',['run + Punch','Kick, also off a wall or a vault']],
+  ['F','Falling on somebody, land on them','Punch'],
+  ['R or Right_click','Counter a blow, when the fist or baton flashes red','Grab'],
+  ['A S D + R','Throw them that way. With none held, at whatever hurts most',['Stick + Grab','Throw them that way. Without it, at whatever hurts most']],
+  ['R or Right_click','From behind, pull someone down. At a sprint, push off them in passing','Grab'],
   ['Q','Dodge','Dodge'],
-  ['R or Right_click','Counter a blow as the ring closes','Grab'],
-  ['R or Right_click','From behind, pull someone down','Grab'],
+  ['X','Slow motion, once its ring is full. Keep moving to fill it',['tap the X','Slow motion, once its ring is full. Keep moving to fill it']],
   ['Shift','In mid-air, slide kick',['run + Jump then Crouch','Slide kick']]],
  Flying:[
   ['E','At a launch, take out a paraglider. In the air, exit it','Use'],
@@ -101,7 +105,7 @@ function turn(page){
  help.classList.toggle('open',!!page);pages.hidden=!page;help.scrollTop=pages.scrollTop=0
  for(let s of all('section'))s.hidden=s.dataset.page!==page
  for(let b of all('button[data-page]',list))b.setAttribute('aria-current',b.dataset.page===page)
- if(page==='settings')paint();if(page==='controls')keysOf(walk&&!launching?CITY.glide?.flying?'Flying':'On foot':'Driving')}
+ if(page==='settings')paint();if(page==='controls')keysOf(walk&&!launching?CITY.glide?.flying?'Flying':mall?.mission||CITY.combat.hint?'Fighting':'On foot':'Driving')}
 const narrow=matchMedia('(max-width:700px)')
 function back(){let from=list.querySelector('[aria-current=true]');turn();from?.focus({focusVisible:false})}
 for(let b of all('button[data-page]',list))b.onclick=()=>{

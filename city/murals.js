@@ -133,6 +133,8 @@ function printed(w,h,paint){
  return t}
 // Both portraits are one mesh with one picture, so together they cost one draw call and four triangles. The mesh stands on
 // its own, not in a square of the city, because the tower can be seen from much further away than its details are drawn.
+// From a kilometre away 30 cm in front of the glass is less than the depth of the picture can tell apart. The offset sees
+// to it that the portraits win there, or they flicker.
 {let {at,out,left,wide,y0,y1}=CITY.civic,v=[],n=[],u=[],f=gnd(...at(0))
  let map=printed(1024,1024,g=>[tutu,mandela].forEach((who,i)=>{
   g.save();g.translate(i*512,0);g.scale(5.12,1024/228);g.beginPath();g.rect(0,0,100,228);g.clip();g.save();who(g);g.restore()
@@ -142,7 +144,7 @@ function printed(w,h,paint){
  left.forEach((from,i)=>{
   for(let [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){let [x,z]=at(from+a*wide);v.push(x,f+y0+b*(y1-y0),z);n.push(out[0],0,out[1]);u.push((i+a*.998+.001)/2,b)}})
  let g=new T.BufferGeometry();for(let [k,a,s] of [['position',v,3],['normal',n,3],['uv',u,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,s))
- let o=new T.Mesh(g,new T.MeshStandardMaterial({map,roughness:.42,envMapIntensity:.5}));o.receiveShadow=true;o.userData.still=true;o.userData.solid=false;S.add(o);CITY.portraits=o}
+ let o=new T.Mesh(g,new T.MeshStandardMaterial({map,roughness:.42,envMapIntensity:.5,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}));o.receiveShadow=true;o.userData.still=true;o.userData.solid=false;S.add(o);CITY.portraits=o}
 
 CITY.murals={
  // A flag on a wall. x, z: the middle of the wall, nx, nz: the way it faces, w: its width, y0 and y1: heights above the
