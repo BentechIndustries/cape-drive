@@ -6,9 +6,9 @@
 (()=>{
 // ---------------------------------------------------------------- the tar. tools/victoria_road.py reads these three tables
 // Where the middle of the real road lies beside the mapped line, because a third lane was added on one side: [metres along, aside]
-const SHIFT=[[0,0],[4660,0.4],[4725,2.4],[4920,2.4],[5040,2.2],[5110,0],[8000,0]]
+const SHIFT=[[0,0],[4660,0.4],[4725,2.4],[4920,2.4],[5040,2.2],[5110,0],[5658,0],[5702,1.6],[5943,1.6],[5987,0],[8000,0]]
 // how far the tar reaches on the side of the mountain and of the sea, changing evenly from row to row
-const WIDE=[[389,5,5],[430,5.8,5.8],[2862,5.8,5.8],[2890,7.4,7.4],[2985,7.4,7.4],[3018,5.8,5.8],[4660,5.8,5.8],[4725,7.5,5.4],[5040,7.5,5.4],[5110,5.8,5.8],[5662,5.8,5.8],[5700,5.8,9],[5945,5.8,9],[5985,5.8,5.8],[6170,5.8,5.8],[6218,5,5],[6844,5,5],[6880,5.8,5.8],[7360,5.8,5.8],[7404,5,5]]
+const WIDE=[[389,5,5],[430,5.8,5.8],[2862,5.8,5.8],[2890,7.4,7.4],[2985,7.4,7.4],[3018,5.8,5.8],[4660,5.8,5.8],[4725,7.5,5.4],[5040,7.5,5.4],[5110,5.8,5.8],[5658,5.8,5.8],[5702,7.4,7.4],[5943,7.4,7.4],[5987,5.8,5.8],[6170,5.8,5.8],[6218,5,5],[6844,5,5],[6880,5.8,5.8],[7360,5.8,5.8],[7404,5,5]]
 // lay-bys: from, to, how far out, how long they take to widen, side (-1 the mountain's, 1 the sea's), what of (0 tar, 5 brick, 13 gravel), 1 for a row of stones along it
 const LAYBYS=[[768,864,9,8,-1,0],[776,858,14.6,8,-1,13],[785,844,8.9,1,1,5],[1203,1252,11,12,-1,13],[1374,1431,12,14,1,13],[1770,1816,9.6,8,-1,13],[2438,2518,8.4,8,1,0],[2516,2546,11.6,8,1,13],[2527,2570,9,8,-1,0],[3183,3270,8.6,8,1,0],[4668,4744,15,22,1,13,1],[5104,5161,16.5,16,1,13],[5628,5724,10.4,12,1,0]]
 
@@ -119,7 +119,11 @@ const mixed=(a,b,t)=>a+(b-a)*t
 const LINES=[[392,'d'],[820,'s'],[1060,'d'],[1240,'m'],[1420,'b'],[1660,'m'],[1860,'d'],[2140,'b'],[2560,'b'],[2820,'d'],[3000,'b'],[3180,'d'],[3420,'m'],[3640,'b'],[3834,''],[3853,'b'],[4030,'s'],[4262,'d'],[4345,'m'],[4440,'b'],[4860,'m'],[5040,'d'],[5400,'b'],[5620,'d'],[5840,'b'],[6880,'b'],[7100,'m']]
 const kindAt=s=>{let k='';for(let [a,b] of LINES)if(s>=a)k=b;return k}
 const THIRD=[[4735,5040]] // two lanes on the mountain's side
-const EDGE={mountain:[[0,3.7],[4660,3.7],[4725,6.75],[5040,6.75],[5110,3.7],[8000,3.7]],sea:[[0,3.7],[8000,3.7]]}
+const EDGE={mountain:[[0,3.7],[2862,3.7],[2890,5.5],[2985,5.5],[3018,3.7],[4660,3.7],[4725,6.75],[5040,6.75],[5110,3.7],[5658,3.7],[5702,5.5],[5943,5.5],[5987,3.7],[8000,3.7]],sea:[[0,3.7],[2862,3.7],[2890,5.5],[2985,5.5],[3018,3.7],[5658,3.7],[5702,5.5],[5943,5.5],[5987,3.7],[8000,3.7]]}
+// Islands painted in the middle, where the two directions lie apart: from, to, half as wide as they are, how long both ends
+// taper, and what is in them: bars of yellow across them, or arrows of yellow, pointing at whoever comes. Between those at
+// the hotel cars wait to turn in.
+const ISLANDS=[[2866,2894,1.7,26,1,'bars'],[2966,3016,1.7,4,46,'bars'],[5664,5832,1.7,44,3,'arrows'],[5840,5982,1.7,3,44,'arrows']],WAIT=[2930,2966],PARTED=[[2866,3016],[5664,5982]]
 const WHITE_=0,YELLOW_=1,marks=new Map
 const mouths=[] // of side streets: metres along, side, half as wide as the mouth
 {
@@ -130,9 +134,20 @@ const mouths=[] // of side streets: metres along, side, half as wide as the mout
  let open=(s,side)=>mouths.some(m=>m[1]===side&&Math.abs(s-m[0])<m[2]),crossed=s=>mouths.some(m=>Math.abs(s-m[0])<m[2]-1)
  for(let [a,b] of MINE)for(let s=a+2;s<b;s+=4){
   if(!open(s,-1))put(s,EDGE.mountain,4,.13,YELLOW_);if(!open(s,1))put(s,EDGE.sea,4,.13,YELLOW_)
-  let k=kindAt(s);if(!crossed(s)){if(k==='m'||k==='b')put(s,-.2,4,.1,WHITE_);if(k==='s'||k==='b')put(s,.2,4,.1,WHITE_)}}
- for(let [a,b] of MINE)for(let s=a+1.5;s<b;s+=9){if(kindAt(s)&&!crossed(s))for(let k of [-.75,.75])put(s+k,0,1.5,.1,WHITE_)
+  let k=kindAt(s);if(!crossed(s)&&!PARTED.some(([c,d])=>s>c&&s<d)){if(k==='m'||k==='b')put(s,-.2,4,.1,WHITE_);if(k==='s'||k==='b')put(s,.2,4,.1,WHITE_)}}
+ for(let [a,b] of MINE)for(let s=a+1.5;s<b;s+=9){if(kindAt(s)&&!crossed(s)&&!PARTED.some(([c,d])=>s>c-1&&s<d+1))for(let k of [-.75,.75])put(s+k,0,1.5,.1,WHITE_)
   if(THIRD.some(([c,d])=>s>c&&s<d))for(let k of [-.75,.75])put(s+k,-3.5,1.5,.1,WHITE_)}
+ let bar=(s,o,S,O,w,c)=>{let [a,b]=at(s,o),[u,v]=at(S,O),k=Math.floor((a+u)/1e3)+'_'+Math.floor((b+v)/1e3);if(!marks.has(k))marks.set(k,[]);marks.get(k).push([(a+u)/2,(b+v)/2,Math.atan2(u-a,v-b),Math.hypot(u-a,v-b),w,c])}
+ for(let [a,b,half,long0,long1,what] of ISLANDS){
+  let wide=s=>half*Math.max(0,Math.min(1,(s-a)/long0,(b-s)/long1)),n=Math.round((b-a)/3)
+  for(let i=0;i<n;i++){let s=a+(b-a)*i/n,S=a+(b-a)*(i+1)/n;for(let k of [-1,1])bar(s,k*(wide(s)+.06),S,k*(wide(S)+.06),.12,WHITE_)}
+  for(let s=a+3;s<b-3;s+=what==='bars'?2.4:4.5){
+   let w=wide(s)-.16;if(w<.35)continue
+   if(what==='bars'){let W=wide(s+w)-.16;bar(s-w,w,s+W,-W,.3,YELLOW_)}
+   else for(let k of [-1,1])for(let [q,W] of [[0,.42]])bar(s+q,.05*k,s+q+(s<(a+b)/2?1:-1)*w*.9,k*w,W,YELLOW_)}}
+ for(let s=WAIT[0];s<WAIT[1];s+=4){put(s+2,-1.76,4,.12,WHITE_);if(s%12<8)put(s+2,1.76,2,.1,WHITE_)}
+ // the arrow to turn right, for those who come from Llandudno
+ bar(2952,0,2947.4,0,.16,WHITE_);bar(2947.4,.02,2946.2,-.62,.16,WHITE_);bar(2946.4,-.2,2945.4,-.95,.16,WHITE_);bar(2947.2,-.75,2945.4,-.95,.16,WHITE_)
 }
 // The squares bring lines from tools/city.py that follow the corners of the map. These take their place.
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{

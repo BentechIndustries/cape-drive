@@ -23,6 +23,8 @@ const LOW=[
  ['concrete',1,.34,[[2545,6.6],[2611,6.6]]],
  ['pink',.62,.42,[[5694,14.2],[5706,12.6],[5716,10.8],[5722.6,7.2]]]]
 const JERSEY=[[5126,5146.4,-1,10]] // loose barriers of white concrete, 5 m long
+const FOOTPATH=[[7060,7286,7.5,10.9]] // from, to, across
+const LAMPS=[6890,7404,40,-8.2] // from Llandudno to Suikerbossie: from, to, how far apart, across
 const CULVERTS=[[1505,1513,1.8],[1600,1611,2.3]]
 // kerbs that aren't bare concrete
 const KERBS=[[600,745,1,'brick'],[1384,1766,-1,'brick'],[5070,5162,1,'black'],[5385,5426,1,'black'],[5870,5966,-1,'black']]
@@ -167,6 +169,14 @@ for(let [a,b,side,out] of JERSEY)for(let s=a;s<b-2;s+=5.1){
  let half=[[.3,-.1],[.3,.08],[.13,.33],[.085,.8]],ring=s=>ringAt(s,[...half.map(([o,y])=>[side*(out-o),road.level(s)+.06+y]),...half.slice().reverse().map(([o,y])=>[side*(out+o),road.level(s)+.06+y])])
  loft('plain',s,[s,s+5],ring,(q,j)=>WHITE.map(v=>v*(.78+.2*noise(q*.9,j*1.3)-(j===0||j===7?.18:0))),side);block(s,side*out,s+5,side*out,.28,.85)}
 
+// ---------------------------------------------------------------- the footpath at Suikerbossie, between the barrier and a wall of flat brown stones that steps down with the road
+for(let [a,b,near_,far] of FOOTPATH){
+ loft('plain',a,stops(a,b,3),s=>{let g=o=>floor(s,o)+.07;return ringAt(s,[[near_,g(near_)-.4],[near_+.04,g(near_)],[mix(near_,far,.5),g(mix(near_,far,.5))+.01],[far+.1,g(far)+.02]])},(s,j)=>[.235,.205,.165].map(v=>v*(.8+.4*noise(s*.8,j*2.1))),1)
+ for(let s=a,n=0;s<b;s+=8,n++){
+  let e=Math.min(b,s+8),low=Math.min(road.level(s),road.level(e)),top=low+1.95+.12*(hash(s,3)-.5)
+  loft('basket',s,stops(s,e,2),q=>{let y=road.level(q),w=.05*(noise(q*1.3,n)-.5);return ringAt(q,[[far,y-.4],[far+.1+w,top],[far+.95,top+.03],[far+1,y-.6]])},(q,j)=>{let k=.70+.34*noise(q*.4,j+n*3.1);return [k*.98,k*.88,k*.74]},1)
+  block(s,far+.45,e,far+.45,.5,2.2)}}
+
 // ---------------------------------------------------------------- walls that hold the slope. city/atlantic.js cuts the ground upright behind them
 // what lies between the kerb and the foot of the wall
 const drain=(a,b,side,foot,colour)=>loft('plain',a,stops(a,b,2),s=>{let e=edge(s,side)+.17,far=foot(s),g=o=>Math.max(gnd(...at(s,side*o)),townGnd(...at(s,side*o)))+.05;return ringAt(s,[[side*e,g(e)-.2],[side*(e+.02),g(e+.02)],[side*(far-.2),g(far-.25)+.05],[side*(far-.1),road.level(s)]])},(s,j)=>colour.map(v=>v*(.85+.3*noise(s*.5,j))),side)
@@ -200,6 +210,11 @@ for(let [a,b,kind,far,tiers] of road.walls){
 for(let g of kits.values()){
  let b=new T.BufferGeometry();for(let [k,a,n] of [['position',g.p,3],['normal',g.n,3],['color',g.c,3],['uv',g.u,2]])b.setAttribute(k,new T.Float32BufferAttribute(a,n))
  b.setIndex(g.i);b.computeBoundingSphere();let o=new T.Mesh(b,LOOKS[g.look]);Object.assign(o.userData,{within:REACH[g.look],still:true,solid:false});o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;S.add(o)}
-road.verge=VERGE;road.low=LOW.filter(w=>w[3].length===2).map(([,,,[[a,o],[b]]])=>[a,b,o])
+CITY.local.push((area,i,j,data)=>{
+ if(area!=='victoria')return
+ for(let [from,to,apart,o]=LAMPS,s=from;s<to;s+=apart){let [x,z,u,v]=at(s,o);if(Math.floor(x/500)===i&&Math.floor(z/500)===j)(data.local??=[]).push([x,z,3,()=>lampPost(x,z,Math.atan2(u,v),9,2.1)])}
+ // a store of the old battery that stands behind the gums. On the steep bank it would become a tower five floors high
+ data.B=data.B.filter(b=>!(b[1]===232&&hypot(b[2][0][0]+3619.2,b[2][0][1]-9636.9)<1))})
+road.verge=VERGE;road.low=LOW.filter(w=>w[3].length===2).map(([,,,[[a,o],[b]]])=>[a,b,o]).concat(JERSEY.map(([a,b,k,o])=>[a-1,b+1,k*(o+.4)]),FOOTPATH.map(([a,b,,o])=>[a,b,o+.6]))
 CITY.roadside={triangles:[...kits.values()].reduce((n,g)=>n+g.i.length/3,0),steel:STEEL,rope:ROPE}
 }
