@@ -44,8 +44,9 @@ function hospitalSign(){
  furniture.push([...f.at(-4.9,.2),...f.at(4.9,.2),.3,false]);let t=grid(...f.at(0,.12),f.ux,f.uz);words('RED CROSS WAR MEMORIAL',t,0,1.35,7.8,.42,'#b3231d');words("CHILDREN'S HOSPITAL",t,0,.8,7,.46,'#26313a')}
 
 // ================================================================ the ground beside a building: the pad where the helicopter lands at the hospital
-function helipad(){
- let x=9677,z=4269,r=.52;ground(gnd(x,z)+.12);let f=grid(x,z,Math.cos(r),Math.sin(r)),q=(a,b,y,colour)=>face('trim',[[-a,-b],[a,-b],[a,b],[-a,b]].map(p=>at3(f,...p,y)),[0,1,0],colour)
+function helipad(){ // laid in small slabs that follow the lawn, which slopes there
+ const x=9677,z=4269,r=.52;ground(gnd(x,z)+.12);const f=grid(x,z,Math.cos(r),Math.sin(r)),lie=(a,b)=>gnd(...f.at(a,b))+.12-Y
+ const q=(A,B,y,colour)=>{let n=Math.ceil(A),m=Math.ceil(B);for(let i=0;i<n;i++)for(let k=0;k<m;k++){let a=-A+2*A*i/n,b=-B+2*B*k/m,c=a+2*A/n,d=b+2*B/m;face('trim',[[a,b],[c,b],[c,d],[a,d]].map(([u,v])=>at3(f,u,v,lie(u,v)+y)),[0,1,0],colour)}}
  q(10,10,0,0xe9e7e1);q(7,2.3,.03,0xd46a2a);q(2.3,7,.05,0xd46a2a)}
 
 // ================================================================ the middle of the freeway north of Settlers Way: a concrete barrier with lamps on both sides
@@ -144,6 +145,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  mark('South African Astronomical Observatory',2,WHITE,observatory)
  for(let [x,z,front] of FRONTS)if(x>i*500-150&&x<i*500+650&&z>j*500-150&&z<j*500+650){let b=data.B.find(b=>!b.draw&&!b.front&&inside(x,z,b[2]));if(b){b.front=front;b[0]=front.floors;b.wall=b.paint=front.wall}}
  for(let b of data.B){let look=!b.draw&&!b.front&&LOOKS[b[5]];if(!look||b[1]<90)continue;let q=b[2][0],k=Math.abs(Math.sin(q[0]*12.9898+q[1]*78.233)*43758.5453)%1;b.front=look(k,b[1],b[0]||1);b[0]=b.front.floors;b.wall=b.paint=b.front.wall}
+ data.B=data.B.filter(b=>!inside(9677,4265,b[2])) // the map has the helipad as a building
  if(i<18&&j<4)yards(data,mine)
  add(9677,4269,16,helipad);add(9613,4207,8,hospitalSign)
  for(let run of middleLine())for(let k=0;k<run.length-1;k+=15){let e=Math.min(run.length-1,k+15);let [x,z]=run[Math.min(run.length-1,k+7)];add(x,z,36,()=>stretch(run,k,e))}})

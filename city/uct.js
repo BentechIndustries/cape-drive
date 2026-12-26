@@ -313,7 +313,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   pedestal(122.9,-1.6,78.2,80.7,4.6,7.6);abs('shell',122.9,-1.6,80.86,82.1,.8,4.2,0xe6e2d6);abs('trim',122.9,-1.6,82.1,82.22,1,4.4,PALE)
   furniture.push([...at(122.9,-4.4),...at(122.9,1.2),2.3,false])
   hedge(127,-14,127,-11.4,16,2.2);hedge(127,8.6,127,11.6,16,2.2)})
- for(let [a,b,h] of CYPRESS)put(a,b,2,()=>cypress(...at(a,b),h))
+ for(let [a,b,h] of CYPRESS)put(a,b,2,()=>{if(roadAt(...at(a,b))[0]>1.3)cypress(...at(a,b),h)})
  for(let [a0,b0,a1,b1] of [[72.5,-35.4,72.5,-9.5],[72.5,11.3,72.5,34.4],[73,34.4,70.4,34.4],[36.8,-31.8,36.8,-8.8],[36.8,10.6,36.8,32.2],[36.3,-31.8,44.4,-31.8],[36.3,32.2,44.8,32.2]])put((a0+a1)/2,(b0+b1)/2,14,()=>hedge(a0,b0,a1,b1,1.1,1.2))
  // the round bed in the plaza
  put(33,-13.5,4,()=>{let [x,z]=at(33,-13.5);level(gnd(x,z));turned('trim',x,z,[[2.6,-.3],[2.6,.45],[2.2,.45],[2.2,.3],[.01,.3]],16,TREAD);shape(shrub,new T.Color(1,1,1),x,.9,z,2.6,1.5,2.6,0,1);furniture.push([x,z,x,z,2.6,false])})

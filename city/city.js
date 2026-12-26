@@ -197,6 +197,7 @@ function* takeIn(sq,area,i,j,data){
  // A building belongs to one quarter, but its far walls may be several quarters away.
  sq.reach=HALF
  // no tree or bush stands in a house and comes out of its roof, unless it was planted in a court or a deck of a bigger place made by hand
+ if(data.trees)data.trees=CITY.oneByOne(data.trees)
  if(data.trees)data.trees=data.trees.filter(t=>{let b=houseAt(t[0],t[1])?.o;return !b||b.open||b.draw&&b[1]>=180})
  for(let q of sq.quarters){q.B=[];q.things={};q.reach=HALF/2}
  for(let b of data.B){
@@ -581,7 +582,7 @@ function* closeOf(q){
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
  for(let b of q.B)if(b[6]!==1){piece(parts,['trim','rail'],...reach(b),()=>work(()=>raise(b)));yield}
- if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=drawsWalls(q.sq)?q.sq.walls[q.sq.quarters.indexOf(q)]:[],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
+ if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=drawsWalls(q.sq)?q.sq.walls[q.sq.quarters.indexOf(q)]:[],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));CITY.offWalls(trees,walled,gateway);q.grown=trees.map(([x,z])=>[x,z])
  let edges=q.sq.walls.flat().filter(w=>!w.gate).map(({a,b})=>[...a,...b,.15]),posts=beside(q.sq).flatMap(o=>o.data?.posts||[]).filter(p=>Math.abs(p.x-q.x)<HALF/2+30&&Math.abs(p.z-q.z)<HALF/2+30),taken=(skip='-')=>[...posts.filter(p=>!p.kind.endsWith(skip)),...q.placed];q.placed=[]
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
  for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r,h=7.2,reach=1.5,both=false,slim=false)=>CITY.lampKinds?.[h]?CITY.lampKinds[h](x,z,r):h==='tall'?tallLamp(x,z,r):both==='bow'?CITY.bowLamp(x,z,r,h,reach):lampPost(x,z,r,h,reach,false,both,slim)),...steps(t.signals,20,(x,z,...look)=>toppling('signal',x,z,()=>signal(x,z,...look))),
