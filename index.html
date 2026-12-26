@@ -2213,7 +2213,8 @@ function raise(item){ // one building, from its row in the table
      // under a balcony it only carries the slab on, further over the pavement
      let from=0;if(lid&&bal)under=ground-.185,from=reach-.02;else if(lid&&head>ground-lid-.2)under=ground+.025
      if(out-from>.25)block(trim,X+nx*(from+out)/2,Z+nz*(from+out)/2,under,.15,w,out-from,nx,nz,C3(known.slab??(posts_?0x7f8c86:0xe6e0d3)),13)
-     if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);block(trim,X,Z,gnd(X,Z)-.1,under+.02-gnd(X,Z)+.1,.09,.09,nx,nz,C3(0x33463f),13,0,false);furniture.push([X,Z,X,Z,.05,false])}}}
+     // none right in front of the wall next door, where two shops meet in a corner: that one carries the roof
+     if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);if([-.55,.55].some(m=>houseAt(X+m*tx,Z+m*tz)||houseAt(X+m*nx,Z+m*nz)))continue;block(trim,X,Z,gnd(X,Z)-.1,under+.02-gnd(X,Z)+.1,.09,.09,nx,nz,C3(0x33463f),13,0,false);furniture.push([X,Z,X,Z,.05,false])}}}
   }else if(shed&&e===door&&l>2.4){
    panel(shell,x,z,y0,ground,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
    panel(trim,x+nx*.03,z+nz*.03,y0,y0+2.2,Math.min(l-.5,2.6),nx,nz,C3([0xe8e4da,0x4a4d4d,0x7b5a3e][Math.floor(rnd()*3)]),NOWIN,[6,seed,0,0],2.2)
@@ -3173,6 +3174,8 @@ const namePosts=[]
 // Every post of the older districts, and the lamps apart from that: no two of them stand right next to each other, see CITY.spread
 CITY.older={lamps:posts.map(p=>[...p]),signs:namePosts,posts:[...posts,...CITY.coreStops().map(CITY.stopPost),...locations.filter(q=>q[0]!=='tree'&&q[0]!=='median').map(q=>[q[1],q[2]])].map(([x,z])=>({x,z}))}
 for(let q of namePosts){[q[0],q[1]]=CITY.aside(q[0],q[1],CITY.older.posts)||q;CITY.older.posts.push({x:q[0],z:q[1]})}
+// these would stick through the roof of a stoep, a wall or a lamppost: x, z, and where CITY.boardSpot (city/pavement.js) finds room
+for(let [x,z,X,Z] of [[884.34,-407.57,884.58,-407.4],[1801.36,-792.97,1801.37,-792.67],[1936.92,-788.51,1936.95,-788.21],[2020.67,-795.07,2020.69,-794.77],[1943.03,-711.81,1943.05,-711.51],[2315.36,-719.27,2315.24,-719],[2050.03,-639.8,2050.06,-639.5],[1743.71,-834.04,1743.73,-833.74],[1950.2,-504.6,1950.2,-504.3],[2038.58,-722.53,2038.28,-722.5]]){let p=namePosts.find(p=>hypot(p[0]-x,p[1]-z)<.1);if(p){p[0]=X;p[1]=Z}}
 const coreSite=treeFilter('core'),coreBeds=[],coreTrunks=bucket(20)
 const leaves=new Map(),leavesAt=(x,z)=>Math.floor(x/250)*1000+Math.floor(z/250) // square metres of tree crown
 const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b(x,z,h,w,kind){kind===2?bluegum(x,z,h,w):kind>3?fitsUnder(x,z,h,w*.45)&&CITY.plants[kind](x,z,h,w):streetTree(x,z,h,w)}}
@@ -3333,7 +3336,7 @@ for(let [,rows] of PARKING){
  let q=new T.BufferGeometry();q.userData.air=true;q.setAttribute('position',new T.Float32BufferAttribute(v,3));q.setAttribute('normal',new T.Float32BufferAttribute(n,3));q.setAttribute('uv',new T.Float32BufferAttribute(u,2))
  let o=new T.Mesh(q,new T.MeshStandardMaterial({map:tx,roughness:.5,side:T.DoubleSide,envMapIntensity:.4}));o.frustumCulled=false;S.add(o)}
 topplingNames(S.children.at(-1)) // the mesh of names just made
-{let {words,signs}=CITY.drawStops(CITY.coreStops(),{solids:furniture,placed:[...CITY.older.lamps,...namePosts].map(([x,z])=>({x,z}))});for(let o of [words,signs])if(o){o.frustumCulled=false;S.add(o)}if(signs)topplingNames(signs)}
+{let {words,signs}=CITY.drawStops(CITY.coreStops(),{solids:furniture,posts:furniture.filter(e=>e[0]===e[2]&&e[1]===e[3]).map(e=>[e[0],e[1],e[4]]),placed:[...CITY.older.lamps.map(([x,z])=>({x,z})),...namePosts.map(([x,z,turn])=>({x,z,turn,half:.72}))]});for(let o of [words,signs])if(o){o.frustumCulled=false;S.add(o)}if(signs)topplingNames(signs)}
 for(let [X,Z,U,V] of [[190,-73,183.6,-47],[181.8,-39,177.8,-23],[175.4,-13,171.9,1],[169,10,167,20],[162.5,44,157,68],[155.5,75,150.4,96],[149,103,144,123]]){
  each([[X,Z],[U,V]],(x,z,l,r)=>{
  let a=sin(r),b=cos(r)

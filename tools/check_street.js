@@ -1,6 +1,6 @@
 // Finds what looks wrong along a street: awnings and balconies that aren't joined to a wall, posts and columns that stand in
-// the road or stop short of what they carry, anything else that reaches over the kerb, and signs that are cut off, covered
-// or drawn over each other. Also buildings that leave no room to walk between them and the kerb.
+// the road or stop short of what they carry, anything else that reaches over the kerb, and signs that are cut off, covered,
+// drawn over each other or have a post through them. Also buildings that leave no room to walk between them and the kerb.
 //
 //   node tools/check_street.js                      the whole map, some minutes
 //   node tools/check_street.js claremont            the squares of one district, as the folders in city/ are named
@@ -62,7 +62,8 @@ function watch(){
  const sign=shopSign;window.shopSign=function(x,y,z,w,h,nx,nz,k){const r=sign(x,y,z,w,h,nx,nz,k)
   if(W.on){const {u,e,p}=signQuads,U=u.slice(-12).filter((_,i)=>i%2===0),Y=p.slice(-18).filter((_,i)=>i%3===1),wide=e?2*e.at(-2):w // the letters come last. `e` holds half the size of a board, `u` then the scale of its letters
    W.signs.push({x,y,z,w:wide,h:Math.max(...Y)-Math.min(...Y),nx,nz,k,shown:(e?wide*u.at(-2):Math.max(...U)-Math.min(...U))*2048,from:where()})}
-  return r}}
+  return r}
+ const add=T.Object3D.prototype.add;T.Object3D.prototype.add=function(...list){if(W.on&&this===plaques)for(const o of list)o.userData.from??=where();return add.apply(this,list)}}
 
 // ---- runs in the page once it has loaded
 function prepare(){
@@ -86,7 +87,7 @@ function prepare(){
  window.streetFaults=(n,at)=>{
   const data=tables[n][3],was=[bins,plaques,holds],faults=[],inReach=(x,z,r=0)=>!at||hyp(x-at[0],z-at[1])<at[2]+r
   const empty=()=>{blocks.length=furniture.length=lights9.length=yardPlants.length=shopfronts.length=knockables.length=0;batches.clear();for(const k in signQuads)signQuads[k].length=0;for(const k in lines)lines[k].length=0}
-  const pieces=[],signs=[]
+  const pieces=[],signs=[],boards=[] // boards: everything with letters or a picture on it, whichever way it hangs
   // pieces: what shares corners belongs together
   const box=[[[0,1,0],[[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]]],[[0,-1,0],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]],[[1,0,0],[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]]],[[-1,0,0],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]]],[[0,0,1],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]],[[0,0,-1],[[-1,-1,-1],[-1,1,-1],[1,1,-1],[1,-1,-1]]]],V=new T.Vector3
   // the ground lifts every corner of these when they are drawn, so their height is above it. A terrace with upright sides
@@ -100,7 +101,9 @@ function prepare(){
    for(const o of made.values()){o.guest=guest;pieces.push(o)}W.quads=[]
    if(guest)W.signs=[]
    for(const s of W.signs){const i=ink.get(s.k);signs.push({...s,text:i?.[1]||'?',ink:i?.[0]||0,sheet:true})}W.signs=[]
-   if(!guest)for(const o of plaques.children)if(o.geometry?.type==='PlaneGeometry'&&!o.rotation.x&&!o.rotation.z){const {width:w,height:h}=o.geometry.parameters,c=o.material.map?.image,l=c&&lettersDrawn.filter(l=>l.canvas===c);if(l?.length)signs.push({x:o.position.x,y:o.position.y,z:o.position.z,w,h,nx:sin(o.rotation.y),nz:cos(o.rotation.y),text:l.map(q=>q.text).join(l[0].text.length>1?' ':''),over:max(...l.map(q=>q.over/q.wide)),from:'a board'})}
+   if(!guest)for(const o of plaques.children)if(o.geometry?.type==='PlaneGeometry'&&!o.rotation.x&&!o.rotation.z){const {width:w,height:h}=o.geometry.parameters,c=o.material.map?.image,l=c&&lettersDrawn.filter(l=>l.canvas===c);if(l?.length)signs.push({x:o.position.x,y:o.position.y,z:o.position.z,w:o.userData.label?.[0]??w,h:o.userData.label?.[1]??h,nx:sin(o.rotation.y),nz:cos(o.rotation.y),text:l.map(q=>q.text).join(l[0].text.length>1?' ':''),over:max(...l.map(q=>q.over/q.wide)),from:o.userData.from||'a board'})}
+   if(!guest)for(const o of plaques.children)if((o.geometry?.type==='PlaneGeometry'||o.geometry?.type==='CircleGeometry')&&o.material.map){o.updateMatrixWorld();const {width,height,radius}=o.geometry.parameters,e=o.matrixWorld.elements,[X,Y,N]=[0,4,8].map(k=>[e[k],e[k+1],e[k+2]]),[u,v,t]=[X,Y,N].map(k=>hyp(...k)),c=o.material.map.image
+    boards.push({x:e[12],y:e[13],z:e[14],w:o.userData.label?.[0]??(width??radius*2)*u,h:o.userData.label?.[1]??(height??radius*2)*v,X:X.map(k=>k/u),Y:Y.map(k=>k/v),N:N.map(k=>k/t),text:lettersDrawn.filter(l=>l.canvas===c).slice(0,3).map(l=>l.text).join(' / ')||'a picture',from:o.userData.from||'a board'})}
    // what a landmark adds as a mesh of its own is only there to hold other things
    for(const o of plaques.children)if(o.isMesh&&o.geometry?.type!=='PlaneGeometry'&&o.geometry?.attributes.position?.array){o.updateMatrixWorld();const P=o.geometry.attributes.position,I=o.geometry.index?.array,N=min(I?I.length:P.count,60000),v=new T.Vector3,at=i=>{v.fromBufferAttribute(P,I?I[i]:i).applyMatrix4(o.matrixWorld);return [v.x,v.y,v.z]},p={quads:[],from:'a mesh',kind:'mesh',label,guest,held:true,x0:0,x1:0,y0:0,y1:0,z0:0,z1:0}
     for(let i=0;i+2<N;i+=3){const q=[at(i),at(i+1),at(i+2)],a=q[1].map((v,k)=>v-q[0][k]),b=q[2].map((v,k)=>v-q[0][k]),n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],l=hyp(...n);if(l>1e-6)p.quads.push({q,n:n.map(v=>v/l),kind:'mesh',from:'a mesh',o:p})}pieces.push(p)}
@@ -185,15 +188,20 @@ function prepare(){
    if(best.wall>.3&&best.l>=1.2&&gap>max(1.2,best.l*.3)&&[...touching(o)].filter(k=>k.y1<o.y0+.3&&k.y1-k.y0>.5).length<2){const t=(end-gap/best.l*(best.n+1)/2)/best.n;tell('sticks out',o,best.a[0]+(best.b[0]-best.a[0])*t,o.y0,best.a[2]+(best.b[2]-best.a[2])*t,`${r2(gap)} of its ${r2(best.l)} m have no wall behind them and no post under them, ${r2(o.y0-g)} m up`)}}
 
   // ---- signs
+  const slim=o=>min(o.x1-o.x0,o.z1-o.z0)<.4&&max(o.x1-o.x0,o.z1-o.z0)<.6&&o.y1-o.y0>.8 // a post
   const cast=(x,y,z,dx,dz,far,not)=>{let best=null;const done=new Set;for(let t=0;t<=far+CELL;t+=CELL/2)for(const e of at_(x+dx*min(t,far),z+dz*min(t,far))){if(done.has(e))continue;done.add(e);const c=e.n[0]*dx+e.n[2]*dz;if(abs(c)<.05||e.y0>y||e.y1<y||e.kind==='rail')continue;const k=(e.d-e.n[0]*x-e.n[1]*y-e.n[2]*z)/c;if(k<0||k>far||best&&k>best[0])continue
     const l=hyp(e.n[0],e.n[2]),tx=e.n[2]/l,tz=-e.n[0]/l,s=(x+dx*k)*tx+(z+dz*k)*tz,q=e.q.map(p=>[p[0]*tx+p[2]*tz,p[1]]);let side=0,out=false;for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length],v=(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(s-a[0]);if(abs(v)<1e-9)continue;if(side&&Math.sign(v)!==side){out=true;break}side=Math.sign(v)}if(!out)best=[k,e]}return best}
   for(const s of signs){s.tx=s.nz;s.tz=-s.nx;if(!inReach(s.x,s.z)||s.w<.3)continue;s.label=s.text;const spot=[s.x,s.y,s.z]
    let wide=s.w*.92
    if(s.sheet){wide=min(1,s.ink/s.shown)*s.w;if(s.shown<s.ink+6)tell('cut off',s,...spot,`"${s.text}" needs ${Math.round((s.ink+12)/s.shown*100)}% of its board's width`)}
    else if(s.over>.004)tell('cut off',s,...spot,`"${s.text}" runs over the edge of its board`)
-   s.half=wide/2;let hidden=0,by=null,all=0;for(let i=-4;i<=4;i++)for(const j of s.sheet?[-.3,0,.3]:[-.2,0,.2]){all++;const h=cast(s.x+s.tx*wide*i/9+s.nx*.004,s.y+s.h*j,s.z+s.tz*wide*i/9+s.nz*.004,s.nx,s.nz,1.6);if(h){hidden++;by=h[1].o}}
+   s.half=wide/2;let hidden=0,by=null,all=0;for(let i=-4;i<=4;i++)for(const j of s.sheet?[-.3,0,.3]:[-.2,0,.2]){all++;const h=cast(s.x+s.tx*wide*i/9+s.nx*.004,s.y+s.h*j,s.z+s.tz*wide*i/9+s.nz*.004,s.nx,s.nz,1.6);if(h&&!(h[0]>.5&&slim(h[1].o))){hidden++;by=h[1].o}} // you look past the posts of a canopy
    s.hidden=hidden/all;s.by=by
-   const back=k=>[-.3,.3].some(j=>cast(s.x+s.tx*k+s.nx*.01,s.y+s.h*j,s.z+s.tz*k+s.nz*.01,-s.nx,-s.nz,1.5));const ends=[-1,1].filter(k=>!back(k*wide*.48)&&!back(k*wide*.36));if(ends.length)tell('hangs in the air',s,...spot,`"${s.text}", ${r2(s.w)} m wide, has no wall behind ${ends.length>1?'it':'one end'}`)}
+   const back=k=>[-.3,.3].some(j=>cast(s.x+s.tx*k+s.nx*.01,s.y+s.h*j,s.z+s.tz*k+s.nz*.01,-s.nx,-s.nz,1.5));
+   // or a board stands on a roof or a canopy, hangs from one, or is on a post
+   const held=k=>{const x=s.x+s.tx*k,z=s.z+s.tz*k,low=s.y-s.h/2,high=s.y+s.h/2;return at_(x,z).some(e=>{if(x<e.x0-.35||x>e.x1+.35||z<e.z0-.35||z>e.z1+.35)return false
+    if(abs(e.n[1])>.5){const y=over(e,x,z,.35);return abs(y-low)<.3||abs(y-high)<.3}return slim(e.o)&&e.y0<high+.3&&e.y1>low-.3})}
+   const ends=[-1,1].filter(k=>!back(k*wide*.48)&&!back(k*wide*.36)&&!held(k*wide*.4));if(ends.length&&!held(0))tell('hangs in the air',s,...spot,`"${s.text}", ${r2(s.w)} m wide, has no wall behind ${ends.length>1?'it':'one end'}`)}
   // a sign that nobody can see at all does no harm where a newer one hangs in front of it
   for(const s of signs)if(s.hidden>.2&&!(s.hidden>.99&&signs.some(o=>o.hidden<.2&&o.nx*s.nx+o.nz*s.nz>.9&&hyp(o.x-s.x,o.z-s.z)<9)))tell('covered',s,s.x,s.y,s.z,`${Math.round(s.hidden*100)}% of "${s.text}" is behind something (${s.by.from})`)
   signs.forEach((a,i)=>{if(a.half&&a.hidden<.99)for(const b of signs.slice(i+1)){if(!b.half||b.hidden>.99||a.nx*b.nx+a.nz*b.nz<.95||abs(a.y-b.y)>5||hyp(a.x-b.x,a.z-b.z)>14)continue
@@ -208,13 +216,28 @@ function prepare(){
      const key=s.n+Math.round(x/20)+','+Math.round(z/20),r=rows.get(key)||rows.set(key,{spots:new Set,low:9}).get(key);r.spots.add(Math.round(x)+','+Math.round(z));if(d<r.low)Object.assign(r,{low:d,x,z,o,n:s.n})}}}
    for(const r of rows.values())if(r.spots.size>=5)tell('no pavement',r.o,r.x,gnd(r.x,r.z)+1,r.z,`${r2(r.low)} m from the kerb of ${r.n}, over about ${r.spots.size} m`)}
 
+  // ---- posts that come through a board: in front of its letters, or out of both faces of a plate
+  const cutOff=(P,v,k)=>{const out=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],u=k-dot(a,v),w=k-dot(b,v);if(u>=0)out.push(a);if(u*w<0)out.push(a.map((q,j)=>q+(b[j]-q)*u/(u-w)))}return out}
+  // the pieces that are right in front of a face, each with the part of it that is there. The outer 3 cm don't count: a frame may lie there
+  const before=(B,far,not)=>{const c=[B.x,B.y,B.z],{X,Y,N}=B,back=v=>v.map(q=>-q),r=hyp(B.w,B.h)/2+far,found=new Map
+   cellsOf(B.x-r,B.z-r,B.x+r,B.z+r,k=>{for(const e of grid.get(k)||[]){if(e.o===not||found.has(e.o)||e.y1<B.y-r||e.y0>B.y+r)continue
+    let P=e.q;for(const [v,s] of [[X,B.w/2-.03],[back(X),B.w/2-.03],[Y,B.h/2-.03],[back(Y),B.h/2-.03],[N,far],[back(N),-.004]]){P=cutOff(P,v,dot(c,v)+s);if(P.length<2)break}
+    if(P.length>1)found.set(e.o,P)}});return found}
+  const size=o=>[o.x1-o.x0,o.y1-o.y0,o.z1-o.z0].map(r2).join(' x ')
+  for(const s of signs)if(s.sheet&&s.half)boards.push({...s,w:2*s.half,X:[s.nz,0,-s.nx],Y:[0,1,0],N:[s.nx,0,s.nz]}) // a pillar between two shops may cover the end of a board, not its letters
+  for(const b of boards)if(abs(b.N[1])<.5&&b.w>.12&&b.h>.1)for(const [o] of before(b,.12))if(slim(o)){tell('through a sign',{label:b.text,from:b.from,nx:b.N[0],nz:b.N[2]},b.x,b.y,b.z,`a post of ${size(o)} m (${o.from}) comes through the front of "${b.text}"`);break}
+  for(const o of pieces){if(o.guest||o.kind!=='shape'||o.quads.length!==6)continue
+   const f=o.quads.map(({n,q:[a,b,c]})=>{const u=hyp(...b.map((v,i)=>v-a[i])),v=hyp(...c.map((v,i)=>v-b[i]));return {N:n,w:u,h:v,X:b.map((k,i)=>(k-a[i])/u),Y:c.map((k,i)=>(k-b[i])/v),x:(a[0]+c[0])/2,y:(a[1]+c[1])/2,z:(a[2]+c[2])/2}}).sort((a,b)=>b.w*b.h-a.w*a.h),[p,q]=f
+   const thin=abs((p.x-q.x)*p.N[0]+(p.y-q.y)*p.N[1]+(p.z-q.z)*p.N[2]),least=min(p.w,p.h);if(abs(p.N[1])>.3||thin>.16||least<.18||least<thin*2||max(p.w,p.h)>9||o.y0-gnd(p.x,p.z)<.5)continue
+   const far=before(q,.3,o);for(const [k] of before(p,.3,o))if(slim(k)&&far.has(k)){tell('through a sign',{label:'',from:o.from},p.x,p.y,p.z,`a post of ${size(k)} m (${k.from}) comes out of both faces of a plate of ${[p.w,p.h].map(r2).join(' x ')} m`);break}}
+
   // ---- trees and street furniture that the tables put in the road
   for(const [name,list] of [['tree',data.trees],['traffic light',data.signals]])for(const [x,z] of list||[]){const [d,s]=roadAt(x,z);if(d<-.5&&!deckAt(x,z))tell('stands in the road',{label:'',from:`${name} in city/${tables[n][0]}/${tables[n][1]}_${tables[n][2]}.js`},x,gnd(x,z),z,`${r2(-d)} m inside the kerb${s?.n?' of '+s.n:''}`)}
   // ---- buildings that were put down far from the streets they belong to, as when a place mixes up its own metres and those of the map
   const [area,I,J]=tables[n];if(area!=='sea-point')for(const b of data.B){const off=min(...b[2].map(([x,z])=>hyp(max(0,abs(x-(I+.5)*500)-250),max(0,abs(z-(J+.5)*500)-250))));if(off>100)faults.push({kind:'in the wrong place',x:r2(b[2][0][0]),z:r2(b[2][0][1]),from:b.front?.on?.[0]||b[3]||'a building',more:`${Math.round(off)} m away from city/${area}/${I}_${J}.js, which it comes with`})}
   return {faults,pieces:pieces.filter(o=>!o.guest).length,signs:signs.length}}}
 
-const KINDS=['stands in the road','hangs over the road','stops short','floats','sticks out','cut off','covered','on top of another','hangs in the air','in the wrong place','no pavement','error']
+const KINDS=['through a sign','stands in the road','hangs over the road','stops short','floats','sticks out','cut off','covered','on top of another','hangs in the air','in the wrong place','no pavement','error']
 module.exports={letters,watch,prepare,KINDS}
 if(require.main===module)(async()=>{
  const at=near&&[near[0],near[1],near[2]||80],index=path.resolve(__dirname,'../index.html'),MARK='const shopfronts=['
