@@ -4,7 +4,10 @@
 // of the open slopes. Loaded in the middle of index.html, after the leaves and before the trees.
 {
 const PINE=4,OPEN=5,SLIM=6,BUSH=7,BENT=8
-CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT}
+// kinds that no rule plants, for places whose trees are known one by one: a casuarina, a dense dark evergreen such as a fig, a leafy
+// tree like the planes of index.html, and the same with every limb of its own, for the few that make a street corner
+const SHEOAK=10,FIG=11,LEAFY=12,LIMBS=13
+CITY.kinds={PINE,OPEN,SLIM,BUSH,BENT,SHEOAK,FIG,LEAFY,LIMBS}
 // ---------------------------------------------------------------- what grows where
 // The canopy map gives a place, a height and a width, never a kind, and all of those came out as the same round leafy
 // tree. In most of the city that is not what is common, so a share of them, larger or smaller by area, becomes a stone
@@ -55,6 +58,7 @@ function lowLeaves(x,z,kind=0,h=6.5,w=h*.9){
  if(kind===BENT)return h<6.3?w*.75:0
  if(kind===2)return h<5?1.2:0
  if(kind===3)return h*(h<8?.24:.28)<2.8?clamp(w,h*.5,h*1.1)*.45:0
+ if(kind===FIG)return h<9?w*.45:0
  if(kind!==0)return 0
  return z<0&&x<3000&&h<7?w*.5+.4:clamp((2.9-.19*h)/1.2,0,1)*(w*.35+1.2)}
 // No tree swallows a sign. A tree whose trunk or lower leaves are in the way of one of the posts, rows of
@@ -110,6 +114,20 @@ CITY.plants={
   let c=new T.Color().setHSL(.21+.05*k,.09,.86+.16*hash(z,x))
   shape(domeLeaf,c,u,h*.76,v,w*1.05,h*.46,w*.9,0,a)
   shape(domeLeaf,c,u-w*.26*cos(b),h*.84,v-w*.26*sin(b),w*.66,h*.34,w*.62,0,a*2)},
- 9:(x,z)=>CITY.limbed(x,z)} // the trees of the streets in city/homes.js
+ 9:(x,z)=>CITY.limbed(x,z), // the trees of the streets in city/homes.js
+ [SHEOAK](x,z,h,w){ // dark stems that part low down and go up steeply, with soft tufts of needles along them and sky in between
+  if(!fitsUnder(x,z,h,w*.4))return
+  tuft??=foliage(Array.from({length:11},(_,i)=>{let y=1-2*(i+.5)/11,r=Math.sqrt(1-y*y)*.3,a=i*2.39996;return [r*cos(a),.5+y*.32,r*sin(a),.62+.2*next(),2.6]}),.45,tufts(['#33422b','#40502f','#4d5f39','#5b6d42','#3a4a33'],64,20,17,2.6,24))
+  let k=hash(x,z),q=hash(z,x),a=k*6.28,t=.14+h*.021,bark=new T.Color(0x6e6058).multiplyScalar(.8+.3*q),fork=h*(.24+.08*q),fx=x+h*.025*cos(a),fz=z+h*.025*sin(a),foot=[fx,fork,fz,t*.3],limbs=[]
+  bough(gumTrunk,bark,x,-.3,z,fx,fork,fz,t)
+  for(let i=0,n=h>9?4:3;i<n;i++){
+   let b=a+i*6.28/(n-1)+q,out=w*(i?.2+.1*hash(i,x):.03),top=h*(i?.7+.16*hash(z,i):.93),u=fx+out*cos(b),v=fz+out*sin(b),shade=new T.Color().setHSL(.2+.06*hash(i,z),.1,.78+.2*hash(x,i))
+   bough(gumTrunk,bark,fx,fork-.25,fz,u,top,v,t*(i?.5:.66));limbs.push([upLimb(foot,[u,top,v,t*.16],.85)])
+   for(let [f,size,e] of [[.34,.36,-1.1],[.6,.44,1.2],[.84,.42,-.4],[1.02,.32,0]]){let r=w*(1.02-f)*.3,s=w*size*(.9+.25*hash(i,f)),y=fork+(top-fork)*f;shape(tuft,shade,fx+(u-fx)*f+r*cos(b+e),y-h*.07,fz+(v-fz)*f+r*sin(b+e),s,h*.19,s,0,b*3+f*9)}}
+  treeFoot(x,z,t*.5,[[x,0,z,t*.5],foot],limbs)},
+ [FIG](x,z,h,w){if(fitsUnder(x,z,h,w*.45))coastTree(x,z,h,w)},
+ [LEAFY](x,z,h,w){if(fitsUnder(x,z,h,w*.45))broadleaf(x,z,h,w)},
+ [LIMBS](x,z,h,w){if(fitsUnder(x,z,h,w*.45))(kit??=CITY.kit([0,0],[1,0],{sparse:1})).tree(x,z,{h,w})}}
+let tuft=null,kit=null
 CITY.leaves={tufts,needles,foliage,umbrella,ring,tone,next,beside,near}
 }

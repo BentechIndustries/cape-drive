@@ -1,7 +1,7 @@
 'use strict' // keeps the names of the functions below out of the game's own
 // What stands on the four corners of the crossing beside the Engen: the white flats in Orange Street behind their grey wall, the walls
 // and railings of the gardens, the green road signs, the date palms and the big trees. The crossing itself is in city/annandale-corner.js,
-// the long white wall of the school in city/site-fences.js, the church in city/annandale.js. Built like those from the outlines in the
+// the long white wall of the school in city/site-fences.js, the church in city/gardens-church.js. Built like those from the outlines in the
 // map, with proportions, colours and what the signs say judged by eye from street and aerial pictures, none of which are in the game.
 // Loaded after city/annandale-corner.js.
 {
@@ -38,7 +38,7 @@ function flats(){
  // the storey that stands back, under wide white eaves and a roof of ribbed metal
  walls(TOP,5.9,8.3);{let e=side(TOP[0],TOP[1]),s=side(TOP[0],TOP[3]);for(let [t,w,n] of [[1.6,1.8,2],[5.4,2,2],[9.6,2,2],[15.2,2.1,2],[19.6,1.6,2]])pane(e,t,6.95,w,1.1,n);for(let [t,w,n] of [[2.2,.9,1],[4.9,2.5,3],[9.6,1.4,2]])pane(s,t,6.95,w,1.1,n)}
  face('shell',FLATS.map(q=>P(q,8.25)),[0,-1,0],0xf3f3ee);around(FLATS,(x,z,l,nx,nz,p,q)=>face('trim',[P(p,8.25),P(q,8.25),P(q,8.47),P(p,8.47)],[nx,0,nz],0xf6f6f2,13))
- {let [r,s]=[RIDGE,END].map(([q,far])=>P(q,8.45+.57*far)),e=FLATS.map(q=>P(q,8.45));for(let [p,out] of [[[e[0],e[1],s,r],[.8,1,-.4]],[[e[1],e[2],s],[-.2,1,-1]],[[e[2],e[3],r,s],[-1,1,0]],[[e[3],e[0],r],[.4,1,.9]]])face('shell',p,out,0xb7bcbf,21)}
+ {let [r,s]=[RIDGE,END].map(([q,far])=>P(q,8.45+.57*far)),e=FLATS.map(q=>P(q,8.45));for(let [p,out] of [[[e[0],e[1],s,r],[.8,1,-.4]],[[e[1],e[2],s],[-.2,1,-1]],[[e[2],e[3],r,s],[-1,1,0]],[[e[3],e[0],r],[.4,1,.9]]])face('shell',p,out,0x636a6e,21)}
  // the shed between the house and the wall in Upper Orange Street
  face('shell',[[2690,1852.6,2.5],[2679,1858.2,2.6],[2678,1855.8,3.6],[2681.4,1853.6,3.9]].map(([x,z,y])=>[x,gnd(x,z)+y,z]),[.3,1,.6],0xd9dcdb,21)}
 
@@ -79,7 +79,7 @@ function sheet(){
  for(let {at:[X,Y,W,H],draw} of Object.values(SIGNS)){
   g.save();g.translate(X,Y);g.beginPath();g.rect(0,0,W,H);g.clip()
   let shape_=(x,y,k,p,ink=INK)=>{g.fillStyle=ink;g.beginPath();for(let [a,b] of p)g.lineTo(x+a*k,y+b*k);g.fill()}
-  draw({box(c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)},text(s,x,y,size,ink=INK){g.fillStyle=ink;g.font=`600 ${size}px "DIN Alternate",Arial,sans-serif`;g.textAlign='left';g.fillText(s,x,y)},
+  draw({box(c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)},text(s,x,y,size,ink=INK){g.save();g.translate(x,y);g.scale(.86,1);g.fillStyle=ink;g.font=`600 ${size}px "DIN Alternate",Arial,sans-serif`;g.textAlign='left';g.fillText(s,0,0);g.restore()},
    plate(s,h=24,size=19){g.fillStyle='#c9ccd0';g.fillRect(0,0,W,h);g.fillStyle='#1d2126';g.font=`600 ${size}px Arial,sans-serif`;g.textAlign='center';g.fillText(s,W/2,h-5)},
    field(y0,y1){g.fillStyle=INK;g.fillRect(0,y0,W,y1-y0);g.fillStyle=GREEN;g.fillRect(3,y0+2,W-6,y1-y0-4)},
    arrow:(x,y,to,k=1)=>shape_(x,y,17*k,[[-1,-.24],[.2,-.24],[-.2,-.8],[.2,-.8],[1,0],[.2,.8],[-.2,.8],[.2,.24],[-1,.24]].map(([a,b])=>[a*to,b])),
@@ -101,32 +101,59 @@ function signs(){
  let o=new T.Mesh(g,sheet());o.receiveShadow=true;o.userData.still=true;o.userData.solid=false;plaques.add(o)}
 
 // ---------------------------------------------------------------- small things on the pavements, and what grows there
+const HALLWARD=Math.atan2(.481,.877)
 function things(){
  const chest=(c,[x,z],w,h,d,r=ALONG)=>{box(c,x,h/2,z,w,h,d,0,r);furniture.push([x,z,x,z,Math.max(w,d)/2,false])}
  for(let p of [[2722.6,1821.9],[2724.4,1822.6],[2725.4,1823.1]])chest(0x7d8487,p,.55,1,.4,ALONG+PI/2) // telephone cabinets before the school wall
  chest(0x2f7d4a,hat(8.5,-9.3),.5,1,.5);chest(0x76838f,[2740.9,1849.5],.5,.9,.45);chest(0x858b8d,[2699.2,1848.1],.7,1.2,.45);chest(0x7b8f9c,[2698.3,1848.7],.4,.7,.35)
- chest(0xe9e8e2,[2713.2,1872.7],.9,1.1,.45,.4);chest(0x8b9092,[2714.1,1872.9],.4,.8,.35,.4)
+ // beside the wall of the church hall: two boxes of the telephone company, one of stone, and a thin pole
+ chest(0xe9e8e2,[2715.3,1875],.52,1.37,.45,HALLWARD);chest(0x8494a3,[2716,1875.3],.55,.6,.4,HALLWARD);chest(0xa7a49a,[2713.3,1875.9],1,.62,.5,HALLWARD);pole(0xa9adac,2715,2.85,1874.5,.09,5.7,.09)
  // clipped bushes on short stems in the bed of the station
  for(let [x,z] of [[2746.9,1857.4],[2747.5,1860.1],[2749.5,1860.1],[2749.8,1866.3],[2752.3,1869]]){pole(0x6d5a48,x,.3,z,.16,.6,.16);shape(shrub,new T.Color(0x9bb36a).multiplyScalar(1.2),x,1.05,z,1.7,1.15,1.7,0,x)}}
 // a Norfolk pine: one straight stem with branches in flat rounds that get smaller towards its tip
-function norfolk(x,z,h){pole(0x6b5a4a,x,h*.48,z,.3,h*.96,.3);for(let i=0;i<9;i++){let k=i/8,w=h*(.46-.38*k);shape(shrub,new T.Color(0x5f7d55).multiplyScalar(1+.25*hash(i,x)),x,h*(.2+.76*k),z,w,.5-.2*k,w,0,i*1.3)}shape(shrub,new T.Color(0x6f8d62),x,h*.97,z,.5,1.2,.5)}
-const TREES=[ // [place, kind, height, width]: 0 a plane, 1 a date palm, 2 a casuarina (drawn as a gum), 3 a dark round one, 4 a pine
- [...[2748.8,1848.4],2,21,8.5],[2751.4,1845.3,2,22,9],[2700,1839,6,9.5,4.6], // in the corner of the station, and in the garden of the flats
- [2700.1,1880.5,1,8.5],[2690.5,1895.8,1,8],
- ...[[33.5,14.6],[41.5,14.2],[49.5,14]].map(([h,k],i)=>[...hat(h,k),0,11.5-i*.6,8.5]), // before Hazlemere
- ...[-72,-60,-52].map((s,i)=>[...spot(s,9.2),2,15-i,7]),...[-44,-38.5,-33].map((s,i)=>[...spot(s,9.2),3,7.5-i*.3,6])]
+function norfolk(x,z,h){pole(0x6b5a4a,x,h*.48,z,.3,h*.96,.3);for(let i=0;i<10;i++){let k=i/9,w=h*(.56-.47*k);shape(shrub,new T.Color(0x4f6b48).multiplyScalar(1+.25*hash(i,x)),x,h*(.17+.77*k),z,w,.8-.35*k,w,0,i*1.3)}shape(shrub,new T.Color(0x5f7d55),x,h*.97,z,.5,1.4,.5)}
+// What grows on the four corners: [place, kind, height, width], kinds as in city/trees.js
+const PALM=1
+const trees=({SHEOAK,FIG,LEAFY,LIMBS}=CITY.kinds)=>[
+ // the corner of the station, and the planes in the garden of Hazlemere behind its fence
+ [2748.8,1848.4,SHEOAK,21,8.5],[2751.4,1845.3,SHEOAK,22,9],[...hat(15.5,15),LIMBS,9.5,7.5],[...hat(23.4,15.6),SHEOAK,13.5,11],
+ ...[33.5,41.5,49.5].map((h,i)=>[...hat(h,14.5-i*.2),LIMBS,11.5-i*.5,9.5]),[...hat(59.6,12.9),FIG,8.5,7],
+ // behind the long white wall of the school
+ [2734.2,1808.4,FIG,6,7],[2739.5,1806.8,FIG,6,7],[2745.1,1803.6,FIG,6.5,7],[2751.6,1797.9,FIG,8,8.5],[...hat(51,-14),FIG,8,8.5],[...hat(61,-14.5),LEAFY,12,9],[2743,1788,FIG,8.5,9],[2749,1793,FIG,9,10],[2730,1779,LEAFY,7.5,7.5],[2752.5,1786,LEAFY,10,9],
+ ...[-72,-60,-52].map((s,i)=>[...spot(s,9.2),SHEOAK,14.5-i,8]),...[-44,-38.5,-33].map((s,i)=>[...spot(s,9.2),FIG,7.2-i*.3,6]), // before it, in the bricks of Orange Street
+ // the garden of the white flats, and the park behind them down to the bowling greens
+ [2696.6,1841.4,SHEOAK,12,7.5],[2673,1802.5,PALM,7],
+ [2667.5,1792,LEAFY,9.2,8],[2665.5,1811.5,LEAFY,9.6,9],[2667.5,1821.5,FIG,7.5,8],[2666.5,1832,LEAFY,9.8,9],[2667.5,1842.5,LEAFY,9.2,8.5],[2666,1852.5,FIG,7,8.5],
+ [2658,1786,LEAFY,10,9],[2656.5,1800,LEAFY,10,9],[2655.5,1811,FIG,8,9],[2657,1823,LEAFY,10,9.5],[2651.5,1832,FIG,8,9],[2655,1842.5,LEAFY,9.5,9],[2654,1853,FIG,7,8],[2646.5,1803,FIG,9,9],[2646.5,1820,LEAFY,10,9],
+ // along Upper Orange Street across from the church, right up to the pavement. The two small ones stand in the bricks
+ [2677.8,1867.6,FIG,8.5,9],[2668.5,1866,FIG,9.5,9],[2665.5,1875.5,LEAFY,10.5,10],[2672.5,1880,FIG,9,9],[2661.5,1888,FIG,9.8,10],[2655,1895,LEAFY,9.5,9],[2656,1909,LEAFY,9.2,9],[2650,1917,FIG,8,9],[2662.5,1923,LEAFY,9.2,8],[2652.5,1927,FIG,9,10],[2661,1934.5,FIG,7.5,8],[2654.5,1941,LEAFY,9.4,9],
+ [2687.3,1860.6,LEAFY,3.8,4.6],[2682.6,1865,FIG,4.4,4],
+ // the big plane before the church hall, the date palms in the bricks beside it, and what grows behind the church
+ [2708.6,1872.7,LIMBS,14,13],[2700.1,1880.5,PALM,5.2],[2690.5,1895.8,PALM,5.6],[2681.3,1921.7,PALM,7.6],[2683.5,1930,FIG,9.5,8.5],[2694.5,1928.5,FIG,7.5,8],[2717.8,1922.6,LEAFY,7.4,7.5],[2726.3,1917.6,LEAFY,6.8,6.5],[2721.8,1890.2,LEAFY,4.6,4.4]]
+// where the map has trees too, but as rules guess them
+const GROVES=[[[2645,1778],[2672,1778],[2681,1800],[2676,1815],[2676.5,1856],[2693,1856],[2672,1893],[2667,1950],[2645,1950]],[[2726,1770],[2764,1770],[2776,1783],[2740,1812],[2729,1812]],
+ [[2678,1914],[2700,1924],[2704,1932],[2690,1940],[2676,1938]],[[2703,1922],[2731,1909],[2734,1916],[2706,1931]]]
+// ---------------------------------------------------------------- the front of Hazlemere
+// brown brick before the balconies, and here and there a dark red pillar from the ground to the roof
+function balconies(e,{y0,fh,top}){
+ if(e.joined||!e.front||e.l<9)return
+ let {x,z,l,nx,nz}=e,s=store('trim',x,z),n=Math.round(l/4.6),w=l/n,put=(a,o,y,h,wide,deep,c,type)=>block(s,x+a*nz+nx*o,z-a*nx+nz*o,y,h,wide,deep,nx,nz,C3(c),type,.3)
+ for(let i=0;i<n;i++){let a=(i+.5)*w-l/2
+  if(i%3===2){put(a,.14,y0-.6,top-y0+.9,1.3,.28,0x84332b,8);continue}
+  for(let y=y0+fh;y<top-1;y+=fh){put(a,.6,y-.2,.2,w*.9,1.2,0xeee6d6,13);put(a,1.13,y,.95,w*.9,.14,0x9c7048,20);for(let k of [-1,1])put(a+k*(w*.45-.06),.55,y,.95,.12,1.02,0x9c7048,20)}}}
 
 // ---------------------------------------------------------------- into the tables
 CITY.local.push((area,i,j,data)=>{
  if(area!=='bowl'||i!==5||j!==3||data.around)return;data.around=true
  const at=(x,z)=>data.B.find(b=>b[5]!=='roof'&&within(x,z,b[2]))
  let b=at(2684,1840);if(b){b[0]=3;b[2]=FLATS;delete b.front;delete b.roof;b.route=true;b.draw=flats}
- let hazel=at(2768,1828);if(hazel)Object.assign(hazel,{front:{look:'flats',brick:false,floors:4,high:2.85,trim:0xf0ece0,wall:0xd5c3a8,dark:0,kind:1,bay:4.2,frac:.55,sill:.75,head:2.3,rails:'solid',whole:true,reach:1.2,pipes:true,foot:[hat(30,17)]},wall:0xd5c3a8})
+ let hazel=at(2768,1828);if(hazel)Object.assign(hazel,{front:{look:'flats',brick:false,floors:3,high:2.9,trim:0xeee6d6,wall:0xc9b392,dark:0,kind:1,bay:4.6,frac:.5,sill:.1,head:2.2,rails:false,pipes:true,foot:[hat(30,17)],porch:balconies},wall:0xc9b392})
+ for(let [x,z] of [[2716,1771],[2745,1718],[2735,1692]]){let b=at(x,z);if(b)Object.assign(b,{roof:b[1]<1000?0x6b3a34:undefined,wall:0xefeee9})} // the school: white walls and dark brown roofs
  // the garden walls by rule go where these stand
- let kept=[[hat(0,5),hat(62,5),hat(62,16),hat(0,16)],[hat(0,-5),hat(80,-5),hat(80,-14),hat(0,-14)],[up(0,-2),up(28,-2),up(60,-3),up(60,-14),up(0,-14)],[up(0,5),up(40,5),up(40,22),up(0,22)],[spot(-60,-17),spot(0,-17),spot(0,-24),spot(-60,-24)],[spot(-110,5),spot(-10,5),spot(-10,14),spot(-110,14)]]
- for(let k of ['walls','trees'])if(data[k])data[k]=data[k].filter(q=>!kept.some(p=>within(q[0],q[1],p)))
- data.trees.push(...TREES)
+ let kept=[[hat(0,5),hat(64,5),hat(64,17),hat(0,17)],[hat(0,-5),hat(80,-5),hat(80,-14),hat(0,-14)],[up(0,-2),up(28,-2),up(60,-3),up(60,-14),up(0,-14)],[up(0,5),up(40,5),up(40,22),up(0,22)],[spot(-60,-17),spot(0,-17),spot(0,-24),spot(-60,-24)],[spot(-110,5),spot(-10,5),spot(-10,14),spot(-110,14)]]
+ for(let k of ['walls','trees'])if(data[k])data[k]=data[k].filter(q=>![...kept,...k==='trees'?GROVES:[]].some(p=>within(q[0],q[1],p)))
+ data.trees.push(...trees())
  let local=data.local??=[];for(let l of LINES)for(let [p,r,fn] of K.parts(l))local.push([p[0],p[1],r,fn])
  for(let [a,b,y] of [[[2754.4,1836.3],hat(24.5,13),.85],[hat(29.4,12.8),hat(41,12.3),.8],[hat(41,12.3),hat(53.5,11.7),.8],[hat(56.5,11.5),hat(60.9,10.6),.7]])local.push([...along(a,b,.5),12,()=>coping(a,b,y)])
- local.push([2727,1836,30,signs],[2726,1850,34,things],[2736.8,1783.6,5,()=>norfolk(2736.8,1783.6,11)])})
+ local.push([2727,1836,30,signs],[2726,1850,34,things],[2736.8,1783.6,5,()=>norfolk(2736.8,1783.6,13.6)])})
 }

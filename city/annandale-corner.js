@@ -58,7 +58,7 @@ const ISLES=[run(hat,[[.1,-2],[-.7,-2],[-1.8,-1.9],[-2.5,-1.5],[-2.8,-1],[-2.8,-
 const RAMP=([,kerb],a,b,...inner)=>{let [d0,d1]=[nearest(kerb,a),nearest(kerb,b)];return {kerb,d0,d1,ring:[...between(kerb,d0,d1),...inner]}}
 const RAMPS=[RAMP(NORTH,spot(-18.9,7.6),spot(-15.6,8.1),spot(-16.9,9),spot(-20.1,9.9),spot(-21.3,8.8)),RAMP(NORTH,hat(1.7,-11.6),hat(4.6,-9.6),hat(4.7,-10.8),hat(6.2,-13),hat(5,-13.6)),
  RAMP(EAST,hat(-.3,9.2),hat(-3.9,9.9),hat(-3.4,10.7),[2738.2,1848.7],[2739,1848.3],hat(-2.4,10.8),hat(-.5,11.5)),
- RAMP(SOUTH,spot(18.6,-20),spot(15.4,-21),spot(16.4,-22.4),spot(19.6,-22.6),spot(20.6,-21.2)),RAMP(SOUTH,up(13.4,-5.6),up(16.4,-5),up(17.2,-6.4),up(14.8,-7.6),up(13,-6.9)),
+ RAMP(SOUTH,spot(23.8,-19.4),spot(19.6,-20),[2716.7,1873.9],[2717.6,1875.2]),RAMP(SOUTH,up(13.4,-5.6),up(16.4,-5),up(17.2,-6.4),up(14.8,-7.6),up(13,-6.9)),
  RAMP(WEST,up(12.4,10.5),up(9.3,10.7),up(8.6,12.2),up(11.6,12.8),up(13.2,11.8)),RAMP(WEST,spot(-15.1,-17.2),spot(-18.5,-17.3),spot(-19.5,-18.2),spot(-20.2,-20.3),spot(-17.2,-19.3))]
 const SLABS=[run(hat,[[.1,-2],[1.9,-1.9],[1.4,1.3],[.2,1.1]]),run(up,[[10.2,-1.3],[12.7,-1.1],[12.7,.6],[10.2,.4]]),[spot(HEADS[0],-4.4),spot(GAPS[0],-4.6),spot(GAPS[0],-6.2),spot(HEADS[0],-6.2)],...RAMPS.map(r=>r.ring)]
 
@@ -212,13 +212,13 @@ const CURBS=[...[NORTH,EAST,SOUTH,WEST].flatMap(([a,m,b])=>[[...a,m[0]],[m.at(-1
 CITY.crossing={spot,hat,up,run,within,ALONG} // for what stands around it, see city/annandale-around.js
 const NORTHWARD=ALONG+Math.PI,DOWN=-.771,OUT=2.354 // towards town along the big road, down Hatfield Street and away along it
 // lamps [place, the way the arm points, height, reach]: tall masts with a short arm along the big road, lower ones with a long arm elsewhere
-const MAST=[13.2,1],LAMPS=[[spot(-18.3,8.4),-1.025,...MAST],[spot(21.8,-5.2),2.117,...MAST],[spot(22.5,-20.3),2.117,...MAST],[spot(-17.5,-18.6),2.106,...MAST],
+const MAST=[13.2,1],LAMPS=[[spot(-22,9.2),-1.025,...MAST],[spot(21.8,-5.2),2.117,...MAST],[spot(25,-19.8),2.117,...MAST],[spot(-17.5,-18.6),2.106,...MAST],
  [spot(54.9,-6.6),2.117,...MAST],[[2765.9,1923.6],2.2,...MAST],[[2761.3,1942.8],2.343,...MAST],[[2741.7,1913.5],2.113,...MAST],[[2724.6,1884.1],2.093,...MAST],[[2681.9,1810],2.073,...MAST],[[2665.4,1780.3],2.073,...MAST],
- [spot(-56.5,8.6),-1.025,...MAST],[spot(-94,8.6),-1.025,...MAST],...[[hat(10,-9.9),.801],[hat(11.6,12.5),-2.34],[hat(36.5,-8.7),.801],[hat(78.5,-4.4),.827],[up(21,11.4),.783],[up(55,8.4),1.238],[up(89,5.1),1.541]].map(l=>[...l,8.6,2])]
+ [spot(-56.5,8.6),-1.025,...MAST],[spot(-94,8.6),-1.025,...MAST],...[[hat(10,-9.9),.801],[hat(11.9,13.1),-2.34],[hat(36.5,-8.7),.801],[hat(78.5,-4.4),.827],[up(21,11.4),.783],[up(55,8.4),1.238],[up(89,5.1),1.541]].map(l=>[...l,8.6,2])]
 const FORMER=[[2730.1,1865.3],[2747.7,1894.3],[2765.9,1923.6],[2761.3,1942.8],[2741.7,1913.5],[2724.6,1884.1],[2698.4,1839.8],[2681.9,1810],[2665.4,1780.3],[2683.4,1787],[2700.7,1816.2]] // where the map has them
 // lights [place, the way the traffic drives that they are for, the side of the column with arrows, whether they face both ways]
-const LIGHTS=[[spot(-19.5,8.7),ALONG,-1],[spot(22.6,-5.2),ALONG],[spot(20.6,-21.2),NORTHWARD],[spot(-19.9,-6.4),NORTHWARD],[spot(-19,-18.6),NORTHWARD,-1],
- [hat(0,10.6),DOWN,-1],[up(15.5,-6),DOWN],[up(13.6,-.2),DOWN,1,1],[up(12.5,11.4),OUT,-1],[hat(4,-.6),OUT,1],[hat(6,-10.5),OUT]]
+const LIGHTS=[[spot(-21.2,8.6),ALONG,-1],[spot(-19.6,8.35),NORTHWARD],[spot(22.6,-5.2),ALONG],[spot(22.6,-20.3),NORTHWARD],[spot(-19.9,-6.4),NORTHWARD],[spot(-19,-18.6),NORTHWARD,-1],
+ [hat(0,10.6),DOWN,-1],[[2707.5,1871.9],DOWN],[up(14.6,-.6),DOWN,1,1],[up(12.5,11.4),OUT,-1],[hat(4.9,-.6),OUT,1],[hat(5.4,-11.1),OUT]]
 const heading=(way,d,e,to)=>{let [x,z]=way(d,e),[u,v]=way(d+to,e);return [x,z,Math.atan2(u-x,v-z)]}
 const PARKED=[...[27,33.3,39.6,45.9,52.2,58.5,64.8,71.1].map(h=>heading(hat,h,-6.6,1)),...[[17,9],[23.3,8.6],[29.6,8.1],[35.9,7.6],[42.2,7.4],[48.5,7.1]].map(([h,k])=>heading(hat,h,k,-1)),...[43.6,49.9].map(u=>heading(up,u,-6.1,1))]
 CITY.local.push((area,i,j,data)=>{
