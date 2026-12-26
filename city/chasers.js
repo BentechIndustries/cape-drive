@@ -282,7 +282,8 @@ function live(h,dt){
 // street run under both bridges too, so places() leaves out the tracks, the platforms, the road and the strip between its two
 // halves. They come and go where the player can't see it.
 // at: the middle of that ground. round: how far it goes. most: how many of them there are at once.
-const THERE=[{at:[4200,1112],round:34,most:2},{at:[4465,1182],round:66,most:3}]
+// home: where the others live, x, z and how far round it he keeps away (city/rough.js)
+const THERE=[{at:[4200,1112],round:34,most:2,home:[4201,1130.5,10]},{at:[4465,1182],round:66,most:3,home:[4459.5,1213.5,12]}]
 const STEP=3,KERB=1.5 // metres from one possible place to the next, and from the road
 const APART=6,TOGETHER=24,NEAR=112,NEXT=[20,45] // how far from one another at least and at most, from how near the player, and seconds after a knockout until somebody else comes
 const locals=[]
@@ -291,7 +292,7 @@ const you=()=>walk?person:pos
 function places(s){ // once, the first time the player comes near: a few milliseconds
  let [X,Z]=s.at,n=Math.ceil(s.round/STEP);s.next=0;s.spots=[];s.ground=new Set()
  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
-  let x=X+i*STEP,z=Z+j*STEP,d=hypot(x-X,z-Z)<=s.round&&deckAt(x,z,1e9)
+  let x=X+i*STEP,z=Z+j*STEP,d=hypot(x-X,z-Z)<=s.round&&hypot(x-s.home[0],z-s.home[1])>s.home[2]&&deckAt(x,z,1e9)
   if(d&&d.h>3&&!CITY.land.decks[d.s.n][4]?.own&&roadAt(x,z)[0]>KERB&&openGround(x,z)&&fitsUnder(x,z,2.5,.4)&&!CITY.median(x,z)&&!byRails(x,z)){s.spots.push([x,z]);s.ground.add(cellKey(i,j))}}}
 const under=(s,x,z)=>s.ground.has(cellKey(Math.round((x-s.at[0])/STEP),Math.round((z-s.at[1])/STEP)))
 // Is x, z on his ground, and all the way there? One whom a fight has led away only has to get back to it
@@ -314,4 +315,4 @@ function people_(){
    let h=make(x,z,Math.random()*2*PI);h.local=true;h.site=s;h.trip.pause=chance(0,4);h.gaze=h.r;locals.push(h);break}}}
 
 function step(dt){if(!dt)return;clock+=dt;tikkop(dt);chase(dt)}
-return {step,stamp,climbs,FAT,now(){wait=tried=0},trouble,locals,get tikkop(){return him||locals.find(h=>h.angry)},state:()=>({wait,...him?.trip,after:after.size})}})()
+return {step,stamp,dress,climbs,FAT,now(){wait=tried=0},trouble,locals,get tikkop(){return him||locals.find(h=>h.angry)},state:()=>({wait,...him?.trip,after:after.size})}})()
