@@ -69,7 +69,7 @@ for(let a of CITY.areas)for(let [i,j] of a.tiles){
  let sq={area:a.name,i,j,x:(i+.5)*SIZE,z:(j+.5)*SIZE,state:'none',data:null,ground:null,groundJob:false,flat:null,quarters:[]}
  for(let k=0;k<4;k++)sq.quarters.push({sq,x:(i+(k&1?.75:.25))*SIZE,z:(j+(k&2?.75:.25))*SIZE,B:[],blocks:null,shell:null,close:null,woods:null,busy:false,solids:[],closeSolids:[]})
  squares.set(key(a.name,i,j),sq)}
-// "core": the buildings of Sea Point and Green Point on an iPhone. They are known from the start and never forgotten, and
+// "core": the buildings of Sea Point and Green Point. They are known from the start and never forgotten, and
 // their ground, trees and garden walls are index.html's, so only the facades and what hangs on them come and go.
 for(let b of CITY.later){
  let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),x=(x0+x1)/2,z=(z0+z1)/2,i=Math.floor(x/SIZE),j=Math.floor(z/SIZE),name=key('core',i,j),sq=squares.get(name)
@@ -179,7 +179,7 @@ function* takeIn(sq,area,i,j,data){
   if(shut.length)data.walls=data.walls.filter(w=>!ruled.has(w)||!faces(w))}
  for(let cells of [wetCells,pondCells,pavedCells])cells.again(data) // they may have given up a pool
  data.B=CITY.onLevels(data.B) // their storeys, now that all of them have their place and their use (city/levels.js)
- let tar=tarOf(i,j,data);CITY.layStops(area,i,j,data,tar);yield
+ let tar=tarOf(i,j,data);CITY.lanes.crossings(data,i,j);CITY.layStops(area,i,j,data,tar);yield
  CITY.lanes.clear(data,i,j)
  for(let b of data.B)addHouse(b[2],b)
  let near=([x,z])=>x>sq.x-HALF-6&&x<sq.x+HALF+6&&z>sq.z-HALF-6&&z<sq.z+HALF+6,shelters=CITY.stopPosts(near)
@@ -611,7 +611,7 @@ function* closeOf(q){
   if(e){plates.push([e.x,e.z,r,name]);let post={kind:'street sign',x:e.x,z:e.z,from:[x,z],turn:r,half:.72};q.placed.push(post);near.placed.push(post)}yield}
  if(plates.length)work(()=>{let o=namePlates(plates);o.geometry.boundingSphere=mid;group.add(o);topplingNames(o)});yield
  if(t.arrows){let o=CITY.drawArrows(t.arrows);o.geometry.boundingSphere=mid;group.add(o);yield}
- if(t.stops)work(()=>{for(let r of t.stops)CITY.stopLine(r[2]);let n=near.placed.length,{words,signs}=CITY.drawStops(t.stops.map(r=>r[2]),near);q.placed.push(...near.placed.slice(n));for(let o of [words,signs])if(o){o.geometry.boundingSphere=mid;group.add(o)}if(signs)topplingNames(signs)});yield
+ if(t.stops)work(()=>{for(let r of t.stops)if(!r[2].painted)CITY.stopLine(r[2]);let n=near.placed.length,{words,signs}=CITY.drawStops(t.stops.map(r=>r[2]),near);q.placed.push(...near.placed.slice(n));for(let o of [words,signs])if(o){o.geometry.boundingSphere=mid;group.add(o)}if(signs)topplingNames(signs)});yield
  let cover=(t.trees||[]).reduce((a,[,,,,w=5])=>a+PI*w*w/4,0)/HALF**2
  work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);if(walled(x,z,k*1.1))k*=.55; // its leaves reach 1.1 k out, and may not come through the wall
   shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
@@ -718,7 +718,7 @@ CITY.plantsNear=(x,z,r)=>quarters().flatMap(q=>q.close&&q.grown||[]).filter(p=>h
 // does a garden wall stand within d of a house front? Then there is no room for a stoep
 const coreWalls=CITY.wallBefore
 CITY.wallBefore=(x,z,nx,nz,l,d)=>{
- if(CITY.small&&!CITY.has(x,z))return coreWalls(x,z,nx,nz,l,d)
+ if(!CITY.has(x,z))return coreWalls(x,z,nx,nz,l,d)
  for(let s of squares.values())if(s.data?.walls&&Math.abs(x-s.x)<HALF+4&&Math.abs(z-s.z)<HALF+4)for(let w of s.data.walls){
   let p=w[0]-x,q=w[1]-z;if(Math.abs(p)>30||Math.abs(q)>30)continue
   let out=p*nx+q*nz;if(out>-.3&&out<d+.3&&Math.abs(p*nz-q*nx)<l/2+1.2)return true}
@@ -800,7 +800,6 @@ CITY.step=(x,z,dt)=>{
 // The wide shadow map covers 2.3 km. In the city it moves with the player in steps and is redrawn when buildings arrive.
 // Facades that take the place of plain blocks throw nearly the same shadow, so those can wait.
 CITY.wideShadow=(x,z)=>{
- if(!CITY.has(x,z)&&!CITY.small){shadowAt=[1e9,1e9];return false}
  let far=hypot(x-shadowAt[0],z-shadowAt[1])>420;if(!far&&!(shadowsStale&&shadowTime>4)&&!(shadowsRough&&shadowTime>20))return true
  if(far)shadowAt=[Math.round(x/200)*200,Math.round(z/200)*200]
  shadowTime=0;shadowsStale=shadowsRough=false

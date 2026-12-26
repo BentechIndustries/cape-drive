@@ -182,6 +182,7 @@ claremont-main
 vineyard-road
 riverlands
 m5-places
+kenilworth-centre
 paarden-places
 goods-yard-tracks
 street-kit
@@ -294,6 +295,7 @@ forest
 near -7400 10400 -3400 16300: karbonkelberg
 cableway
 roadside
+apostles-steps
 fynbos
 chapmans-peak
 houtbay-homes
@@ -303,8 +305,10 @@ near 6690 4990 6930 5200: zoo
 observatory-pool
 // fences, directions, the harbour, the edge of the map, statues and murals
 seafront-data
+muizenberg-huts
 seafront
 site-fences-data
+kenilworth-centre-fence
 site-fences
 gps
 harbour-data

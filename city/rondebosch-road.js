@@ -124,7 +124,9 @@ for(let s=1040;s<1128;s+=2.75){let [x,z]=spot(s,-11);if(luck(x,z)<.4&&s<1125)CAR
 // the crossing by the milestone, its stop lines, the parking bays, and the red line round the corner of Rouwkoop Road
 for(let i=0;i<8;i++)seg([1386.2,-4.1+i*1.17],[1390.8,-4.1+i*1.17],WHITE,.55)
 for(let [a,b] of [[[1383.8,-4.8],[1383.8,-.1]],[[1393.2,.1],[1393.2,4.8]]])seg(a,b,WHITE,.35)
-line(1335,1383.6,-.05);line(1393.4,1404,-.05);dashes(1339,1383,2.9);dashes(1396,1470,2.9);line(1226,1263,-3.2,YELLOW,.1);line(1396,1409,3.1,YELLOW,.1);line(1340,1376,3.1,YELLOW,.1);line(1397,1402.6,-4.6,RED,.1);line(1417,1428,-4.6,RED,.1)
+// two lanes southwards and a wide one back, from Groote Schuur Avenue on. After the last bend the lines go over into those of city/lanes.js
+for(let [a,b] of [[1150,1193],[1204,1322],[1335,1383.6],[1393.4,1405]])line(a,b,-.05);line(1416,1540,[[1416,-.05],[1470,-.05],[1540,-1.65]])
+for(let [a,b] of [[1151,1193],[1205,1322],[1339,1383],[1396,1405]])dashes(a,b,2.9);dashes(1417,1540,[[1417,2.9],[1470,2.9],[1540,1.7]]);line(1226,1263,-3.2,YELLOW,.1);line(1396,1409,3.1,YELLOW,.1);line(1340,1376,3.1,YELLOW,.1);line(1397,1402.6,-4.6,RED,.1);line(1417,1428,-4.6,RED,.1)
 for(let s=1244;s<1408;s+=6.2){let [x,z]=spot(s,18.4);if(luck(x,z)<.34)CARS.push([x,z,heading(s)+(luck(z,x)<.5?PI:0)])}
 
 // ---------------------------------------------------------------- lamps, lights, trees
