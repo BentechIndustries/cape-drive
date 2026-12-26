@@ -185,5 +185,8 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
 // whether there is a kerb, and whether there is anything at all beside the tar
 const open=(s,side)=>mouths.some(m=>m[1]===side&&Math.abs(s-m[0])<m[2]+1.5)||LEVEL.some(([a,b,k])=>k===side&&s>a&&s<b),kerbless=(s,side)=>open(s,side)||NOKERB.some(([a,b,k])=>k===side&&s>a&&s<b)
 
+// the name over the door of the hotel, which city/roadside.js puts there
+CITY.shopNames=[...new Set([...(CITY.shopNames||[]),'Twelve Apostles'])]
+Object.assign(CITY.signColours??={},{'Twelve Apostles':['#1f4a86','#ffffff']})
 CITY.victoriaRoad={at,near,heading,ramp,mine,reach,cuts:CUTS,walls:WALLS,open,kerbless,parts:MINE,mouths,long:LONG,wide:WIDE,laybys:LAYBYS,ledge:LEDGE,owns}
 })()

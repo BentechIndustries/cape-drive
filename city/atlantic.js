@@ -182,7 +182,7 @@ const hewn=granite(true),worn=granite(false)
    let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();g.computeBoundingSphere()
    scene(new T.Mesh(g,veld),2500)}})
 }
-Object.assign(road,{cutting:shapeAt,level:levelAt})
+Object.assign(road,{cutting:shapeAt,level:levelAt,stone:(x,z,more=0)=>lain.get(Math.floor(x/8)*8192+Math.floor(z/8))?.some(([a,b,r])=>hypot(a-x,b-z)<r+more)||false})
 // ---------------------------------------------------------------- boulders
 // Core stones of granite: what the weather leaves of a block between its joints. A few flat faces, every edge worn round.
 // The size is 1 from the middle outwards. edge: 4 is almost a ball, 10 a block.
@@ -204,9 +204,10 @@ function core(seed,detail,edge){
  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setIndex(index);return g}
 // Three sizes: boulders to stand beside, blocks on the slope and at the water, and stones
 const STONES={big:[[1.3,5],[4.1,7],[2.2,5],[12.9,7],[9.4,5.5]].map(([k,e])=>core(k,CITY.small?4:7,e)),mid:[[3.3,6],[5.2,8],[7.9,5]].map(([k,e])=>core(k,CITY.small?2:3,e)),small:[[8.8,6],[2.9,8]].map(([k,e])=>core(k,1,e))}
-const heap=new Map,SEEN={big:1500,mid:1100,small:420};let stones=0
+const heap=new Map,SEEN={big:1500,mid:1100,small:420},lain=new Map;let stones=0
 // long and wide in metres, high above the ground around it. A third of the stone is in the ground.
 function lay(x,z,long,wide,high,turn,{size=high>1.9?'big':high>.8?'mid':'small',tone=1,lean=.22,paint=null}={}){
+ if(long>1.6)for(let R=long/2,i=Math.floor((x-R)/8);i<=(x+R)/8;i++)for(let j=Math.floor((z-R)/8);j<=(z+R)/8;j++){let q=i*8192+j;if(!lain.has(q))lain.set(q,[]);lain.get(q).push([x,z,(long+wide)/4])}
  let k=++stones,c=cos(turn),s=sin(turn),foot=1e9,sum=0
  for(let [a,b] of [[.36,0],[-.36,0],[0,.36],[0,-.36]]){let y=Math.max(gnd(x+c*a*long+s*b*wide,z-s*a*long+c*b*wide),SEA-1.4);foot=Math.min(foot,y);sum+=y/4}
  let top=sum+high,low=Math.min(foot-.12*high,sum-.42*high),id=Math.floor(x/PART)+','+Math.floor(z/PART),n=Math.floor(pseudo(k+.77)*STONES[size].length),key=size+n+','+id
@@ -229,14 +230,15 @@ const BOULDERS=[
 const HEAPS=[[4469,-66,9,7,2,6],[4463,-79,8,6,2,5],[4128,-44,11,7,1,3],[4300,-28,9,6,1,2.6],[4318,-38,12,5,1,3],[4522,-45,9,7,1.2,3.4],[4175,-20,16,12,.5,1.4],[4115,-22,14,12,.5,1.3],[4215,-28,14,7,.6,1.6],[4350,-32,16,8,.7,2.2],[3790,-30,14,8,.8,2],[4712,52,10,8,3,9],[4752,49,12,9,2.4,8],[4784,55,9,6,3,8],[4590,34,14,6,.8,2.4],[4500,-38,16,7,.7,2],[4650,-30,12,5,.8,2],
  [1700,25,10,8,2,5.4],[1730,27,12,9,2,5],[1766,28,11,8,2,5],[2306,40,18,12,3,8],[2338,46,14,9,2.6,7],
  // on the slope above the walls of flat stones
- [3560,-90,40,12,1,3.4],[3622,-140,60,18,1,4],[3690,-110,50,16,1,4],[3742,-190,60,14,1,4],[3600,-215,50,12,1.4,4],
- // Little Lion's Head is strewn with them
- [6740,62,40,26,1,5],[6800,82,45,34,1,6],[6862,92,46,36,1.2,7],[6922,104,50,40,1.4,8],[6984,112,50,40,1.4,8],[7034,92,40,26,1.2,6],[6900,52,30,14,1,3.4],[6990,62,30,14,1,3.2],[6850,140,60,26,1.4,7],[6960,160,60,26,1.4,7]]
+ [3560,-90,40,12,1,3.4],[3622,-140,60,18,1,4],[3690,-110,50,16,1,4],[3742,-190,60,14,1,4],[3600,-215,50,12,1.4,4]]
+// Little Lion's Head is strewn with big round ones, weathered to grey
+const HILL=[[6740,62,40,22,1.6,5],[6800,82,45,26,1.8,6.5],[6862,92,46,28,2,7.5],[6922,104,50,32,2,8],[6984,112,50,32,2,8],[7034,92,40,20,1.8,6.5],[6900,52,30,10,1.4,3.6],[6990,62,30,10,1.4,3.4],[6850,140,60,20,2.2,8],[6960,160,60,20,2.2,8]]
 // The rocks off the shore that the map has: x, z, how far they reach, how many blocks, from how long to how long
 const ISLETS=[[-3516,7884,15,12,4,12],[-3218,7784,17,14,4,12],[-3626,7743,28,24,5,14],[-3688,7702,9,6,3,9],[-3746,7739,11,7,3,9],[-3728,7736,7,4,3,8],[-4031,8019,7,5,3,8],[-3965,7966,7,5,3,8],[-3618,8107,8,5,3,8]]
 const clear=(x,z,r)=>roadAt(x,z)[0]>r+.8&&!houseAt(x,z)
 for(let [s,o,long,wide=long*(.68+.24*pseudo(s)),high=Math.min(long,wide)*(.42+.24*pseudo(s+.4)),turn=pseudo(s+.8)*180] of BOULDERS){let [x,z]=at(s,o);lay(x,z,long,wide,high,PI/2+heading(s)+turn*PI/180)}
 HEAPS.forEach(([s,o,r,n,a,b],q)=>{for(let k=0;k<n;k++){let i=q*31+k,far=r*pseudo(i+.1)**.7,w=pseudo(i+.2)*6.28,[x,z]=at(s+far*cos(w),o+far*sin(w)),long=a+(b-a)*pseudo(i+.3)**1.8,wide=long*(.62+.3*pseudo(i+.4));if(clear(x,z,long*.5))lay(x,z,long,wide,wide*(.4+.35*pseudo(i+.5)),pseudo(i+.6)*3.1)}})
+HILL.forEach(([s,o,r,n,a,b],q)=>{for(let k=0;k<n;k++){let i=2100+q*41+k,far=r*pseudo(i+.1)**.7,w=pseudo(i+.2)*6.28,[x,z]=at(s+far*cos(w),o+far*sin(w)),long=a+(b-a)*pseudo(i+.3)**1.4,wide=long*(.72+.26*pseudo(i+.4)),grey=.40+.12*pseudo(i+.7);if(clear(x,z,long*.5))lay(x,z,long,wide,wide*(.62+.34*pseudo(i+.5)),pseudo(i+.6)*3.1,{lean:.4,paint:[grey,grey*.97,grey*.90]})}})
 ISLETS.forEach(([X,Z,r,n,a,b],q)=>{for(let k=0;k<n;k++){let i=900+q*37+k,far=r*pseudo(i+.1)**.6,w=pseudo(i+.2)*6.28,long=a+(b-a)*(1-far/r*.6)*(.5+.5*pseudo(i+.3)),wide=long*(.62+.3*pseudo(i+.4));lay(X+far*cos(w),Z+far*sin(w),long,wide,1.2+wide*(.3+.3*pseudo(i+.5))*(1-.5*far/r),pseudo(i+.6)*3.1,{size:'big'})}})
 // a row of stones painted white behind the low kerb at Bakoven
 for(let s=602;s<700;s+=4.1){let [x,z]=at(s+.5*pseudo(s),8.7+.3*pseudo(s+1));lay(x,z,.62,.5,.34,pseudo(s+2)*3,{size:'small',paint:[.92,.9,.84]})}

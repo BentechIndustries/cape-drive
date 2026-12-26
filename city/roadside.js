@@ -174,7 +174,7 @@ for(let [a,b,side,out] of JERSEY)for(let s=a;s<b-2;s+=5.1){
 
 // ---------------------------------------------------------------- the footpath at Suikerbossie, between the barrier and a wall of flat brown stones that steps down with the road
 for(let [a,b,near_,far] of FOOTPATH){
- loft('plain',a,stops(a,b,3),s=>{let g=o=>floor(s,o)+.07;return ringAt(s,[[near_,g(near_)-.4],[near_+.04,g(near_)],[mix(near_,far,.5),g(mix(near_,far,.5))+.01],[far+.1,g(far)+.02]])},(s,j)=>[.235,.205,.165].map(v=>v*(.8+.4*noise(s*.8,j*2.1))),1)
+ loft('plain',a,stops(a,b,3),s=>{let g=o=>floor(s,o)+.07;return ringAt(s,[[near_,g(near_)-.4],[near_+.04,g(near_)],[mix(near_,far,.5),g(mix(near_,far,.5))+.01],[far+.1,g(far)+.02]])},(s,j)=>[.40,.335,.245].map(v=>v*(.8+.4*noise(s*.8,j*2.1))),1)
  for(let s=a,n=0;s<b;s+=8,n++){
   let e=Math.min(b,s+8),low=Math.min(road.level(s),road.level(e)),top=low+1.95+.12*(hash(s,3)-.5)
   loft('basket',s,stops(s,e,2),q=>{let y=road.level(q),w=.05*(noise(q*1.3,n)-.5);return ringAt(q,[[far,y-.4],[far+.1+w,top],[far+.95,top+.03],[far+1,y-.6]])},(q,j)=>{let k=.70+.34*noise(q*.4,j+n*3.1);return [k*.98,k*.88,k*.74]},1)
@@ -229,8 +229,6 @@ CITY.local.push((area,i,j,data)=>{
  data.B=data.B.filter(b=>!(b[1]===232&&hypot(b[2][0][0]+3619.2,b[2][0][1]-9636.9)<1))})
 // The Twelve Apostles Hotel: white, three storeys at the road, the houses behind it stepped up the slope. The map has some
 // outlines and two floors, and by rule its storeys were counted from the top of the slope behind it, five at the road.
-CITY.shopNames=[...new Set([...(CITY.shopNames||[]),'Twelve Apostles'])]
-Object.assign(CITY.signColours??={},{'Twelve Apostles':['#1f4a86','#ffffff']})
 const HOTEL={401:[3,3.3],742:[3,3.4],442:[3,3.3,'Twelve Apostles'],398:[2,3.3],631:[2,3.2]} // by the size on the map: storeys, how high, name over the door
 CITY.local.push((area,i,j,data)=>{
  for(let b of data.B)if(HOTEL[b[1]]&&!b.front){

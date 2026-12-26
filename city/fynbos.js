@@ -77,7 +77,7 @@ const ramp=road.ramp
 // what may stand at a place: null for nothing, or [what: 0 grass only, 1 anything, 2 low scrub on a bank of earth; metres
 // along the road, across it]
 function allowed(x,z,y,n=near(x,z)){
- if(y<SEA+2.2)return null
+ if(y<SEA+2.2||road.stone(x,z,.35))return null
  if(n){let [s,o]=n,side=o<0?1:2,off=Math.abs(o)-ramp(road.wide,s,side);if(off<.22)return null
   let c=o<0&&cutting(s);if(c&&off>.75){let d=-o;if(c.flat>.5&&d<c.crest+.5||c.wall>.5&&d<c.foot+.4||c.bank>.5&&d<c.edge+1.35)return null;if(d>c.foot-.2&&d<c.crest+.2&&c.high>c.rubble+1.2)return c.rock<.62?[2,s,o]:null}
   if(o>0&&road.laybys.some(([a,b,far])=>s>a&&s<b&&o<far+.5))return null
@@ -173,4 +173,6 @@ CITY.fynbos=(x,z)=>{
   for(let o of t.made){o.geometry=close?o.userData.near:o.userData.far;o.castShadow=close}
   if(d<GRASS+SIZE*.5){if(!t.grass&&turfs){turfs--;t.grass=turf(t)}}else if(t.grass&&d>GRASS+SIZE){drop(t.grass);t.grass=null}}}
 Object.assign(CITY.fynbos,{mine,tiles,wides})
+// the shrubs that stand about on the other mountains, see plantScrub() in index.html
+{let g=mass(lit(leafMat(scrubLeaf.map)),{sides:7,rings:3,cards:8,size:.5,lump:.22}),o=scrub.sets[0];o.geometry=g;o.material=materials.get(g)}
 }
