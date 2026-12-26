@@ -888,7 +888,7 @@ To rebuild the table, run `pip install pyarrow shapely numpy rasterio`, then `py
 
 The guards use the code of the malls (`city/mall-guards.js`). Because only what is near the player is solid, the ways they can take come from the plan of the stadium: about 39,000 spots on the floors, stairs, rows, steps and the roof. How the real stadium is guarded, and which gates are open on an ordinary day, is not public, so that part is made up.
 
-Rows, stairs and walkways are drawn within about 230 m, in eight parts. From further away the bowl is three plain slopes. `CITY.stadiumPlan` has the heights and places. `CITY.rests` is a list of spots `[x, y, z]` where a climber can rest. Nothing reads it yet; it is there so that a climb can start again from the last one.
+The gutter behind the rim stands 15 cm inside the white skin. In one place with it, the top edge flickered from the street. Rows, stairs and walkways are drawn within about 230 m, in eight parts. From further away the bowl is three plain slopes. `CITY.stadiumPlan` has the heights and places. `CITY.rests` is a list of spots `[x, y, z]` where a climber can rest. Nothing reads it yet; it is there so that a climb can start again from the last one.
 
 ## City Bowl
 
