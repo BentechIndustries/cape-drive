@@ -235,10 +235,10 @@ function electrify(line,plots){
   let at=[p,...cuts(p,q).filter((k,j,l)=>!j||(k-l[j-1])*span(p,q)>1).map(k=>[...mix(p,q,k),p[2],p[3]])]
   at.forEach((a,j)=>out.push(on(a,at[j+1]||q)&&p[2]!=='house'?[a[0],a[1],a[2],{zap:1,...a[3]}]:a))})
  return out}
-// ends of lines that stop in mid-air: every end has to touch another line, or a house
+// ends of lines that stop in mid-air: every end has to touch another line, or a house, or the line closes on itself
 function loose(lines_,houses){
  let segs=lines_.flatMap((l,i)=>l.slice(1).map((q,j)=>[l[j],q,i])),far=(p,[a,b])=>{let L=span(a,b)||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/L/L));return span(p,mix(a,b,t))},out=[]
- lines_.forEach((l,i)=>{for(let p of [l[0],l.at(-1)])if(!segs.some(s=>s[2]!==i&&far(p,s)<.25)&&!houses.some(h=>h.some(w=>inRect(p[0],p[1],w.r,.3))))out.push([p[0],p[1]]);for(let q of l.slice(0,-1))if(q[2]==='open')out.push([q[0],q[1],'open'])})
+ lines_.forEach((l,i)=>{for(let p of l.length>3&&span(l[0],l.at(-1))<.25?[]:[l[0],l.at(-1)])if(!segs.some(s=>s[2]!==i&&far(p,s)<.25)&&!houses.some(h=>h.some(w=>inRect(p[0],p[1],w.r,.3))))out.push([p[0],p[1]]);for(let q of l.slice(0,-1))if(q[2]==='open')out.push([q[0],q[1],'open'])})
  return out}
 return {shelter:w=>posts(w,floorOf([w])[0]),wires,keepOpen,clearOf,gateways,doorways,open,tree,LEAF,at,back,along,toWorld,level,span,mix,strip,pillar,stretch,corner,tufts,bed,pave,oval,pool,basins,loose,inRect,rect,
  // rows for the table of buildings, one for every wing that stands on the ground, each drawing itself. A wing with a
