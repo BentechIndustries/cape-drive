@@ -4467,7 +4467,7 @@ function handPoints(g,bone,W,f){
 </script><script>CITY.loaded(56)
 const bytesOf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 async function loadFolk(){await unpackFolk(PEOPLE_PACK);await CITY.who?.bodies(unpackFolk);folk.ready=true}
-async function unpackFolk(pack,first=0){ // the bodies of a pack, as folk[first] and up
+async function unpackFolk(pack,first=0){ // the bodies of a pack from tools/people/pack.py, as folk[first] and up
  let raw=new Uint8Array(await new Response(new Blob([bytesOf(pack.geo)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
  await CITY.built // it needs names from later blocks
  folkTex.needsUpdate=true

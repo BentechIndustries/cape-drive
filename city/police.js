@@ -209,7 +209,7 @@ function tend(h,dt){
  if(!walk){
   if(h.sees&&!h.home&&measured<2.5||hot&&h.sees)h.how=aim()
   if(measured<2.5&&d<35&&p!==grabs()&&!h.home){engage(h,d,dt);return} // the two of one car pull the player out, and the others hold them at gunpoint
-  p.sitting(h,d,()=>{if(!h.told){h.told=1.3;shout(h,'car');spoke=4}h.told-=dt;b.wait=.3;return h.told<.05});return}
+  p.sitting(h,d,()=>{if(!h.told){h.told=1.3;shout(h,'outcar');spoke=4}h.told-=dt;b.wait=.3;return h.told<.05});return}
  h.told=0
  if(h.pull){h.pull=0;hold(h)} // the player is out of the car
  if(b.act!=='square'&&b.act!=='go')return // he has just been hit
