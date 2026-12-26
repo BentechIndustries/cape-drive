@@ -105,7 +105,7 @@ const SOFT=new Set([6,7,8]),WET=new Set([9,11]),POND=new Set([11,18]),PAVED=10
 // hundred thousand of them: those in drawer d are list[from[d]] up to list[from[d+1]-1]. Cells share the drawers, n+1 of them.
 const drawerAt=(n,i,j)=>(i+37*j)&n
 function intoCells(corners){
- let at=Float64Array.from(corners),n=15;while(n<at.length/12)n=2*n+1
+ let at=Float64Array.from(corners),n=at.length&&1023;while(n<at.length/6)n=2*n+1
  let from=new Uint32Array(n+3),edge=(f,k)=>Math.floor(f(at[k],at[k+2],at[k+4])/PAVED)
  let each=fn=>{for(let k=0;k<at.length;k+=6)for(let i=edge(Math.min,k),I=edge(Math.max,k);i<=I;i++)for(let j=edge(Math.min,k+1),J=edge(Math.max,k+1);j<=J;j++)fn(drawerAt(n,i,j),k)}
  each(d=>from[d+2]++);for(let d=2;d<from.length;d++)from[d]+=from[d-1]
