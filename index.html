@@ -1575,8 +1575,10 @@ void facade(inout vec4 diffuse_){
   float e=1.-cov(.08,vS.x-.08,f.x,px.x);paint=mix(paint*(1.-.35*bars(f.y,.62,.02,px.y)),vec3(.8,.78,.73),e);fRough=.45;}
  else if(type==24)paint=entrance(paint,f,px,v);
  else if(type==10){float n=fbm(f*.3+vH.y*20.);paint*=.8+.36*n;paint*=1.-.12*bars(f.x+vH.y,1.05,.03,px.x)*grain;paint=mix(paint,paint*.55,smoothstep(.62,.75,vn(f*.21+8.))*.5);}
- else if(type==11){grain*=1.-smoothstep(.035,.105,far);float row=f.y/.33;float bend=fract(f.x/.24+mod(floor(row),2.)*.5);
-  paint*=mix(.92,(.62+.5*sin(bend*3.14159))*(.70+.42*fract(row)),grain);paint*=.8+.4*mix(.5,h21(floor(vec2(f.x/.24+mod(floor(row),2.)*.5,row))),grain)*1.;paint*=.86+.26*vn(f*.5+vH.y*9.);}
+ else if(type==11){ // curved tiles, or flat slates where their width and height are given
+  bool slate=vG.x<.95;vec2 z=slate?vG.xy:vec2(.24,.33);grain*=1.-smoothstep(.035,.105,far);float row=f.y/z.y,bend=fract(f.x/z.x+mod(floor(row),2.)*.5);
+  float body=slate?(.84+.16*fract(row))*(1.-.38*max(1.-cov(.02,.98,bend,px.x/z.x),1.-cov(.07,1.,fract(row),px.y/z.y))):(.62+.5*sin(bend*3.14159))*(.70+.42*fract(row));
+  paint*=mix(.92,body,grain);paint*=.8+.4*mix(.5,h21(floor(vec2(f.x/z.x+mod(floor(row),2.)*.5,row))),grain)*1.;paint*=.86+.26*vn(f*.5+vH.y*9.);}
  else if(type==12){paint*=mix(1.,.74+.36*(.5+.5*sin(f.x*82.6)),1.-smoothstep(.015,.05,px.x));paint*=.84+.3*vn(f*vec2(.8,.3)+vH.y*9.);paint=mix(paint,vec3(.28,.13,.07),smoothstep(.72,.9,vn(f*vec2(1.7,.5)+3.))*.4);fRough=.5;fMetal=.25;}
  else if(type==14){fRough=.05;fGlass=.8;fAlpha=max(.30,1.-cov(.05,vS.y-.05,f.y,px.y));paint=mix(vec3(.10,.17,.18),vec3(.5),1.-cov(.05,vS.y-.05,f.y,px.y));}
  else if(type==15){float gx=max(bars(f.x,.166,.006,px.x),bars(f.y,.166,.006,px.y)),fr=max(bars(f.x,1.,.025,px.x),bars(f.y,1.65,.025,px.y));paint=mix(mix(vec3(.008,.014,.04),vec3(.07,.09,.13),gx),vec3(.6),fr);fRough=.12;fGlass=.6;}
