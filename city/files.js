@@ -158,15 +158,12 @@ main-road
 main-road-kenilworth
 kenilworth-station
 main-road-wynberg
-main-road-plumstead
-wynberg-station
-plumstead-stations
-kerbs
-lanes
 wynberg-village
 main-road-diep-river
+main-road-plumstead
 wynberg-station
 diep-river-stations
+plumstead-stations
 by-hand
 sunclare
 dreyer-houses
