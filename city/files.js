@@ -95,6 +95,7 @@ kloof
 kloof-plots
 wale
 strand
+darling
 fuel
 annandale
 annandale-corner
