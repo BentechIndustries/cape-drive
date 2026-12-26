@@ -84,6 +84,7 @@ road-kit
 kloof
 kloof-plots
 wale
+strand
 fuel
 annandale
 stadium
