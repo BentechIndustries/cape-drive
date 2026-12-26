@@ -82,7 +82,7 @@ function plants(z0,z1,thick,high){for(let z=z0;z<z1;z+=1.05)for(let k=0;k<3;k++)
   let [a,b]=ab,l=hypot(b[0]-a[0],b[1]-a[1]),t=.7+(l-1.5)*((k+.5*s+.2)/3),x=mix(a[0],b[0],t/l),Z=mix(a[1],b[1],t/l),y=.5*(1-t/l)
   if(TREES.some(r=>hypot(r[0]-x,r[1]-Z)<1.3))continue
   if(s<.16){let c=0x7f9168;for(let i=0;i<9;i++){let r=i*.698+s*9,p=[x,gnd(x,Z)+y,Z],w=.09;face('trim',[[p[0]-w*sin(r),p[1]+.1,p[2]+w*cos(r)],[p[0]+w*sin(r),p[1]+.1,p[2]-w*cos(r)],[p[0]+.75*cos(r),p[1]+.75,p[2]+.75*sin(r)]],[-cos(r),1,-sin(r)],c,9)}continue} // an aloe
-  let w=(.8+1.5*s)*(high>1?1.15:1),h=(.45+.95*hash(Z,x))*high;shape(shrub,new T.Color([0x86a862,0x9aa868,0x6f9556,0xb0a873][Math.floor(4*hash(x,k))]).multiplyScalar(.62+.35*q),x,y+h*.42,Z,w,h,w,0,q*6)}}
+  let w=Math.min((.8+1.5*s)*(high>1?1.15:1),2*Math.min(t,l-t)+.1),h=(.45+.95*hash(Z,x))*high;shape(shrub,new T.Color([0x86a862,0x9aa868,0x6f9556,0xb0a873][Math.floor(4*hash(x,k))]).multiplyScalar(.62+.35*q),x,y+h*.42,Z,w,h,w,0,q*6)}}
 for(let [z0,z1,thick,high] of [[7817,7882,.85,.62],[8434,8516,.5,.8],[8518,8581,.9,1.55],[8603,8775,.92,1.6],[8792,8894,.92,1.9]])along(1,z0,z1,-7.5,(a,b)=>plants(a,b,thick,high))
 // arrows on the lanes: a straight one, and one that turns off to the left or the right
 const tri=(a,b,c,colour)=>{let k=C3(colour);if((b[1]-a[1])*(c[0]-a[0])-(b[0]-a[0])*(c[1]-a[1])<0)[b,c]=[c,b];for(let p of [a,b,c]){lines.v.push(p[0],.016,p[1]);lines.c.push(k.r,k.g,k.b);lines.m.push(0,0,0,0);lines.r.push(0)}}
@@ -109,7 +109,7 @@ const onRoad=(x,z,o)=>[0,1].some(s=>{let p=spotAt(s,z,o+(s?0:third(z)));return p
 Object.assign(CITY.wallLooks,{
  3:['wall',{h:2,col:0xefede6,cap:0xe4e1d7,terrace:1}],4:['wall',{h:2,col:0xe3d6b7,cap:0xd6c9aa}],5:['bars',{h:1.9,col:0xaeb4b5,post:0x9ba2a3,piers:2.8}],6:['wall',{h:2,brick:true,col:0x6d4a3b,cap:0x5b3e32}],
  7:['wall',{h:2,col:0xd3d1c9,cap:0xc2bfb6,plinth:.7}],8:['wall',{h:1.15,col:0xa5a196,cap:0x97938a,top:1.6,wide:1}],9:['wall',{h:2.5,col:0xf1efe9,cap:0xe5e2d9,terrace:1}],10:['wall',{h:2,brick:true,col:0x7a4437,cap:0xa09d95}],
- 11:['panel',{h:1.9,col:0xb5b4ae}],12:['wall',{h:1.5,col:0xa9a7a0,cap:0x9c9a93}],13:['wall',{h:2,brick:true,col:0x94705b,cap:0x856250}],14:['wall',{h:2.1,col:0xf2f0ea,cap:0xf2f0ea}],15:['hedge',{h:3,t:1.2,col:0x4d6529}],
+ 11:['panel',{h:1.9,col:0xb5b4ae}],12:['wall',{h:1.5,col:0xa9a7a0,cap:0x9c9a93}],13:['wall',{h:2,brick:true,col:0x94705b,cap:0x856250}],14:['wall',{h:2.1,col:0xf2f0ea,cap:0xf2f0ea}],15:['hedge',{h:3,t:1.2,col:0x4d6529,pillar:0xd9d5ca}],
  16:['panel',{h:2.2,col:0xc6c4bd,plinth:.8,rock:0x9f9c94}],17:['panel',{h:2,col:0xecebe5}]})
 
 // ---------------------------------------------------------------- the footbridge from Upper Primrose Avenue to Primrose Avenue

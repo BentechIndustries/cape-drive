@@ -145,7 +145,7 @@ function wires(a,b,y,{rows=sparse?4:5,gap=sparse?.14:.11,every=sparse?3.6:2.8,le
 const HIGH={wall:1.8,panel:1.8,hedge:1.8,bars:1.8,mesh:1.25,fence:1.8,gate:1.8},THICK={wall:.22,panel:.1,hedge:.8,bars:.06,mesh:.05,fence:.07,gate:.08}
 function stretch(a,b,kind,k={}){
  let L=span(a,b),n=Math.max(1,Math.ceil(L/(k.step??(k.terrace?4.8:2.5)))),h=k.h??HIGH[kind],t=k.t??THICK[kind],paint=C3(k.col??(kind==='hedge'?0x55702f:kind==='bars'?0x23282a:kind==='mesh'?0x3f6a52:PALE)).multiplyScalar(kind==='hedge'?1.15:.92),seed=hash(a[0],a[1])
- if(n>1&&straight(a,b,n))n=1
+ if(n>1&&straight(a,b,n)&&(!k.terrace||Math.abs(level(...a)-level(...b))<.1))n=1
  for(let i=0;i<n;i++){let p=mix(a,b,i/n),q=mix(a,b,(i+1)/n),u=i*L/n,s={u,seed,...k.terrace&&{rise:true,ends:true}}
   if(kind==='wall'){strip(p,q,-.35,h,t,paint,k.stone?25:k.brick?20:8,{...s,top:false});strip(p,q,h,h+.07,t+.12,C3(k.cap??PALE),13,s)}
   else if(kind==='panel')strip(p,q,-.35,h,t,paint,8,s)

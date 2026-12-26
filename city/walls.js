@@ -8,7 +8,7 @@
 // neighbouring squares near its edge, and keeps the runs whose middle is "mine". The two sides of an edge agree. It also
 // gives all the gates it found, those just over the edge as well.
 {
-const HALF_=1.2,OPENING=8,CORNER=9,BACK=12,FAR=26,RUN=14.4
+const HALF_=1.2,OPENING=8,CORNER=9,RUN=14.4
 // one number for a cell of a grid, quicker to look up than a text
 const cellOf=(x,z,s)=>Math.floor(x/s)*65536+Math.floor(z/s)
 const add=(p,d,t)=>[p[0]+d[0]*t,p[1]+d[1]*t],gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
@@ -18,7 +18,7 @@ const free=(a,b)=>samples(a,b,(x,z)=>CITY.wayThrough?.(x,z)||roadAt(x,z)[0]<.5||
 // the way from the end p of a wall to a house, so that it closes the plot: straight back, or back beside the house and
 // then in towards it. d is the way the wall was going
 const barred=(x,z)=>!!houseAt(x,z)||CITY.wayThrough?.(x,z)||CITY.wet?.(x,z,.3)||roadAt(x,z)[0]<.6||!fitsUnder(x,z,2.2,.4)
-function home(p,out,d){
+function home(p,out,d,FAR=26,BACK=12){
  let reach=(a,way,L)=>{let b=add(a,way,L),t=samples(add(a,way,.3),b,barred);if(t<0)return null;let l=.3+t*(L-.3);return [l,!!houseAt(...add(a,way,l))]}
  let back=reach(p,out,FAR);if(back?.[1])return [add(p,out,back[0]+.05)]
  let deep=back?back[0]-.7:FAR,inward=[-d[0],-d[1]],at=l=>{let c=add(p,out,l),side=reach(c,inward,BACK);return side?.[1]?[c,add(c,inward,side[0]+.05)]:null}
@@ -57,9 +57,10 @@ function* join(list,mine=()=>true){
   // carry on to the house if it is just ahead, or else go back along the side of the plot
   let ahead=add(p,e.d,2.2),hit=samples(p,ahead,(x,z)=>!!houseAt(x,z))
   if(hit>=0){piece(p,add(p,e.d,2.2*hit+.15),w);return true}
-  let way=home(p,w.out,e.d)
+  let reach=w.leafy>2?[44,24]:[] // the side of a big garden, where the wall is known to go on
+  let way=home(p,w.out,e.d,...reach)
   // a stretch only stands where a house is behind it, so from its middle there is a way when there is none from its end
-  if(!way){let m=add(p,e.d,-HALF_),other=w[e.at==='a'?'b':'a'];if(gap(m,other)>.3&&dot([m[0]-other[0],m[1]-other[1]],e.d)>0&&(way=home(m,w.out,e.d)))w[e.at]=m}
+  if(!way){let m=add(p,e.d,-HALF_),other=w[e.at==='a'?'b':'a'];if(gap(m,other)>.3&&dot([m[0]-other[0],m[1]-other[1]],e.d)>0&&(way=home(m,w.out,e.d,...reach)))w[e.at]=m}
   if(!way)return false
   w.posts|=bit;let from=w[e.at],first=more.length;for(let q of way){piece(from,q,w);if(gap(from,q)>.05)more.at(-1).back=true;from=q}
   if(way.length>1)more.push({a:way[0],b:way[0],k:w.k,leafy:w.leafy,posts:1,out:w.out,by:[w]})
@@ -148,5 +149,5 @@ CITY.drawWall=({a,b,k,leafy,gate,posts,out})=>{
  if(gap(a,b)>.05){
   if(gate){kit.stretch(a,b,'gate',{h:Math.max(1.5,look.h-.05),...GATES[Math.floor(k*61)%5]});drive(a,b,out,DRIVES[Math.floor(k*37)%4])}
   else kit.stretch(a,b,kind,kind==='bars'?{wall:col,col:0x26302f,...look}:{col,cap:0xe9e3d6,...look})}
- for(let [bit,p] of [[1,a],[2,b]])if(posts&bit)kit.pillar(...p,(gate?Math.max(1.6,look.h):look.h)+.12,look.brick?look.col:col,.4,look.brick?20:8)}
+ for(let [bit,p] of [[1,a],[2,b]])if(posts&bit)kit.pillar(...p,(gate?Math.max(1.6,look.h):look.h)+.12,look.pillar??(look.brick||leafy>2?look.col:col),.4,look.brick?20:8)}
 }
