@@ -44,8 +44,9 @@ function hospitalSign(){
  furniture.push([...f.at(-4.9,.2),...f.at(4.9,.2),.3,false]);let t=grid(...f.at(0,.12),f.ux,f.uz);words('RED CROSS WAR MEMORIAL',t,0,1.35,7.8,.42,'#b3231d');words("CHILDREN'S HOSPITAL",t,0,.8,7,.46,'#26313a')}
 
 // ================================================================ the ground beside a building: the pad where the helicopter lands at the hospital
-function helipad(){
- let x=9677,z=4269,r=.52;ground(gnd(x,z)+.12);let f=grid(x,z,Math.cos(r),Math.sin(r)),q=(a,b,y,colour)=>face('trim',[[-a,-b],[a,-b],[a,b],[-a,b]].map(p=>at3(f,...p,y)),[0,1,0],colour)
+function helipad(){ // laid in small slabs that follow the lawn, which slopes there
+ const x=9677,z=4269,r=.52;ground(gnd(x,z)+.12);const f=grid(x,z,Math.cos(r),Math.sin(r)),lie=(a,b)=>gnd(...f.at(a,b))+.12-Y
+ const q=(A,B,y,colour)=>{let n=Math.ceil(A),m=Math.ceil(B);for(let i=0;i<n;i++)for(let k=0;k<m;k++){let a=-A+2*A*i/n,b=-B+2*B*k/m,c=a+2*A/n,d=b+2*B/m;face('trim',[[a,b],[c,b],[c,d],[a,d]].map(([u,v])=>at3(f,u,v,lie(u,v)+y)),[0,1,0],colour)}}
  q(10,10,0,0xe9e7e1);q(7,2.3,.03,0xd46a2a);q(2.3,7,.05,0xd46a2a)}
 
 // ================================================================ the middle of the freeway north of Settlers Way: a concrete barrier with lamps on both sides
