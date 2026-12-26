@@ -245,6 +245,7 @@ tar:[[1330,1367,BRICK]],
 })
 CITY.road(st)
 CITY.kloof=st // city/kloof-plots.js goes on from here
+CITY.fronts.on=on;CITY.fronts.uprights=uprights;CITY.fronts.shutters=shutters;CITY.fronts.all=all // for other streets
 CITY.fronts.name(st.rows)
 Object.assign(CITY.signColours??={},{"Rita's":['#2a2b2e','#d9b25a'],'Joy':['#f0efec','#7a3fb0'],'Vodka Bar':['#232425','#c23a2e'],'Museum of Illusions':['#1f3f8a','#ffffff'],'Workshop17':['#8a4b35','#ffffff'],
  'Junction':['#e3e4e4','#3a3d42'],'Sultan Sheesha':['#1d1f22','#ffffff'],'Skin & Sage':['#1d1f22','#c9a45c'],'Gym':['#2f5fa3','#ffffff'],'Wellness Studio':['#f1f0ec','#3f7a6a'],'Jup Meng Asian Market':['#c23a2e','#ffffff'],'Save More Market':['#2b2e33','#f2d23c'],

@@ -14,6 +14,9 @@ const COMPANY='ADT',SERVICE='ARMED RESPONSE'
 const CHANCE=.25,MOST=5,QUIET=15,FORGET=30,SAME=60
 const FAR_OUT=75 // how far from the bakkie the guards go after someone, in metres
 const VAIN=3 // times they get out without coming near the player, who must be shut off from them
+// They keep after a player who gets away: LOSE seconds out of their sight, then SEARCH seconds of looking through the
+// streets round there. Only a lead of CLEAR metres shakes them off at once.
+const LOSE=35,SEARCH=25,CLEAR=600
 const LOST=20 // seconds without a guard on the same floor before the mall gives up looking
 // How hard the two are to beat: the fewest blows it takes, with up to two more; how often one goes on with a swing when
 // punched; and how long they wait between swings, where 1 is as long as anybody else.
@@ -30,12 +33,16 @@ const crew=[0,1].map(i=>({x:0,z:0,r:0,homeX:0,homeZ:0,span:0,dir:1,step:i*2.3,st
   face:new T.Quaternion(),feet2:[new T.Quaternion(),new T.Quaternion()],body:null,habits:{always:1},rank:0,look:4,guard:true,baton:true,crew:true,vest:.6,steady:STEADY,pause:PAUSE,side:i?-1:1,
   // skin, shirt, trousers, boots, hair, eyes, and the seventh for cap and vest
   dye:[i?colour(0xffffff,.62):colour(0xffffff,.95),colour(0x5b7391),colour(0x18233a),colour(0x17181a),colour(0x2a221d),colour(0xffffff),colour(0x141a26)]}))
-const p=CITY.patrol.make({id:'adt',name:'armed response bakkie',kind:'bakkie',paint:[.92,.93,.94],crew,far:FAR_OUT,near:12,after:2.5,tend,dress,provoke,steal,livery:()=>kit.copy(),
+const p=CITY.patrol.make({id:'adt',name:'armed response bakkie',kind:'bakkie',paint:[.92,.93,.94],crew,far:FAR_OUT,near:12,after:2.5,lose:LOSE,search:SEARCH,clear:CLEAR,away:CLEAR,tend,dress,provoke,steal,livery:()=>kit.copy(),
  ready:()=>folk[CREW],grit:h=>h.down?AGAIN:GRIT+Math.floor(Math.random()*3),again:AGAIN,batons:true,
  over(){heat=0;p.wanted=false},
  level:()=>!walk?p.halted>.6&&hypot(pos.x-p.car.x,pos.z-p.car.z)<FAR_OUT&&Math.abs(ride.y-(p.car.level??0))<8:!CITY.glide?.flying&&hypot(person.x-p.car.x,person.z-p.car.z)<FAR_OUT&&Math.abs(onfoot.hero.y-footing(person.x,person.z))<(onfoot.carrier?2.2:CITY.patrol.HIGH), // near enough to get at
- back(){let {x,z}=me();if(crew.every(h=>h.down)||!p.chase&&(hypot(p.car.x-x,p.car.z-z)>FAR_OUT||++p.vain>=VAIN)){heat=0;p.wanted=false}},
- words:{called:`Someone has called ${COMPANY}`,chase:`${COMPANY} is coming after you`,shaken:`You have shaken off ${COMPANY}`,hit:`You hit the wrong bakkie: ${COMPANY} is after you`,here:`${COMPANY} ${SERVICE.toLowerCase()} is here`,another:`${COMPANY} is sending another bakkie`}})
+ // both are in again: after a player who has run on, too
+ back(){
+  let {x,z}=me(),gone=crew.every(h=>h.down)
+  if(!gone&&!p.chase){if(hypot(p.car.x-x,p.car.z-z)>FAR_OUT)p.pursue();else gone=++p.vain>=VAIN}
+  if(gone){heat=0;p.wanted=false}},
+ words:{called:`Someone has called ${COMPANY}`,chase:`${COMPANY} is coming after you`,search:`${COMPANY} has lost sight of you and is searching the streets`,shaken:`You have shaken off ${COMPANY}`,hit:`You hit the wrong bakkie: ${COMPANY} is after you`,here:`${COMPANY} ${SERVICE.toLowerCase()} is here`,another:`${COMPANY} is sending another bakkie`}})
 const {outOf,aboard,send,goHome,climbTo}=p
 
 // ---------------------------------------------------------------- how much trouble

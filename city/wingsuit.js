@@ -1,5 +1,5 @@
 'use strict'
-// An Easter egg: a wingsuit that somebody left on the roof of Cape Town Stadium, in the gutter behind the steel ring.
+// An Easter egg: a wingsuit that somebody left on the roof of Cape Town Stadium, in front of the hatch.
 // Nothing in the game says so before the player stands next to it. Whoever puts it on (E) keeps it, also the next time
 // they play. From then on Space in the air spreads the arms, if there is enough air below: off the stadium for a few
 // seconds, off Lion's Head for more than a minute. The suit, its picture and its sounds are made here. How it flies is
@@ -17,7 +17,6 @@ let owned=read('wingsuit')==='1',flights=Number(read('wingsuit-flights'))||0,far
 let on=null       // the flight, from the arms going out until the feet or the belly touch something
 let rolled=null   // the first second after that, while the speed goes
 let gone=null     // the parachute, once nobody hangs from it
-let worn=0        // whether the player has the suit on, from 0 to 1, for the sleeves and gloves
 let rest=null     // the tilt of the view after a flight, until it is level again
 let home=null     // where the player last stood, to go back to from the sea
 let want=0,latch=false,note='',noteT=0,ready=false,readyT=0
@@ -57,7 +56,7 @@ function canJump(){
 function spread(){
  on={...START(),t:0,ctl:0,nose:1.2,lean:0,open:0,shake:0,look:0,still:0,wall:0,hit:0,chute:null,was:[0,1].map(i=>onfoot.arms[i].at.clone().sub(cam.position))}
  hero.wall=hero.move=null;hero.tuck=hero.dodge=null;hero.slide=hero.run=0;hero.skid=hero.sneak=hero.lunge=false;hero.beam=null;hero.spin=0
- worn=1;rolled=gone=null;want=0;whoosh(.5,1700,170,.3);impactSound('jump',8,person)
+ rolled=gone=null;want=0;whoosh(.5,1700,170,.3);impactSound('jump',8,person)
  if(flights<9)keep('wingsuit-flights',++flights)}
 // Out of the air. What moves the player next is up to whoever calls this.
 function stop(){
@@ -331,20 +330,29 @@ function drawCanopy(dt){
  // it stays until nobody looks
  if(g.flat>12||g.t>70){let to=a1.copy(g.at).sub(cam.position);if(to.length()>90||to.dot(cam.getWorldDirection(a2))<-8)gone=null}}
 
-// ---------------------------------------------------------------- gloves and sleeves, also on the ground while the suit is on
-const gloves=onfoot.arms[0].hand.material.clone();gloves.onBeforeCompile=cloth.onBeforeCompile;gloves.color.setRGB(.05,.08,.13)
-const usual=onfoot.arms.map(o=>[o.hand.material,o.fore.material]),dyed=[]
+// ---------------------------------------------------------------- the suit on the ground and at the wheel
+// From the moment the suit is found it stays on: gloves, sleeves, trousers and boots take its colours, on foot and in the
+// player's seat. What is in the colour of the wrist tape or the shoes turns orange, the rest black. The colours sit in the
+// corners of the meshes, so they are simply exchanged, and put back by forget().
+const dyed=new Map(),tape=new T.Color(HERO.wrap).toArray(),HEM=[.80,.13,.012],DARK=[.040,.044,.052],JEANS=[.15,.155,.165] // JEANS: the same black on a picture of cloth
 let dressed=false
+function dress_(o,black){
+ let a=o.geometry?.attributes.color;if(!a||dyed.has(a))return
+ dyed.set(a,a.array.slice());let c=a.array,n=a.itemSize
+ for(let v=0;v<c.length;v+=n){let k=c[v]/tape[0],hem=k>.5&&[1,2].every(i=>Math.abs(c[v+i]-tape[i]*k)<.02);for(let i of [0,1,2])c[v+i]=hem?HEM[i]*Math.min(1,k):black[i]}
+ a.needsUpdate=true}
 function dressUp(yes){
- if(dressed===yes)return
- dressed=yes;onfoot.arms.forEach((o,i)=>{o.hand.material=yes?gloves:usual[i][0];o.fore.material=yes?gloves:usual[i][1]})
- if(yes)for(let {o:{material:m}} of onfoot.body.parts||[])if(m.colorWrite){dyed.push([m,m.color.clone()]);m.color.multiplyScalar(.13)}
- if(!yes)for(let [m,c] of dyed.splice(0))m.color.copy(c)}
+ if(dressed===yes||yes&&!onfoot.body.parts)return // the body is there a little after the game has started
+ dressed=yes
+ if(!yes){for(let [a,was] of dyed){a.array.set(was);a.needsUpdate=true}dyed.clear();return}
+ for(let o of onfoot.arms){dress_(o.hand,DARK);dress_(o.fore,DARK)}
+ for(let {o} of onfoot.body.parts)if(o.material.colorWrite)dress_(o,JEANS)
+ let seat=o=>{if(o!==head){dress_(o,DARK);o.children.forEach(seat)}};seat(driver)}
 const eul=new T.Euler(),walkHands=onfoot.hands,curls=[[.16,.24,.20],[1.35,1.7,.9]]
 function drawFlight(dt){
  let o=on,up=o.chute?.full||0,near_=!far
  // the way the body lies: turned to the heading, tipped to the side as a whole under the parachute, and rolled about its own length in a curve
- dressUp(true);me.position.set(person.x,hero.y+EYE,person.z)
+ me.position.set(person.x,hero.y+EYE,person.z)
  me.quaternion.setFromEuler(eul.set(0,o.heading,o.lean*up,'YXZ')).multiply(q1.setFromEuler(eul.set(lies(o),0,o.bank*(1-up)*(near_?.66:1),'XYZ')))
  pose(o,near_);helm.rotation.x=-clamp(o.nose,-.7,1.6)*.92;helm.visible=!near_;trunk.visible=!near_||eyes_(o)>.9;me.visible=true
  onfoot.body.root.scale.setScalar(1e-3);if(CITY.heroLook)CITY.heroLook.covered=true
@@ -373,7 +381,7 @@ const punch=onfoot.punch;onfoot.punch=()=>{if(!on)punch.call(onfoot)} // no punc
 onfoot.hands=dt=>{
  if(on&&walk)return drawFlight(dt)
  if(me.visible){me.visible=lines.visible=false;if(CITY.heroLook)CITY.heroLook.covered=false}
- dressUp(worn>0&&walk);walkHands(dt)}
+ walkHands(dt)}
 
 // ---------------------------------------------------------------- specks in the air, which show the speed where nothing else is close
 const SPECKS=CITY.small?26:46,ROOM=[30,20,44],specks=(()=>{
@@ -448,9 +456,11 @@ function zip(){ // pulled shut in one go: many small clicks, faster and higher
  let s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(2100,c.currentTime);f.frequency.linearRampToValueAtTime(4300,c.currentTime+.6);g.gain.value=.4*volume();s.connect(f).connect(g).connect(c.destination);s.start()}
 
 // ================================================================ where it lies
-// In the gutter on the south-western corner, on the side of Signal Hill, some 100 m from the nearer hatch. A strip of
-// orange cloth on the steel ring flutters over it: that is all there is to see from the rest of the roof.
-const SPOT=(()=>{let P=CITY.stadiumPlan,top=i=>43.5-5.5*P.spoke(i).k,i=54.5,[x,y,z]=P.at(i,.945,top(i)-1.5),q=P.spoke(i);return{x,y,z,out:Math.atan2(q.x,q.z),pole:P.at(54,.905,top(54)-.05)}})()
+// On the glass right in front of whoever climbs out of a hatch. There are two hatches, one on each long side, so the bag
+// waits at the nearer one. The strip of orange cloth on a pole next to it shows from the rest of the roof.
+const SPOTS=CITY.stadiumPlan.HATCH.map(({i,sp,end,g})=>{
+ let q=CITY.stadiumPlan.spoke(i),d=end-2.7,s=1.9,[x,y,z]=sp(d,s,g(d)),rise=g(d+.5)-g(d-.5),up=V(-q.x*rise,1,-q.z*rise).normalize()
+ return{x,y,z,up,out:Math.atan2(q.x,q.z),pole:sp(d-.3,s+1.1,g(d-.3))}}),SPOT={...SPOTS[0]}
 const beside=()=>!owned&&walk&&hero.grounded&&hypot(person.x-SPOT.x,person.z-SPOT.z)<2.2&&Math.abs(hero.y-SPOT.y)<2.1
 const left=(()=>{
  let g=new T.Group(),o=model(),box=(w,h,d,x,y,z,c,ry=0,rx=0)=>{let b=new T.BoxGeometry(w,h,d).rotateX(rx).rotateY(ry).translate(x,y,z),p=b.attributes.position,at=o.n;for(let i=0;i<p.count;i++){o.p.push(p.getX(i),p.getY(i),p.getZ(i));o.c.push(...c);o.uv.push(...PLAIN)}o.n+=p.count;for(let i of b.index.array)o.ix.push(at+i)}
@@ -469,15 +479,18 @@ const left=(()=>{
  c.fillStyle='#1d2b52';c.font='italic bold 34px "Comic Sans MS","Segoe Print","Bradley Hand",cursive';c.save();c.rotate(-.05);c.fillText('Run. Jump.',48,58);c.fillText('Arms out!',52,98);c.font='italic 23px "Comic Sans MS","Segoe Print","Bradley Hand",cursive';c.fillText('back by Monday',52,134);c.restore()
  let tx=CITY.drawnOnce(new T.CanvasTexture(cv));tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8
  let tag=new T.Mesh(new T.PlaneGeometry(.30,.19).rotateX(-PI/2+.32),new T.MeshLambertMaterial({map:tx,side:T.DoubleSide,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.12}));tag.position.set(-.24,.255,.12);tag.rotation.y=.16;full.add(tag)
- g.add(full);g.position.set(SPOT.x,SPOT.y,SPOT.z);g.rotation.y=SPOT.out+PI+.25;g.userData.full=full;scene(g);g.visible=true
+ g.add(full);g.userData.full=full;scene(g);g.visible=true
  for(let m of [g.children[0],...full.children])m.receiveShadow=true
  return g})()
 const ribbon=(()=>{
  let n=12,g=new T.BufferGeometry(),ix=[];for(let i=0;i<n;i++)ix.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);g.setAttribute('position',new T.BufferAttribute(new Float32Array((n+1)*6),3).setUsage(T.DynamicDrawUsage));g.setIndex(ix)
- let m=scene(new T.Mesh(g,new T.MeshBasicMaterial({color:0xff5a0c,side:T.DoubleSide})));m.position.set(...SPOT.pole);m.castShadow=false
+ let m=scene(new T.Mesh(g,new T.MeshBasicMaterial({color:0xff5a0c,side:T.DoubleSide})));m.castShadow=false
  let stick=new T.Mesh(new T.CylinderGeometry(.012,.016,2.05,6).translate(0,1,0),new T.MeshLambertMaterial({color:0xb9bdbd}));dress(stick);stick.position.set(0,0,0);m.add(stick);return m})()
+function lay(spot){Object.assign(SPOT,spot);left.position.set(spot.x,spot.y,spot.z);left.quaternion.setFromUnitVectors(V(0,1,0),spot.up).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),spot.out+.35));ribbon.position.set(...spot.pole)}
+lay(SPOTS[0])
 function drawSpot(x,z){
- let d=hypot(x-SPOT.x,z-SPOT.z);left.visible=d<150;left.userData.full.visible=!owned;ribbon.visible=d<420;if(!ribbon.visible||d>260)return
+ let far_=q=>hypot(x-q.x,z-q.z),other=SPOTS.find(q=>q.x!==SPOT.x);if(far_(other)<far_(SPOT)-20)lay(other)
+ let d=far_(SPOT);left.visible=d<150;left.userData.full.visible=!owned;ribbon.visible=d<420;if(!ribbon.visible||d>260)return
  let a=ribbon.geometry.attributes.position,t=clock_,w=Math.atan2(glide.wind.x,glide.wind.z);for(let i=0;i<=12;i++){let u=i/12,s=u*1.5,sway=.16*u*sin(t*6.5-u*7)+.07*u*sin(t*11+u*5),X=sin(w)*s*.94+cos(w)*sway,Z=cos(w)*s*.94-sin(w)*sway,Y=1.98-.42*u*u+.05*u*sin(t*4.3-u*4);a.setXYZ(i*2,X,Y,Z);a.setXYZ(i*2+1,X,Y-.085,Z)}
  a.needsUpdate=true}
 let clock_=0
@@ -487,7 +500,7 @@ let veiled=null
 const veil=(long,then,hold)=>{veiled={t:0,long:.3+long,then,hold};veil_.style.opacity=1}
 function give(){owned=true;keep('wingsuit','1')}
 function take(){
- veil(.45,()=>{give();worn=1;say(CITY.touch?'Wingsuit on. Run off the edge, then tap Jump in the air to spread your arms':'Wingsuit on. Run off the edge, then press Space in the air to spread your arms',14)});hero.dip=.45;setTimeout(zip,180)}
+ veil(.45,()=>{give();say(CITY.touch?'Wingsuit on. Run off the edge, then tap Jump in the air to spread your arms':'Wingsuit on. Run off the edge, then press Space in the air to spread your arms',14)});hero.dip=.45;setTimeout(zip,180)}
 
 // ================================================================ what the player reads
 const gap='　 ·　 ',tip=document.createElement('div');tip.id='suittip9';tip.className='hint9';tip.style.cssText='left:50%;top:24%;transform:translateX(-50%);width:max-content;max-width:84vw;text-align:center';document.body.append(tip)
@@ -515,9 +528,8 @@ function frame(dt,x,z){
  if(on&&!walk){canopy.visible=false;stop()}
  if(veiled){let v=veiled;v.t+=dt;if(v.t>v.long){veiled=null;veil_.style.opacity=0;v.then()}}
  if(owned&&walk&&!on&&hero.grounded&&hero.mode==='foot'&&!onfoot.carrier&&!mall?.on&&onfoot.inBounds(x,z))home=[x,hero.y,z]
- // on the roof the suit stays on until the first flight. After a landing it is folded away
- if(worn&&!on&&flights&&hero.grounded&&!rolled)worn=Math.max(0,worn-dt/3.5)
  if((readyT-=dt)<0){readyT=.2;ready=!on&&owned&&(airborne()?hero.air>.15&&canSpread():canJump())}
+ dressUp(owned)
  if(on)eyes(dt);else level(dt)
  wind();drawSpot(x,z);drawSpecks();tips()
  if(on||gone||canopy.visible)drawCanopy(dt)}
@@ -531,4 +543,4 @@ const KEYS=[
  ['Space','With the wingsuit, spread your arms in the air. Press again for the parachute','Jump'],
  ['W S','Dive, and pull up. Pull up just before landing',['Stick up or down','Dive, and pull up. Pull up just before landing']],
  ['Space','Close to the ground, roll as you land','Jump']]
-return {get keys(){return owned?KEYS:[]},give,take,spread,spot:SPOT,left,me,pose,canJump,canSpread,forget(){owned=false;flights=0;worn=0;keep('wingsuit','0');keep('wingsuit-flights',0)},get owned(){return owned},get on(){return !!on},get state(){return on},get home(){return home},get far(){return far},set far(v){far=v}}})()
+return {get keys(){return owned?KEYS:[]},give,take,spread,spot:SPOT,left,me,pose,canJump,canSpread,forget(){owned=false;flights=0;keep('wingsuit','0');keep('wingsuit-flights',0)},get owned(){return owned},get on(){return !!on},get state(){return on},get home(){return home},get far(){return far},set far(v){far=v}}})()
