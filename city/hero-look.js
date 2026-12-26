@@ -98,7 +98,8 @@ surface.onBeforeCompile=s=>{
   .replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ?','gl_FrontFacing||dot(normalize(vNormal),normalize(vViewPosition))>-.3 ?'))
   // in folds and under the chin it is darker, on skin with some red left
   .replace('#include <aomap_fragment>',`{float a=vShade.x,skin=step(abs(vShade.y-.56),.004);vec3 deep=pow(vec3(a),mix(vec3(1.),vec3(.86,.98,1.03),skin));
-   reflectedLight.indirectDiffuse*=deep;reflectedLight.indirectSpecular*=a;reflectedLight.directDiffuse*=clamp(deep*1.7,0.,1.);reflectedLight.directSpecular*=clamp(a*1.5,0.,1.);}`)}
+   reflectedLight.indirectDiffuse*=deep;reflectedLight.indirectSpecular*=a;reflectedLight.directDiffuse*=clamp(deep*1.7,0.,1.);reflectedLight.directSpecular*=clamp(a*1.5,0.,1.);}`)
+ CITY.look.flesh(s,'abs(vShade.y-.56)<.004')}
 // Short twists of hair, each a bent little bar that turns about itself and ends blunt. at, to, out: where it grows, where it
 // points and which way is out of the head
 function twists({at,to,out,long},cell,small){
