@@ -74,6 +74,7 @@ trail
 // the ground and the coast. The ground of a new area goes after the last one
 land
 rondebosch-ground
+baxter-ground
 island
 table-data
 devils-peak-data
@@ -220,6 +221,7 @@ newlands-avenue
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
 place-kit
 near 8330 5630 9200 6560: rondebosch-boys
+near 7800 4400 8000 4680: baxter
 near 2470 13490 2760 13850: klein-constantia
 constantia-streets
 near 5350 9400 6450 14350: constantia-m3

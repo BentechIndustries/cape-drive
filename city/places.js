@@ -46,6 +46,7 @@ for(let p of [
  ['mocaa','Silo District','South Arm Road',3560,-880],
  ['canal','Yacht basin','West Quay Road',3290,-700],
  ['uct','University of Cape Town','University Avenue',7058,4550],
+ ['baxter','Baxter Theatre','Main Road',7946,4562],
  ['rhodes','Rhodes Memorial','Rhodes Memorial',6856,4090],
  ['stpauls',"St Paul's Church",'Church Street',7797,5050],
  ['fountain','Rondebosch Fountain','Belmont Road',7872,5046],
