@@ -115,7 +115,7 @@ const next=phase=>{job.phase=phase;job.t=0}
 function open(){
  let {o,side,plan}=job,list=o.stop?.doors||o.open||[];o.open=list;for(let c of closing)if(c.o===o)closing.delete(c) // it may still be falling shut after the last try
  if(!doorOf(o,side))list.push({side,k:0})
- if(CITY.response?.cars.includes(o))CITY.response.provoke() // they see it, even if they had given up
+ CITY.patrol?.of(o)?.rules.provoke() // they see it, even if they had given up
  if(doorOf(o,side).k>.9){job.times.open=0;return climb()}
  next('open');ring('door','opens',.5,o);hero.jolt=.7
  let [x,z]=own(o),to=spot(o,x-side*.1,plan.slide?z:job.lock+BACK);job.back=clearPath(person.x,person.z,...to,.16)===1&&to}
@@ -124,7 +124,7 @@ function step(dt){
  for(let c of closing){if(inWay(c))continue
   let done=true;for(let q of c.doors){q.k=Math.max(0,q.k-dt/.35);if(q.k)done=false}
   if(done){closing.delete(c);if(c.o.open===c.doors){c.o.open=null;ring('door','shuts',.7,c.o)}}
-  if(c.o.kit)CITY.response.swing(c.o.kit,c.o.open)}
+  if(c.o.kit)CITY.patrol.swing(c.o.kit,c.o.open)}
  if(job||closing.size||panels.length)setPanels()
  if(left&&(left.t+=dt)>.25)left=null
  if(drop&&((drop.t+=dt)>TAKE||!walk||hypot(person.x-drop.q.o.x,person.z-drop.q.o.z)>5)){drop=null;if(!job)strip.visible=false}
