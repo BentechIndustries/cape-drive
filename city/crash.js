@@ -315,7 +315,7 @@ function crash(power,h){
  quiet=.28;last=power;noise(power);scatter(power,h);smoke(power,h);strike(Math.round(power),h);if(ours===GOLF)dent(power,h);else dentOther(power*.8,CITY.garage.mine,{...h,nx:-h.nx,nz:-h.nz});if(h.car)dentOther(power,h.car,h)
  kick=clamp(power*.016,.03,.34)*(still?.2:1);kickT=0;kickRoll=h.at[0]>.2?-1:h.at[0]<-.2?1:Math.random()<.5?-1:1
  // the body dips towards what it hit
- ours.body.rotation.x+=clamp(h.n[1]*power*-.006,-.09,.09);ours.body.rotation.z+=clamp(h.n[0]*power*.006,-.09,.09)}
+ ours.body.rotation.x+=clamp(h.n[1]*power*-.006,-.09,.09);ours.body.rotation.z+=clamp(h.n[0]*power*.006,-.09,.09);if(ours.bike)CITY.sixty60.struck(power)}
 const jolt=k=>{if(kickT>.12){kick=k*(still?.2:1);kickT=0;kickRoll=Math.random()<.5?-1:1}} // over a bump
 // once a frame, after the camera has been placed
 function frame(dt){

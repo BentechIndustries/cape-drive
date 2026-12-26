@@ -73,7 +73,8 @@ const shown=new Set()
 function draw(){
  treads.count=0;treads.visible=false;if(!folk.ready||mall?.on)return
  let [reach,most]=CLOSE[quality]||CLOSE.standard,{x,z}=cam.position,near=[]
- for(let o of nearbyCars)if(o.kind==='sixty60'&&o.matrix&&!o.gone){let d=hypot(o.x-x,o.z-z);if(d<45&&!o.roll)tread(o);if(o.run[3]>0&&d<reach+(o.seated?2:0))near.push([d,o])}
+ let {cars,left}=CITY.garage // the one the player rides, and those they left
+ for(let o of [...nearbyCars,...cars,...left])if(o.kind==='sixty60'&&o.matrix&&!o.gone){let d=hypot(o.x-x,o.z-z);if(d<45&&!o.roll&&o.matrix[5]>.6)tread(o);if(o.run[3]>0&&d<reach+(o.seated?2:0))near.push([d,o])}
  if(treads.count){treads.visible=true;treads.instanceMatrix.needsUpdate=true}
  near.sort((p,q)=>p[0]-q[0]);near.length=Math.min(near.length,most)
  for(let o of shown)if(!near.some(q=>q[1]===o)){o.seated=false;shown.delete(o)}
@@ -162,6 +163,17 @@ function topple(o,Vx,Vz,power){
  if(!h)return
  h.x=o.x;h.z=o.z;h.r=o.r;h.homeX=o.x+2.2*k;h.homeZ=o.z-2.2*u;h.idle=true;h.rest='seat';restPose(h);for(let p of h.q)p.y+=.35
  people.push(h);thrown.add(h);fling(h,Vx*.6+o.speed*u*.5,Vz*.6+o.speed*k*.5);h.rest=null;h.bag=false;CITY.police?.ranOver(h,power)}
+// The player takes it. Whoever sits on it is pushed off, to the other side. A rider who is at a door with the groceries sees it go
+function unseat(o){
+ let r=o.round??=fresh(),i=fallen.indexOf(o);busy.delete(o);if(i>=0){fallen.splice(i,1);return} // one that lies in the road
+ let fight=CITY.combat,{h}=r
+ if(o.run[3]>0){
+  let k=cos(o.r),u=sin(o.r),side=(person.x-o.x)*k-(person.z-o.z)*u>0?-1:1;h=dismount(o)
+  h.x=o.x+side*.45*k;h.z=o.z-side*.45*u;h.r=o.r;h.homeX=o.x+2.2*side*k;h.homeZ=o.z-2.2*side*u;h.idle=true;h.rest='seat';restPose(h);for(let p of h.q)p.y+=.35
+  people.push(h);let b=fight.involve(h,fight.willFight(h));fling(h,side*k*3,-side*u*3,null,'punch');h.rest=null;Object.assign(b,{rag:h.rag,act:'down',t:0,wait:.75,out:false})
+ }else if(h&&people.includes(h)){h.idle=true;if(!h.brawl&&!h.rag)fight.involve(h,fight.willFight(h))}else h=null
+ CITY.traffic.remove(o);if(!h)return
+ r.h=null;h.bag=false;thrown.add(h);CITY.response?.hit(h);fight.alarm(h.x,h.z,false,0,h)}
 function lie(o,dt){
  o.t+=dt;let speed=hypot(o.vx,o.vz),slow=Math.max(0,1-7*dt/(speed||1))
  if(speed>.05){let x=o.x+o.vx*dt,z=o.z+o.vz*dt;if(circleHit(x,z,.5))o.vx=o.vz=0;else{o.x=x;o.z=z}o.vx*=slow;o.vz*=slow;o.r+=o.spin*dt;o.spin*=slow}
@@ -177,4 +189,4 @@ function step(dt){
  for(let o of busy)if(o.gone||!vehicles.includes(o))finish(o)
  for(let i=fallen.length;i--;)if(!lie(fallen[i],dt))fallen.splice(i,1)
  for(let h of thrown)if(!people.includes(h))thrown.delete(h);else if(!h.brawl&&far(h)>90){thrown.delete(h);leave(h)}}
-return {plan,move,tilt,draw,step,ram,fallen,busy}})())
+return {plan,move,tilt,draw,step,ram,unseat,fallen,busy}})())

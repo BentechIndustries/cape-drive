@@ -214,7 +214,7 @@ function frame(dt){
  if(hid!==away){hid=away;drawn.visible=!away;for(let m of onfoot.handMeshes())m.visible=!away}
  if(!root.visible)return
  let home=seat?driver:drawn.parent||S;if(root.parent!==home)home.add(root)
- clear.value=seat?0:2;mesh.castShadow=!seat;mesh.geometry.setDrawRange(0,inside?parts.inside:night>.6?parts.bare:parts.all) // no sunglasses at night
- if(seat){sit();inCar(seated)}else stand(dt)}
+ let open=!seat||!!ours.bike;clear.value=open?2:0;mesh.castShadow=open;mesh.geometry.setDrawRange(0,inside?parts.inside:night>.6?parts.bare:parts.all) // no sunglasses at night
+ if(seat&&ours.pose)inCar(ours.pose());else if(seat){sit();inCar(seated)}else stand(dt)}
 const it={root,surface,loading,covered:false,frame,seated,sit,fingers,act,get ready(){return !!mesh}}
 return it})()
