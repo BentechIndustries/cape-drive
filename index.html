@@ -83,12 +83,13 @@ nav button[data-press] span{display:inline}nav button[data-press] svg{display:no
 #journey{font:italic 900 clamp(20px,3vw,32px) Arial;min-height:1.2em}
 #load9{width:min(86vw,360px);height:5px;border-radius:3px;background:#ffffff2e;overflow:hidden}#load9 i{display:block;height:100%;background:#5fd3a0;transform:scaleX(0);transform-origin:0 0}
 #waiting.failed{gap:max(10px,min(26px,3.5vh));padding:10px 7vw}#waiting.failed .logo{width:min(86vw,700px,90vh)}#fail9{max-width:min(86vw,440px)}#fail9 p{margin:0 0 min(22px,4vh);font:18px/1.45 Arial}#fail9 button{width:auto;height:auto;font:italic 900 20px Arial;padding:14px 26px;border:0;border-radius:10px;background:#5fd3a0;color:#062419}
-#waiting #art9{position:absolute;inset:0;background:center/cover no-repeat}#waiting #art9:not(.there){opacity:0}#art9:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#062419f2,#06241999 24%,transparent 45%)}
-#waiting.art{align-content:end;justify-items:start;gap:14px;padding:5vh 5vw;text-align:left}#waiting.art .logo{width:min(70vw,420px)}#waiting.art #load9{width:100%}
+#waiting #art9{position:absolute;inset:0;overflow:hidden}#waiting #art9:not(.there){opacity:0}#art9:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#062419f2,#06241999 24%,transparent 45%)}
+#art9 i{position:absolute;inset:-3%;background:var(--at,50%) 30%/cover no-repeat;will-change:transform}@media(max-aspect-ratio:1){#art9 i{--at:85%}.left #art9 i{--at:15%}}#waiting.on #art9.there i{animation:drift9 24s ease-out both}#waiting.on #art9.there i+i{animation-name:pass9}@keyframes drift9{from{transform:translateX(1.4%) scale(1.02)}to{transform:translateX(-1.4%) scale(1.02)}}@keyframes pass9{from{transform:translateX(-2.6%) scale(1.02)}to{transform:translateX(2.6%) scale(1.07)}}@media(prefers-reduced-motion:reduce){#waiting.on #art9 i{animation:none!important}}
+#waiting.art{align-content:end;justify-items:start;gap:14px;padding:5vh 5vw;text-align:left}#waiting.art.left{justify-items:end;text-align:right}#waiting.art .logo{width:min(70vw,420px)}#waiting.art #load9{width:100%}
 #atlasNotes{position:absolute;left:20px;bottom:20px;display:flex;flex-wrap:wrap;gap:6px 16px;max-width:calc(100% - 40px);box-sizing:border-box;padding:10px 14px;border-radius:10px;background:#14252aee;font:500 12px Arial}
 #atlasNotes span{display:flex;align-items:center;gap:7px}#atlasNotes [hidden]{display:none}#atlasNotes u{width:12px;height:12px;border-radius:50%}#atlasNotes .credit{font-size:11px;color:#c5d4d8}
 </style>
-<div id="waiting" class="on first"><div id="art9"></div><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg><div id="journey" class="on" role="status">Loading the city…</div><div id="load9" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+<div id="waiting" class="on first"><div id="art9"><i></i><i></i></div><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg><div id="journey" class="on" role="status">Loading the city…</div><div id="load9" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
 <div id="atlas" role="dialog" aria-label="Map" hidden><canvas id="atlasSheet"></canvas>
 <div id="atlasGo" hidden><span id="atlasGoName" role="status"></span><button id="atlasGoNow">Fast travel here</button></div>
 <div id="atlasTools"><button id="atlasClose"></button><button id="atlasIn"></button><button id="atlasOut"></button><button id="atlasMe"></button></div>
@@ -7944,10 +7945,9 @@ function titleScreen(){
 function title9(){
  continue9.hidden=!goesOn;startDrive.textContent=goesOn?'Start somewhere else':'Start game　→'
  splash.querySelector('p').textContent=goesOn?goesOn:'Free roam';unsaved9.hidden=save9.works}
-// Main menu in the pause menu ends the drive, which Continue goes on with, or the mission. From the settings on the start screen it only closes them.
+// Main menu in the pause menu ends the drive, which Continue goes on with. From the settings on the start screen it only closes them.
 toMenu.onclick=()=>{
  if(launching)return titleScreen()
- if(mall?.mission)return CITY.warehouse.leave()
  // nobody goes on fighting or looking for the player, who is well again
  let {combat,response,police,gps}=CITY;for(let h of [...combat?.brawlers||[]])combat.release(h)
  for(let i=0;i<400&&combat&&(combat.state().out||combat.state().health<1);i++)combat.step(.05)
@@ -7971,7 +7971,7 @@ for(let el of [cycle9,motor9,ambient9,traffic9,meter9,showTouch,time9]){
  if(el===cycle9&&v!==null)v=String(v!=='false'&&v!=='0') // it used to hold the minutes in a day, 0 for none
  if(el===time9)v={6.3:'6',17.8:'19.6'}[v]??v // sunrise and sunset before the game had summer hours
  if(v!==null){if(el.type==='checkbox')el.checked=v==='true';else el.value=v}
- el.addEventListener('change',()=>{if(mall?.mission&&(el===cycle9||el===time9))return;try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
+ el.addEventListener('change',()=>{try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
 hour=+time9.value
 // ---------------------------------------------------------------- the saved game
 // The game saves itself every second, and when the page closes: where the player is, on foot or in which car, the cars they left
@@ -7985,7 +7985,7 @@ const save9=(()=>{
  const KEY='cape-drive-place',KEEP=10*60e3,born=Date.now(),works=store9.write('cape-drive-works',1)
  let foot=null,fails=0
  function note(left=false,menu=false){
-  if(launching||mall?.mission)return // a mission starts from the beginning, on the start screen
+  if(launching)return
   // on a roof or a wall, remember the last spot on the ground: the building may not be there yet after a reload
   let shop=mall?.note()||resumeMall // inside the mall the place on the street is its door
   if(shop&&mall?.on)foot=mall.street()
@@ -8029,7 +8029,7 @@ const save9=(()=>{
   home=startIn(p.home)||home;restart();CITY.garage.clear();place(p);CITY.garage.resume(p.own);waits(p);return true}
  // Nothing is left of the saved game, and what the player owned is gone too. Settings stay
  function forget(){
-  store9.drop(KEY);goesOn='';foot=null;resumeMall=null;CITY.weapons.empty();CITY.garage.forget();CITY.suit?.forget();CITY.guards?.forget();CITY.warehouse?.forget()
+  store9.drop(KEY);goesOn='';foot=null;resumeMall=null;CITY.weapons.empty();CITY.garage.forget();CITY.suit?.forget();CITY.guards?.forget()
   launching=true;onfoot.clearCheckpoint();CITY.gps?.stop();mall?.leave();hour=+time9.value||15;beginSomewhere();titleScreen();CITY.hurry?.()}
  setInterval(note,1000);addEventListener('pagehide',()=>note(true))
  return {back,note,again,forget,works}})()
