@@ -423,7 +423,7 @@ function lowAhead(o){
  for(let d=-2;d<Math.max(12,t.v*3)&&!isLow;d+=4){let q=along9(t.w,from+d),y=q.y+up;isLow=wireBy(q.x,q.z,1.6)?.low<y+1.77||!onfoot.room(q.x,q.z,y+.55,y+1.82,.2)}
  return isLow}
 CITY.trainHint=()=>{
- let o=onfoot.carrier;if(o?.train)return onfoot.hero.tall>1&&lowAhead(o)?'<b>Low bridge ahead!</b>　 ·　C　Crouch':o.held?'Last stop on the map　 ·　The train waits until you get off':'The wire above is live: don\'t jump into it, and go round the arms that touch it　 ·　C　Crouch　 ·　Shift　Run'
+ let o=onfoot.carrier;if(o?.train)return onfoot.hero.tall>1&&lowAhead(o)?'<b>Low bridge ahead!</b>　 ·　C　Crouch':o.held?'Last stop on the map　 ·　The train waits until you get off':'C　Crouch　 ·　Shift　Run'
  return onfoot.trainBeside()?'W + Space　Climb on to the train':''}
 // ---------------------------------------------------------------- sound: a rumble that grows with the speed, and the horn for someone on the line
 let rumble=null,hoot=0
