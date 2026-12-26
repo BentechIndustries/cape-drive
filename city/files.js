@@ -125,6 +125,7 @@ claremont-main
 vineyard-road
 riverlands
 m5-places
+goods-yard-tracks
 kerbs
 lanes
 by-hand
@@ -155,7 +156,7 @@ city
 worn-data
 who
 lions-head
-near 3700 480 8460 8190: rail-fences-data rail-buildings-data rail-buildings trains rail-fences
+near 3700 220 8660 8190: rail-fences-data goods-yard-fences rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
 ponds
@@ -188,6 +189,8 @@ near 2560 -2700 8200 660: harbour seals
 near 3400 -960 3580 -750: silo
 map-edge
 near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-beach houtbay-road
+near 7900 220 8700 1300: goods-yard
+near -4000 12500 -2000 16000: houtbay-harbour houtbay-places houtbay-village houtbay-road
 statues
 murals
 // the car and its sounds, and the player on foot
