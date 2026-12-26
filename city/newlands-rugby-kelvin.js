@@ -54,15 +54,15 @@ function entrance(){
  // the west side, with the porch of the suites
  if(west){let a=shop(west,8,0),G=-1.3;pairs(west,[2,6.2,10.4,13.6],FLOORS);gate(a,west,.4,3.6,.06,G,2.6);bar(a,west,3.7,4.4,0,.4,-5,G+3,TAN)}
  porch()}
-// four brick steps, tan columns, blue doors and a low hipped roof
-const PORCH=box4(141,147,-36.8,-32.6)
+// four brick steps that end short of the kerb, tan columns, blue doors and a low hipped roof
+const PORCH=box4(141,147,-34.5,-32.6)
 function porch(){let g=-.9,s=store('shell',...P(144,-35));solid(PORCH,-3,g+.05,BRICK,{type:20})
- let R=walls(PORCH).find(R=>{let a=R.at(0,0),b=R.at(R.len,0),c=P(144,-36.8);return Math.hypot((a[0]+b[0])/2-c[0],(a[1]+b[1])/2-c[1])<.3});if(!R)return
- for(let k=0;k<3;k++)bar(s,R,.6,R.len-.6,0,.32*(3-k),-3,g-.12*(4-k)+k*.05+.1,BRICK,20)
+ let R=walls(PORCH).find(R=>{let a=R.at(0,0),b=R.at(R.len,0),c=P(144,-34.5);return Math.hypot((a[0]+b[0])/2-c[0],(a[1]+b[1])/2-c[1])<.3});if(!R)return
+ for(let k=0;k<3;k++)bar(s,R,.6,R.len-.6,0,.2*(3-k),-3,g-.12*(4-k)+k*.05+.1,BRICK,20)
  for(let t of [.25,2,4,R.len-.25])for(let d of [-.3])bar(s,R,t-.18,t+.18,d-.18,d+.18,g,g+2.7,TAN)
- wall(s,R,.3,R.len-.3,-3,g,g+2.7,CREAM,R.out);glass(s,R,1.6,4.4,-2.97,g+.05,g+2.3,R.out,.7,0x2c4a6c)
- solid(box4(140.8,147.2,-37,-32.6),g+2.7,g+3.6,0xe3dcb8,{bottom:true});hip(box4(140.8,147.2,-37,-32.6),g+3.62,1.5,CREAMROOF,.35)}
-lettered([144,-37],16,line2([140.8,-37],[147.2,-37]),.5,5.9,.03,1.95,.5,"PRESIDENT'S SUITE",'#e3dcb8','#33383b')
+ wall(s,R,.1,R.len-.1,-1,g,g+2.7,CREAM,R.out);glass(s,R,1.6,4.4,-.97,g+.05,g+2.3,R.out,.7,0x2c4a6c)
+ solid(box4(140.8,147.2,-34.75,-32.6),g+2.7,g+3.6,0xe3dcb8,{bottom:true});hip(box4(140.8,147.2,-34.75,-32.6),g+3.62,1.1,CREAMROOF,.2)}
+lettered([144,-34.75],16,line2([140.8,-34.75],[147.2,-34.75]),.5,5.9,.03,1.95,.5,"PRESIDENT'S SUITE",'#e3dcb8','#33383b')
 function northeast(){
  for(let R of walls(EASTERN)){body(R);foot(R)}crown(EASTERN)
  let front=find(EASTERN,164.15,82.15),turn=find(EASTERN,161.55,89.75),slant=find(EASTERN,151.1,102.05)
