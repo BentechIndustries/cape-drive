@@ -480,6 +480,18 @@ The eight of them are invented. `CREW` has their names, looks and own words, `SA
 
 The people are invented. `PEOPLE` has their looks and what they carry, `PARTIES` who walks with whom and `TEAMS` the guards. The jackets are painted by `jacket()`. What they say is in `WORDS` in `city/tempers.js`. In the console, `CITY.strollers.now()` puts a party close to you if you stand on that road.
 
+## Genadendal and its guards
+
+Genadendal, the president's house on Klipper Road in Rondebosch, is in `city/genadendal.js`: the long white house with its porch, its steep gables towards the forecourt and curved ones towards the garden, the verandah over a terrace of rough stone, the lawns and borders, the rose garden and the red drive. The outline is OpenStreetMap's (ODbL). Roofs and gardens were set out by eye from aerial pictures, and the two long fronts from published photographs. Heights and the sides that no picture shows are estimates.
+
+**Everything about security is made up for the game**: the wall, the gate, the cameras, who stands where and what they do. `city/genadendal-plan.js` has the places and `city/genadendal-guards.js` the twelve guards, who are there day and night. Six of them have a pistol under the jacket.
+
+* **At the gate or against the wall** a guard tells you twice to move on, and then they come out. A pistol or a knife in your hand near the gate raises the alarm at once.
+* **Inside** nobody is warned. A guard who sees you calls the others, a camera needs a second (`LENS`), and climbing over the fence sets off its alarm (`WIRE`). A siren goes, and cameras tell the guards where you are.
+* **The police** come soon after (`CALLED`): a car in the street, and two officers on foot.
+* **Stand still** and you are arrested. They shoot only if you have hit one of them. Get away from the fence, or out of sight for long enough, and they give up. Arrested or knocked out, you wake up across the road.
+* The gate stays shut for cars. The wicket beside it is open.
+
 ## Who climbs after you
 
 `city/chasers.js` decides who comes up a drainpipe, over a wall or onto a roof after the player. `climbs()` has the rule, `RATE` how fast each climbs. The way is found by `city/climbers.js`, as for the armed response.
