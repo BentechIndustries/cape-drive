@@ -7,7 +7,7 @@
 {
 const {grid,at3,ahead,aside,up,face,box_,turned,opening,look,mass,gable,cross,hood,level,wallsOf,cornice}=CITY.mason
 const PLASTER=0xddd3bb,BAND=0xbfae88,TRIM=0xf1eee4,TILES=0x5b524b,FOOT=0x8d8a84,SAND=0x87745a,RUST=0x94694a,GARDEN=0xd8c99d,PIPE=0xe9e6dc,CREAM=0xe0d5ba
-const COURSED=26,FLAT=[1,1,1,1] // squared stones, see the walls in index.html; and pieces that lie on a wall and need no back
+const COURSED=27,FLAT=[1,1,1,1] // squared stones, see the walls in index.html; and pieces that lie on a wall and need no back
 const HALL=grid(2718.7,1878.6,.481,.877),CHURCH=grid(2694.8,1896.4,.779,.627),CROSS=grid(2725.3,1902.2,.487,.873)
 
 // ---------------------------------------------------------------- roofs

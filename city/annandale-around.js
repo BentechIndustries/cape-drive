@@ -64,6 +64,10 @@ const LINES=[
  [[2679.7,1930.8,'bars',SAGE],[2680,1936.4,'gate',{type:17,col:SAGE.col,post:SAGE.col,h:2}],[2680.2,1941.6,'bars',SAGE],[2680.6,1946.5,'bars',ON_BRICK],[2681.8,1970,'bars',ON_BRICK],[2685.3,1971.8]],
  // the yard for the bins behind the station's street wall
  [[2757.6,1840.2,'wall',{h:2,col:0xf0efea}],[2751.5,1846.7,'gate',{type:17,col:BLACK,h:1.9,pier:0xf0efea}],[2748.7,1844.1,'bars',{h:2.5,foot:1.95,wall:0xf0efea,col:BLACK,piers:0}],[2755,1837.4]]]
+// The school fence of city/site-fences.js, set back from the kerbs of the crossing: its lines and its gates in the place of those worked out from the map
+;(CITY.siteEdits??={})['Cape Town High School']=site=>{
+ site[2]=[[[2796.8,1586],[2775.2,1566.6],[2751.6,1548],[2640.7,1677.7],[2693.5,1774.1],[2722,1820.9],[2728.7,1822.1],[2731.5,1819.9],[2751.5,1801.5],[2763.8,1789.7]],[[2766.7,1786.6],[2774.4,1779.1]],[[2776.7,1776.5],[2780.8,1776.6],[2781.9,1775.7],[2785.6,1772.1]],[[2794.2,1760.3],[2873.1,1656.8],[2804.2,1592.8]]]
+ site[3]=[[2763.8,1789.7,2766.7,1786.6,-.7,-.72],[2774.4,1779.1,2776.7,1776.5,-.7,-.72]]}
 // brick on top of Hazlemere's wall, in short pieces that follow the ground
 function coping(p,q,y){let n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/2.5);for(let i=0;i<n;i++)K.strip(along(p,q,i/n),along(p,q,(i+1)/n),y,y+.09,.32,C3(0x9a6a48),20)}
 

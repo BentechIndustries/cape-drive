@@ -54,7 +54,8 @@ function prepare(){
    if(first(X,y,Z,0,-PI/2,1.6)?.back)continue;stands++
    for(let e of [.02,.12,.22,.35,.55,.8,1.05,1.35])for(let i=0;i<ways;i++){
     let a=i*2*PI/ways+e,h=first(X,y,Z,a,e,60);if(!h)continue;seen++
-    if(h.hidden){let p=[X+sin(a)*cos(e)*h.d,y+sin(e)*h.d,Z+cos(a)*cos(e)*h.d],k=[p[0],p[2]].map(c=>Math.round(c/4)).join();let o=bad.get(k)||{n:0,at:[+p[0].toFixed(1),+(p[1]-gnd(p[0],p[2])).toFixed(1),+p[2].toFixed(1)],eye:[+X.toFixed(1),+Z.toFixed(1)]};o.n++;bad.set(k,o)}}}
+    if(h.hidden){let p=[X+sin(a)*cos(e)*h.d,y+sin(e)*h.d,Z+cos(a)*cos(e)*h.d];if(p[1]<gnd(p[0],p[2])-.05)continue // the hill lies before it, and the ground isn't one of these surfaces
+     let k=[p[0],p[2]].map(c=>Math.round(c/4)).join();let o=bad.get(k)||{n:0,at:[+p[0].toFixed(1),+(p[1]-gnd(p[0],p[2])).toFixed(1),+p[2].toFixed(1)],eye:[+X.toFixed(1),+Z.toFixed(1)]};o.n++;bad.set(k,o)}}}
   return {stands,seen,bad:[...bad.values()].sort((a,b)=>b.n-a.n)}}}
 if(require.main===module)(async()=>{
  let b=await chromium.launch(LAUNCH),pages=await Promise.all(Array.from({length:at||only?1:WORKERS},()=>open_(b)))
