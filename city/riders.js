@@ -15,6 +15,9 @@ const SHY=9 // seconds a driver waits for somebody who stands next to the car
 const TAXI_DRIVER=12 // the seat number of a minibus driver
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},part=v=>v-Math.floor(v),angle=(a,b)=>Math.atan2(sin(b-a),cos(b-a))
 const riders=new Set(),stops=new Set()
+// On a raised deck, such as the rank above the station, people get out as high as the car stands, and mind the edge
+const level=o=>o.matrix?.[13]-gnd(o.x,o.z)>1.5?o.matrix[13]:undefined,floorOf=h=>h.up??gnd(h.x,h.z),blocked=(o,p)=>as(o.matrix[13]+.3,()=>fight.blocked(...p))
+const upThere=(h,dt)=>CITY.climbers.move(h,dt,()=>null,()=>2)
 let haul=null,shown=false,best=null
 
 // ---------------------------------------------------------------- the car, seen from its middle: to its left, and forward
@@ -32,7 +35,7 @@ const gone=o=>o.gone||o.active===false||(o.parked?!standing.includes(o):!traffic
 // ---------------------------------------------------------------- who can be pulled out
 // Minibuses are left to city/garage.js, unless it asks for the driver of one (only)
 function candidate(only){
- if(!walk||haul||!fight.free()||!hero.grounded)return null
+ if(!walk||haul||hero.held||!fight.free()||!hero.grounded)return null
  let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,found=null,near=9
  for(let list of [nearbyCars,CITY.taxis.waiting])for(let o of list){
   if(o.kind==='bus'||o.kind==='taxi'&&!only||Math.abs(o.x-x)>5||Math.abs(o.z-z)>5||!(o.run?.[3]>0)||(o.speed||0)>FAST||o.stop||o.up>.3||gone(o)||CITY.patrol?.of(o))continue
@@ -63,11 +66,12 @@ function someone(o,seat,id){
 function count(st){let {o}=st;o.run[3]=(st.n+st.id)/16*(st.driver?1:-1);if(!st.driver&&!st.n)o.run[3]=0}
 function empty(st,passenger){
  let seat=passenger?st.n--:st.o.kind==='taxi'?TAXI_DRIVER:0;if(!passenger)st.driver=false
- count(st);let h=CITY.seated?.take(st.o,seat)||someone(st.o,seat,st.id);h.stop=st;st.out.add(h);riders.add(h);people.push(h);return h}
+ count(st);let h=CITY.seated?.take(st.o,seat)||someone(st.o,seat,st.id);h.up=level(st.o);if(h.up!==undefined){h.lift=CITY.climbers.lift(h.x,h.z);h.move=upThere}
+ h.stop=st;st.out.add(h);riders.add(h);people.push(h);return h}
 // a free spot beside the car for someone to stand: at their own door, or else wherever there is room
 function room(o,side,on){
  let L=FLEET[o.kind].half[1]
- for(let [s,f] of [[side,on],[side,on-1],[side,on+1],[-side,on],[-side,on-1]]){let p=at(o,s*1.5,f);if(!fight.blocked(...p))return {side:s,on:f}}
+ for(let [s,f] of [[side,on],[side,on-1],[side,on+1],[-side,on],[-side,on-1]]){let p=at(o,s*1.5,f);if(!blocked(o,p))return {side:s,on:f}}
  return {side,on,end:-L-.7}} // walls on both sides: round the back
 const spot=(o,p,out)=>p.end?at(o,p.side*.4,p.end-out+1.5):at(o,p.side*out,p.on)
 function climbOut(st,passenger){
@@ -84,7 +88,7 @@ function joins(st,h){
 // Looking on: a few metres from the car, on the side away from the player, for some seconds. Then they run too, or get back in.
 function aside(h){
  let {o}=h.stop,b=h.brawl,{x,z}=walk?person:pos,a=Math.atan2(h.x-x,h.z-z)
- for(let k of [0,.6,-.6,1.2,-1.2]){let p=[h.x+3.5*sin(a+k),h.z+3.5*cos(a+k)];if(fight.blocked(...p)||Math.abs(own(o,...p)[0])<FLEET[o.kind].half[0]+.6&&Math.abs(own(o,...p)[1])<FLEET[o.kind].half[1]+.6)continue
+ for(let k of [0,.6,-.6,1.2,-1.2]){let p=[h.x+3.5*sin(a+k),h.z+3.5*cos(a+k)];if(blocked(o,p)||Math.abs(own(o,...p)[0])<FLEET[o.kind].half[0]+.6&&Math.abs(own(o,...p)[1])<FLEET[o.kind].half[1]+.6)continue
   h.aside=9+Math.random()*9;b.act='go';b.t=0;b.goal=p;b.pace=2.2;CITY.tempers?.shout(h,'looking');return}
  b.act='flee';b.t=0;b.wait=.1}
 // Everybody in it gets out by themselves, to fight or, if timid, to run. city/tempers.js calls this for a car that stands.
@@ -95,7 +99,7 @@ function storm(o,timid){
 // E: the driver comes out. Of a minibus (only) everybody follows, unless the player drives off with them.
 function use(only){
  let c=candidate(only);if(!c)return false
- let {o,side}=c,{n,id}=load(o),st=o.stop={o,n,id,driver:true,out:new Set(),doors:[],next:.5,t:0,all:o.kind==='taxi'};stops.add(st);o.speed=0
+ let {o,side}=c,{n,id}=load(o),st=o.stop={o,n,id,driver:true,hauled:true,out:new Set(),doors:[],next:.5,t:0,all:o.kind==='taxi'};stops.add(st);o.speed=0
  let passenger=slides(o,side),h=empty(st,passenger),d=FLEET[o.kind],on=doorAt(o,side),[,along]=own(o,person.x,person.z)
  open(st,side);h.place={side,on};[h.x,h.z]=at(o,side*d.half[0]*.42,on);h.homeX=h.x;h.homeZ=h.z
  let b=fight.involve(h,joins(st,h));b.act='hauled';b.wait=0;h.tossed=true
@@ -110,7 +114,7 @@ function place(h,k){
  let {o,side,on,go}=haul,d=FLEET[o.kind],W=d.half[0],left=side*(W*.42+(W*.58+.5)*k)
  ;[h.x,h.z]=at(o,left,on+go*.55*k);h.r=o.r+angle(0,side*PI/2)*.8*k
  h.rest='seat';restPose(h);h.rest=null;h.flat=false
- let lift=(o.matrix[13]+d.belt-.34-gnd(h.x,h.z)-.53*h.scale)*(1-k)+.22*k,lean=.95*smooth(k*1.2),C=cos(lean),S=sin(lean),X=side*cos(o.r),Z=-side*sin(o.r)
+ let lift=(o.matrix[13]+d.belt-.34-floorOf(h)-.53*h.scale)*(1-k)+.22*k,lean=.95*smooth(k*1.2),C=cos(lean),S=sin(lean),X=side*cos(o.r),Z=-side*sin(o.r)
  mid.copy(h.q[0]);for(let p of h.q){let a=(p.x-mid.x)*X+(p.z-mid.z)*Z,y=p.y-mid.y,A=a*C+y*S,Y=y*C-a*S;p.x+=(A-a)*X;p.z+=(A-a)*Z;p.y=Math.max(.07,mid.y+Y+lift)}
  h.px=h.x;h.pz=h.z}
 function carry(h,dt){ // called by combat.js while someone is being dragged
@@ -209,7 +213,7 @@ function open(st,side){if(!st.doors.some(q=>q.side===side)){st.doors.push({side,
 const eye=new T.Quaternion(),to=new V3()
 function arm(i,mix){ // combat.js draws them: one hand in the collar, one on the arm
  if(!haul)return
- let {h,t}=haul;to.copy(h.q[i?12:9]).lerp(h.q[1],.35);to.y+=gnd(h.x,h.z);to.sub(cam.position).applyQuaternion(eye.copy(cam.quaternion).invert())
+ let {h,t}=haul;to.copy(h.q[i?12:9]).lerp(h.q[1],.35);to.y+=floorOf(h);to.sub(cam.position).applyQuaternion(eye.copy(cam.quaternion).invert())
  to.z=Math.min(to.z,-.25);to.clampLength(0,.62);let s=i?1:-1;mix(to.x,to.y,to.z,[-s*.2,.2,-1],[-s*.5,-.6,-.4],[1.3,1.6,.9],smooth(t/.08)*(1-smooth((t-HAUL+.06)/.12)))}
 document.body.insertAdjacentHTML('beforeend','<div id="pull9" hidden>E　Pull out</div>')
 document.head.insertAdjacentHTML('beforeend','<style>#pull9{position:absolute;left:50%;top:60%;transform:translateX(-50%);z-index:4;pointer-events:none;background:#007749;color:#fff9ea;border-radius:8px;padding:7px 13px;font:bold 15px Arial}#pull9[hidden]{display:none}</style>')

@@ -80,14 +80,14 @@ const {chromium}=require('playwright'),path=require('path')
   // the cars that are drawn many at a time are bent by the graphics card. This is the same sum, see DENTS_V in index.html
   const GIVE=1.03,give=name=>/^(paint|cloth|dash|lining|helm)/.test(name)?GIVE:/^plate/.test(name)?2-GIVE:1
   for(const kind in FLEET){
-   const {half:[W,L],axles,wheel:R,crush}=FLEET[kind],sill=crush.sill.value,track=crush.track.value,model=dentedModel(kind,2)
+   const {half:[W,L],axles,wheel,wheel2=wheel,crush}=FLEET[kind],sill=crush.sill.value,track=crush.track.value,model=dentedModel(kind,2)
    const push=(dents,x,y,z)=>dents.reduce((s,d)=>{const k=crash.pushedIn(d,sill,x,y,z);return [s[0]+d[2]*k,s[1]+d[3]*k]},[0,0])
    const pieces=(dents,skip)=>{const all=[];for(const {geometry:g} of model.made){const P=g.attributes.position.array,N=g.attributes.normal.array,H=g.attributes.hub.array,ix=g.index.array
     for(const [name,start,count] of g.userData.parts){if(skip.test(name))continue
      for(let i=start;i<start+count;i+=3){const t=[ix[i],ix[i+1],ix[i+2]],p=t.map(j=>[P[3*j],P[3*j+1],P[3*j+2]]);all.push([H[t[0]]<90?'wheel':name,p,t,N])}}}return all}
    const bend=(dents,name,v)=>{
     if(name!=='wheel'){const [u,w]=push(dents,...v),k=give(name);return [v[0]+u*k,v[1],v[2]+w*k]}
-    const s=Math.sign(v[0])*track,[u,w]=push(dents,s,.62,axles[v[2]<0?0:1]),lean=-.5*u,x=v[0]-s,y=v[1]-R;return [s+x*Math.cos(lean)-y*Math.sin(lean)+u,R+x*Math.sin(lean)+y*Math.cos(lean),v[2]+w]}
+    const s=Math.sign(v[0])*track,[u,w]=push(dents,s,.62,axles[v[2]<0?0:1]),R=v[2]<0?wheel:wheel2,lean=-.5*u,x=v[0]-s,y=v[1]-R;return [s+x*Math.cos(lean)-y*Math.sin(lean)+u,R+x*Math.sin(lean)+y*Math.cos(lean),v[2]+w]}
    const places={front:[.45*W,-L,0,.38],nose:[0,-L,0,.38],back:[-.3*W,L,0,-.38],side:[W,-.2,-.2,0],'front wing':[-W,axles[0]-.35,.3,0],'rear wing':[-W,axles[1]+.35,.3,0]}
    let worst=null;for(const [place,hit] of Object.entries(places)){
     const dents=[hit,none],all=[];for(const [name,p,t,N] of pieces(dents,/^(shirt|skin|hair|tyre|helm|dash|glass)/)){
@@ -97,7 +97,7 @@ const {chromium}=require('playwright'),path=require('path')
    say(kind+' dented all round',worst.ok,'worst from the '+worst.text)
    // seen from the side, the inside of the car must not come out through a wheel that has been pushed in
    let bare=0;for(const [axle,side,hit] of [[0,1,[W,axles[0],-.3,0]],[0,-1,[-W,axles[0]-.4,.3,0]],[1,-1,[-W,axles[1],.3,0]],[1,1,[W,axles[1]+.4,-.3,0]]]){
-    const dents=[hit,none],c=axles[axle],near=pieces(dents,/^glass/).filter(([,p])=>p.some(v=>v[0]*side>.3&&v[1]<2*R+.1&&Math.abs(v[2]-c)<R+.5)).map(([name,p])=>[name,p,p.map(v=>bend(dents,name,v))]),shift=push(dents,side*track,.62,c)[1]
+    const dents=[hit,none],c=axles[axle],R=axle?wheel2:wheel,near=pieces(dents,/^glass/).filter(([,p])=>p.some(v=>v[0]*side>.3&&v[1]<2*R+.1&&Math.abs(v[2]-c)<R+.5)).map(([name,p])=>[name,p,p.map(v=>bend(dents,name,v))]),shift=push(dents,side*track,.62,c)[1]
     const first=(k,y,z)=>{let far=-9,name='';for(const t of near){const [p,q,r]=t[k],d=(q[1]-p[1])*(r[2]-p[2])-(q[2]-p[2])*(r[1]-p[1]);if(Math.abs(d)<1e-12)continue;const u=((y-p[1])*(r[2]-p[2])-(z-p[2])*(r[1]-p[1]))/d,v=((q[1]-p[1])*(z-p[2])-(q[2]-p[2])*(y-p[1]))/d;if(u<0||v<0||u+v>1)continue;const x=side*(p[0]+(q[0]-p[0])*u+(r[0]-p[0])*v);if(x>far){far=x;name=t[0]}}return name}
     for(let i=-7;i<8;i++)for(let j=-7;j<8;j++){const y=i/7.6*R,z=j/7.6*R;if(Math.hypot(y,z)<R*.95&&first(1,R+y,c+z)==='wheel'&&/cloth|dash|lining/.test(first(2,R+y,c+z+shift)))bare++}}
    say(kind+', its wheels pushed in',!bare,`${bare} places where the inside shows through`)}

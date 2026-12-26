@@ -5,6 +5,10 @@
 const K=CITY.gridKit,{E,F,edges,plain,glass,windows,SHOP,lid,rim,slab,ribs,sign,drum,gable}=K
 const {walls,g,part,stalls,sheet,screen,taper,stop,bar,goods}=CITY.station,R=(...q)=>K.box4(g,...q)
 const hash=(x,z=0)=>{let s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)}
+// a bench on two or more legs that stand on something y0 high
+function bench(u0,u1,v0,v1,y,y0=0,col=0x8a7355){
+ slab(g,u0,u1,v0,v1,y,.08,col,13);let n=Math.max(1,Math.round((u1-u0-.7)/2.5)),m=.05
+ for(let i=0;i<=n;i++){let u=u0+.35+(u1-u0-.7)*i/n;slab(g,u-m,u+m,v0+.04,v1-.04,y0-.05,y-y0+.05,0x4a4f50,13)}}
 const CREAM=0xeae5cf,GRANITE=0x9d9a93,PALE=0xd8d5cc,STEEL=0x767b7d
 
 // ---------------------------------------------------------------- the bus station
@@ -12,7 +16,7 @@ part(R(29.4,125,-179,-139.5),5.8,CREAM,()=>{
  let roof=[[29.4,-165],[53,-165],[53,-179],[125,-179],[125,-139.5],[29.4,-139.5]],p=K.shapeOf(g,roof);lid(p,5.6,CREAM,21);lid(p,5.15,0xc9c5b4,13,'shell',true);walls(p,5.1,5.75,plain(0xd9d3ba,13))
  for(let v of [-150.6,-161.8])for(let u=30;u<124;u+=11.9)slab(g,u,u+11.5,v-.3,v+.3,5.6,.3,0xd6d0b8,13,'shell')
  for(let u=33;u<125;u+=11)for(let v of [-142,-152.5,-163,-176])if(u>53||v>-165){slab(g,u-.18,u+.18,v-.18,v+.18,-.1,5.25,0x3f6f58,13,'shell');stop(u,v,.25)}
- for(let v of [-147.3,-157.8,-170])for(let u=v<-165?56:33;u<118;u+=22){slab(g,u,u+18,v-1.3,v+1.3,0,.18,0xb4aa9b,13);for(let k=1;k<17;k+=4.2)slab(g,u+k,u+k+3,v-.25,v+.25,.6,.08,0x8a7355,13);slab(g,u+8.9,u+9.1,v-1.2,v+1.2,3.2,.7,0x1f5a44,13)}
+ for(let v of [-147.3,-157.8,-170])for(let u=v<-165?56:33;u<118;u+=22){slab(g,u,u+18,v-1.3,v+1.3,0,.18,0xb4aa9b,13);for(let k=1;k<17;k+=4.2)bench(u+k,u+k+3,v-.25,v+.25,.6,.18);slab(g,u+8.9,u+9.1,v-1.2,v+1.2,3.2,.7,0x1f5a44,13)}
  let q=R(72,96,-155.4,-149.4);walls(q,-.2,3.4,SHOP(0xdad5c2,3.4));lid(q,3.4,0xb9b5a4);bar([75,-152.4],[93,-152.4],2.9,-1,3)
  sign(g,29.2,-152,5.42,12,.62,[-1,0],'GOLDEN ARROW BUS STATION','#f4e9b0','#1f5a44');sign(g,77,-139.3,5.42,18,.62,[0,1],'GOLDEN ARROW BUS STATION','#f4e9b0','#1f5a44')})
 // a bus standing with its long side along u, or across it
@@ -24,7 +28,7 @@ function coach(u,v,across,col,stripe){let L=6,W=1.25,B=(l0,l1,w0,w1,y,h,c,type=1
 const GOLD=[[0xece7d3,0x1f6a4c],[0xf0efe9,0xd9a62b],[0x2f64a8,0xe8e4d6]]
 for(let i=0;i<8;i++)part(R(130,143.4,-143.6-i*3.35,-140.8-i*3.35),3.1,CREAM,()=>coach(136.7,-142.2-i*3.35,false,...GOLD[i%5===3?1:0]))
 for(let [u,v,k] of [[61,-183.6,0],[74.5,-182.4,2],[92,-182.4,2],[108.5,-182.6,0],[106.5,-190,2],[122.5,-190.4,1],[136,-190.4,0]])part(R(u-6.2,u+6.2,v-1.4,v+1.4),3.1,CREAM,()=>coach(u,v,false,...GOLD[k]))
-part(R(22,112,-199,-193.4),3,CREAM,()=>{for(let u=22;u<110;u+=15.2){slab(g,u,u+13.4,-198.4,-194.4,2.75,.18,CREAM,13,'shell');slab(g,u+.2,u+13.2,-198.2,-198.1,.5,1.7,0x9fb3b8,13);for(let k of [.5,6.7,12.9]){slab(g,u+k-.06,u+k+.06,-198.1,-197.95,0,2.75,0x3f6f58,13);stop(u+k,-198,.08)}slab(g,u+1,u+12,-197.4,-197,.45,.08,0x8a7355,13);bar([u+.2,-198.1],[u+13.2,-198.1],.06,-1,3)}})
+part(R(22,112,-199,-193.4),3,CREAM,()=>{for(let u=22;u<110;u+=15.2){slab(g,u,u+13.4,-198.4,-194.4,2.75,.18,CREAM,13,'shell');slab(g,u+.2,u+13.2,-198.2,-198.1,.5,1.7,0x9fb3b8,13);for(let k of [.5,6.7,12.9]){slab(g,u+k-.06,u+k+.06,-198.1,-197.95,0,2.75,0x3f6f58,13);stop(u+k,-198,.08)}bench(u+1,u+12,-197.4,-197,.45);bar([u+.2,-198.1],[u+13.2,-198.1],.06,-1,3)}})
 // the car park over the shops: open storeys behind low walls, with a concrete frame on the roof
 part(R(-37,27,-173.5,-134),20,0xb9b4a8,p=>{let H=17.6;walls(p,-1,4.8,SHOP(0xb4aea1,4.8));for(let k=0;k<4;k++){let y=4.8+k*3.2;walls(K.inset(p,.8),y,y+3.2,plain(0x24282b));walls(p,y,y+1.25,plain(0xc1bcb0));lid(p,y+1.25,0xa8a49a);lid(p,y,0x8d8a83,13,'shell',true)}lid(p,H,0x8d8a83,13,'shell',true);walls(p,H,H+.9,plain(0xc1bcb0));lid(p,H,0x8d8a83);for(let e of edges(p))for(let s=1;s<e.l;s+=7.7){let x=e.a[0]+e.t[0]*s,z=e.a[1]+e.t[1]*s;block(store('shell',x,z),x,z,4.8,H-4.8,.8,.5,...e.n,C3(0xb5b0a4),8,.3,false)}
  for(let u=-36;u<=26.5;u+=5.2)slab(g,u-.18,u+.18,-172.5,-150,H+2.9,.4,PALE,8,'shell');for(let v=-172;v<=-149.5;v+=5.5)slab(g,-36.5,26.5,v-.18,v+.18,H+2.6,.32,PALE,8,'shell');for(let u=-36;u<=26.5;u+=10.4)for(let v of [-172,-155.5,-150])slab(g,u-.2,u+.2,v-.2,v+.2,H,2.7,PALE,8,'shell')},{open:false})
@@ -49,7 +53,7 @@ for(let [u0,u1,v0,v1] of [[-20.5,-9,-232,-215],[-21,-9,-264,-237],[-22,-10,-286,
 part(R(-19,5,-206,-198),6.6,0xa9a9a5,()=>{let p=R(-19,5,-205,-199.4);walls(p,-.3,3.2,SHOP(0x9fa1a0,3.2));walls(p,3.2,6.2,windows(0xb4b5b2,{w:2.4,share:.7,sill:.9,head:2.4,fh:3}));lid(p,6.2,0x8f9290);rim(p,6.2,.4,0xc9c9c4);for(let u=-18;u<5;u+=4.4){drum(g,u,-206.4,.2,0,3.2,plain(PALE,13),{n:8});stop(u,-206.4,.25)}slab(g,-19,5,-206.8,-205,3.2,.3,PALE,13,'shell');sign(g,-7,-206.95,3.8,9,.8,[0,-1],'CHICKEN LICKEN','#ffffff','#b3231f');bar([-17,-202.2],[3,-202.2],2.8,-1,6)})
 
 // ---------------------------------------------------------------- north of the tracks
-part(R(-36,35,163.6,177),5.2,0xb7b6ae,()=>{slab(g,-36,35,163.6,177,4.6,.4,0xb7b6ae,21,'shell');lid(R(-36,35,163.6,177),4.58,0x8f8d86,13,'shell',true);for(let u of [-30,-4])slab(g,u,u+22,175.4,175.9,5,.18,0xd9d8d2,13);for(let u=-34;u<35;u+=8.5)for(let v of [165,175.6]){slab(g,u-.18,u+.18,v-.18,v+.18,-.1,4.8,0x4a7f6a,13,'shell');stop(u,v,.25)}for(let u=-30;u<30;u+=17)slab(g,u,u+9,169.8,170.4,.45,.08,0x8a7355,13)})
+part(R(-36,35,163.6,177),5.2,0xb7b6ae,()=>{slab(g,-36,35,163.6,177,4.6,.4,0xb7b6ae,21,'shell');lid(R(-36,35,163.6,177),4.58,0x8f8d86,13,'shell',true);for(let u of [-30,-4])slab(g,u,u+22,175.4,175.9,5,.18,0xd9d8d2,13);for(let u=-34;u<35;u+=8.5)for(let v of [165,175.6]){slab(g,u-.18,u+.18,v-.18,v+.18,-.1,4.8,0x4a7f6a,13,'shell');stop(u,v,.25)}for(let u=-30;u<30;u+=17)bench(u,u+9,169.8,170.4,.45)})
 part(R(223.5,385.5,174.5,195.5),8,0x8d8478,p=>{ // the goods shed: a brick wall with wide doors on to the yard
  walls(p,-.5,1.2,plain(0x8b7a68));walls(p,1.2,6,plain(0xa98a70,20));gable(g,223.5,385.5,174.5,195.5,6,2.6,0x968d82,21,0xa98a70);slab(g,223.5,385.5,171,174.5,4.7,.2,0x8f9290,21,'shell')
  for(let i=0;i<18;i++){let u=228+i*9;for(let [v,k] of [[174.42,-1],[195.58,1]]){let [x,z]=g.at(u,v),n=[F[0]*k,F[1]*k];panel(store('trim',x,z),x,z,.05,4,4.4,...n,C3([0x5f7a86,0x6f5a48,0x8d8f8a][i%3]),NOWIN,[6,.3,0,0],4)}slab(g,u+4.4,u+4.6,171.2,174.5,4.3,.4,0x6d7173,13)}
@@ -59,7 +63,7 @@ part(R(170,205,181,206),11,0xe2dcc9,p=>{walls(p,-1,3.7,glass(0x2f3a3f,0xcfc7b2,{
 // ---------------------------------------------------------------- the forecourt
 part(R(-178,-95,-34,16),1,0xb9b4a8,()=>{
  let oval=K.round(g,-125,-13.5,1,28).map((q,i)=>{let a=i/28*2*Math.PI,c=Math.cos(a),s=Math.sin(a);return g.at(-125+20.5*Math.sign(c)*Math.abs(c)**.6,-13.5+8.6*Math.sign(s)*Math.abs(s)**.6)});lid(oval,.035,0xc9b299,10,'trim')
- slab(g,-145,-114,1.4,2.6,0,.46,0xeeece5,8,'shell');bar([-145,2],[-114,2],.6,-1,.5);for(let u=-144;u<-114;u+=5)slab(g,u,u+3,3.4,3.9,.4,.09,0x8a5a38,13)
+ slab(g,-145,-114,1.4,2.6,0,.46,0xeeece5,8,'shell');bar([-145,2],[-114,2],.6,-1,.5);for(let u=-144;u<-114;u+=5)bench(u,u+3,3.4,3.9,.4,0,0x8a5a38)
  slab(g,-141,-116,-28.3,-27.8,0,.5,0xe4e1d8,8,'shell');bar([-141,-28],[-116,-28],.25,-1,.5)
  for(let u=-168;u<-160;u+=3.2){slab(g,u-.05,u+.05,-11.05,-10.95,0,9.5,0xe4e6e6,13,'shell');stop(u,-11,.12)}
  for(let i=0;i<14;i++){let v=-32+i*3.4;slab(g,-177.2,-176.9,v-.15,v+.15,0,.85,0xb4b1a6,8);stop(-177,v,.16)}

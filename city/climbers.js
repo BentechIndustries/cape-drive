@@ -43,15 +43,23 @@ function onWall(h){
   limb(q,n?12:9,q[n?12:9].clone().add(turn(side*.06,.36+.2*w,.26)),turn(side,-.5,-.3),B.upper*k,B.fore*k)
   limb(q,n?6:3,q[n?6:3].clone().add(turn(side*.1,-.6+.2*w,.2)),turn(side*.7,.1,.8),B.thigh*k,B.shin*k)}
  h.fists=.35}
-function falling(h){let {q,scale:k,body:B}=h;if(!B)return;let s=sin(h.yaw),c=cos(h.yaw);for(let n of [0,1]){let side=n?1:-1;limb(q,n?12:9,q[n?12:9].clone().add(l3.set(c*side*.4+s*.1,.25,c*.1-s*side*.4)),l1.clone().set(0,-1,0),B.upper*k,B.fore*k)}}
-function ground(h,dt){ // down to whatever is under them, and whether they are still in the air. A body falls in one piece
- let x=h.rag?h.q[0].x:h.x,z=h.rag?h.q[0].z:h.z,f=floor(x,z,h.up+.5)
+function falling(h){let {q,scale:k,body:B}=h;if(!B||CITY.ragdoll.limp(h))return;let s=sin(h.yaw),c=cos(h.yaw);for(let n of [0,1]){let side=n?1:-1;limb(q,n?12:9,q[n?12:9].clone().add(l3.set(c*side*.4+s*.1,.25,c*.1-s*side*.4)),l1.clone().set(0,-1,0),B.upper*k,B.fore*k)}}
+// A limp body falls by itself, see city/ragdoll.js. Here it is only told what is under it by now
+function sinks(h,rag){
+ let y=h.up+h.q[0].y,f=floor(h.q[0].x,h.q[0].z,y+.35),down=-rag.vel[0].y;if(f<h.up-.35)h.from??=h.up
+ h.up=f;if(h.from===undefined)return h.drop=0,false
+ if(y-f>.5||down>1.5){h.drop=Math.max(h.drop||0,down,.01);return true}
+ touchDown(h,h.from-f);return false}
+function touchDown(h,fell){
+ h.drop=0;h.from=undefined;if(fell>1.5)impactSound('land',Math.min(12,3+fell),h)
+ let b=h.brawl;if(fell>3.5&&b&&!b.out&&!h.rag&&h.shoved){b.hp=Math.min(b.hp,fell>6?1:2);b.lay=b.rise=null;CITY.combat.land(h,Math.random()-.5,Math.random()-.5,'fall')}
+ h.shoved=false}
+function ground(h,dt){ // down to whatever is under them, and whether they are still in the air
+ let rag=CITY.ragdoll.limp(h);if(rag?.parts)return sinks(h,rag)
+ let {x,z}=h,f=floor(x,z,h.up+.5)
  if(h.up<f+.35&&!(h.drop>1)){h.up=f;h.drop=0;h.from=undefined;h.shoved=false;return false}
  h.from??=h.up;h.drop=(h.drop||0)+11*dt;h.up-=h.drop*dt
- if(h.up<=f){
-  let fell=h.from-f;h.up=f;h.drop=0;h.from=undefined;if(fell>1.5)impactSound('land',Math.min(12,3+fell),h)
-  let b=h.brawl;if(fell>3.5&&b&&!b.out&&h.shoved){b.hp=Math.min(b.hp,fell>6?1:2);b.lay=b.rise=null;CITY.combat.land(h,Math.random()-.5,Math.random()-.5,'fall')}
-  h.shoved=false;return false}
+ if(h.up<=f){let fell=h.from-f;h.up=f;touchDown(h,fell);return false}
  return true}
 
 // ---------------------------------------------------------------- a way through the city
@@ -104,7 +112,7 @@ function links(n){
    if(far===1&&onFoot(n,m)){flat=true;out.push({to:m,cost:d+dy*.5});continue}
    if(di&&dj||far>1&&dy<.3&&across(n,m,n.y)&&clearDown(m,n.y))continue
    let h=over(n,m,dy>4?1.6:3.2);if(h!==null)out.push({to:m,over:h,cost:d+effort(h-n.y,h-m.y)})}}
- for(let o of holdsNear(n.x,n.z,3)){if(!o.pipe||o.raw)continue
+ for(let o of holdsNear(n.x,n.z,3)){if(!o.pipe||o.raw||o.ladder?.lean)continue
   let w=Math.abs(o.x-n.x)+Math.abs(o.z-n.z)<5&&pipeWay(o);if(!w)continue
   if(w.base===n)out.push({to:w.top,over:w.over,way:w,cost:1+effort(w.over-n.y,w.over-w.top.y,true)})
   if(w.top===n)out.push({to:w.base,over:w.over,way:w,down:true,cost:1+effort(w.over-n.y,w.over-w.base.y,true)})}
@@ -193,7 +201,7 @@ function swing(h,dt){ // up at the legs with the baton, one hand on the wall. Wi
  if(c.swing===undefined){if(!near)return;if((c.cool=(c.cool??.35)-dt)<=0)c.swing=0;return}
  let t=c.swing+=dt,up=t<.42?-Math.min(1,t/.25):-1+1.4*Math.min(1,(t-.42)/.1);b.guard=1;b.arm=up
  let {q,scale:k,body:B}=h,s=sin(h.yaw),e=cos(h.yaw);if(B)limb(q,9,q[9].clone().add(l3.set(-e*.16+s*(.1+.16*up),.3+.26*Math.max(up,-.5),s*.16+e*(.1+.16*up))),l1.clone().set(-e,-.4,s),B.upper*k,B.fore*k)
- if(t>.5&&!c.hit){c.hit=true;if(near){CITY.combat.hurt(h.baton?.08+Math.random()*.05:.03);impactSound(h.baton?'punch':'climb',9,person);hero.roll+=.12;if(h.baton||c.pulled||Math.random()<.45)knockOff();else{c.pulled=true;hero.jolt=-1.5}}}
+ if(t>.5&&!c.hit){c.hit=true;if(near){CITY.combat.hurt(h.baton?.08+Math.random()*.05:.03);impactSound(h.baton?'punch':'climb',9,person);hero.roll+=.12;let hard=h.baton||c.pulled;if(onfoot.knocked(person.x-h.x,person.z-h.z,hard))c.pulled=true;else if(hard||Math.random()<.45)knockOff();else{c.pulled=true;hero.jolt=-1.5}}}
  if(t>.8){c.swing=undefined;c.hit=false;c.cool=.5+Math.random()*.5;b.guard=b.arm=0}}
 const back_=c=>{let [a,b]=[c.from,c.to],d=hypot(b[0]-a[0],b[2]-a[2]);return {t:0,from:b,to:[a[0],c.foot,a[2]],over:0,stage:'down',in:d-(c.in||0),slip:-1e9}} // down again the way they came
 
@@ -203,7 +211,7 @@ const back_=c=>{let [a,b]=[c.from,c.to],d=hypot(b[0]-a[0],b[2]-a[2]);return {t:0
 // combat.js; it isn't asked for in the middle of a climb.
 let who=null
 const blocked=(x,z,r)=>!free(x,z,who.up,Math.min(r,.28))||!who.rag&&!who.brawl?.push&&floor(x,z,who.up+.45)<who.up-1.1 // nobody steps off a roof by himself
-const lift=(x,z)=>mall?.on?0:shoreDrop(x,z)+shelfAt(x,z)-gnd(x,z) // people are drawn on the town's own ground, which on a beach is the sand below the wall
+const lift=(x,z)=>mall?.on?0:drawnSink(x,z)+shelfAt(x,z)-gnd(x,z) // people are drawn on the town's own ground, which on a beach is the sand below the wall
 function live(h,dt){let {live}=CITY.combat;if(h.up===undefined){live(h,dt);return}who=h;atHeight=blocked;try{live(h,dt)}finally{who=atHeight=null}h.lift=lift(h.x,h.z)}
 const land=h=>{if(mall?.on){h.up=Math.max(h.up||0,0);h.lift=0}else h.up=h.lift=undefined;h.drop=0;h.climb=h.way=null}
 const rest=h=>{land(h);h.scaling=h.want=null;h.lost=0;h.shoved=false;h.from=undefined}

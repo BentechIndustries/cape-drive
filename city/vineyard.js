@@ -3,12 +3,10 @@
 // offices called The Oval, whose Colinton House bends round the field. Outlines come from Overture Maps and OpenStreetMap,
 // heights from Open Buildings. Where windows, roofs, paths and planting are was read off aerial pictures, Street View and
 // photographs by eye, and heights of floors are estimates. None of the pictures are in the game, and the signs are plain lettering.
-// The field is levelled in city/newlands-ground.js. Uses CITY.kit (city/plots.js), CITY.mason (city/landmarks.js) and
-// CITY.carve (city/spencer-road.js). Applied when a square arrives.
+// The field is levelled in city/newlands-ground.js. Built with city/place-kit.js. Applied when a square arrives.
 {
 const M=CITY.mason,WHITE=0xf4f2eb,CREAM=0xeee6d2,SLATE=0x55595e,MANSARD=0x434d58,DARK=0x262a2d,SHUTTER=0x5c2d26,GREEN=0x2f5b49,PLINTH=0x62666a,LINE=0xf0f0ea
-// a place to measure from: d runs along the direction, o to the right of it
-const frame=(x,z,deg)=>{let a=deg*PI/180;return Object.assign(CITY.kit([x,z],[Math.cos(a),Math.sin(a)],{sparse:1}),{deg})}
+const {frame,LAID,ROWS,PARTS,CARS,PLANTED,BARE,rect,lay,path,round,near,lines_,floorOf,build,bare,plant,bays,stroke,slab,stick,post,solid,wallAt,sash,glaze,railing,umbrella,table,lounger,bench,ball,pot,board,steps,carry,within,inside,middle,bounds,free,deliver}=CITY.placeKit()
 const H=frame(6800,6980,-46.5) // the hotel: d along Colinton Road to the north-east, o towards the road
 const SPA=frame(6730,7005,45),RIVER=frame(6665,6962,0),PAVILION=frame(6837.5,6903,-33.7),F=frame(6970,7045,-1.6),MAP=frame(0,0,0)
 const HARRIERS=frame(6796.8,7058.9,-17.5),COTTAGE=frame(6882.8,7125.5,-38),PITCH=frame(6880,7062,-39),NETS=frame(6844,7103.4,41)
@@ -17,54 +15,6 @@ const GROUNDS=[[6683,6985],[6728,7024],[6771,7058],[6777,7056],[6806,7026],[6896
 const OVAL=[[6858,6980],[6941,7017],[6946,7036],[6948,7070],[6931,7102],[6903,7115],[6880,7126],[6878,7136],[6862,7132],[6845,7116],[6827,7092],[6806,7077],[6789,7073],[6789,7058]]
 const OFFICES=[[6939,7018],[7050,7018],[7058,7024],[7046,7044],[7008,7079],[6986,7096],[6954,7118],[6909,7133],[6878,7136],[6880,7126],[6903,7112],[6931,7101],[6947,7070],[6945,7036]]
 const FIELD=[[6918,7106],[6926,7101],[6933,7093],[6939,7085],[6943,7072],[6944,7058],[6941,7045],[6935,7033],[6924,7021],[6907,7010],[6890,7004],[6872,7004],[6855,7010],[6839,7020],[6824,7033],[6816,7045],[6814,7056],[6817,7070],[6825,7084],[6836,7096],[6851,7106],[6871,7113],[6889,7114],[6906,7111]]
-
-// ---------------------------------------------------------------- what the squares get
-const LAID=[],ROWS=[],PARTS=[],CARS=[],PLANTED=[],BARE=[]
-const rect=(d0,d1,o0,o1)=>[[d0,o0],[d1,o0],[d1,o1],[d0,o1]]
-const lay=(K,surface,...shapes)=>{for(let p of shapes)LAID.push([surface,p.map(q=>K.at(...q))])} // surfaces as in GROUND, convex shapes, later ones on top
-const path=(K,surface,wide,line)=>{for(let i=1;i<line.length;i++){let [a,b]=line[i-1],[c,d]=line[i],l=Math.hypot(c-a,d-b),u=(c-a)/l*wide/2,v=(d-b)/l*wide/2,e=i<line.length-1?.35:0;lay(K,surface,[[a+v,b-u],[c+v+u*e,d-u+v*e],[c-v+u*e,d+u+v*e],[a-v,b+u]])}}
-const round=(K,surface,d,o,r,n=12)=>lay(K,surface,Array.from({length:n},(_,i)=>[d+r*Math.cos(i*2*PI/n),o+r*Math.sin(i*2*PI/n)]))
-const near=(K,d,o,reach,fn)=>PARTS.push([...K.at(d,o),reach,fn])
-const lines_=(K,...list)=>{for(let l of list)for(let [p,r,fn] of K.parts(l))near(K,p[0],p[1],r+3,fn)}
-const floorOf=(K,wings)=>{let g=[];for(let {r:[a,b,c,e],y,post} of wings)if(!y&&!post)for(let d of [a,b])for(let o of [c,e])g.push(K.level(d,o));g.sort((a,b)=>a-b);return g[Math.floor(g.length*.7)]+.12} // as CITY.kit does
-// a house of the kit. more: what else is drawn with its walls, given the height of its floor
-const build=(K,wings,more)=>{let rows=K.rows({wings});if(more){let draw=rows[0].draw;rows[0].draw=()=>{draw();let y=floorOf(K,wings);M.level(y);more(y)}}ROWS.push(...rows);for(let w of wings)if(!w.y)BARE.push([K,...w.r])}
-const bare=(K,...r)=>BARE.push([K,...r]) // no trees of the map
-const plant=(K,kind,h,w,...spots)=>{for(let [d,o] of spots)PLANTED.push([...K.at(d,o),kind,h,w])}
-const bays=(K,d0,d1,o,deep,step=2.55)=>{ // a row of parking places along d, some with cars
- let n=Math.floor(Math.abs(d1-d0)/step),k=Math.sign(d1-d0),face=K.toWorld(0,Math.sign(deep)),r=Math.atan2(face[0],face[1])
- near(K,(d0+d1)/2,o+deep/2,Math.abs(d1-d0)/2+3,()=>{for(let i=0;i<=n;i++)stroke(K,[d0+k*i*step,o],[d0+k*i*step,o+deep],.1)})
- for(let i=0;i<n;i++){let [x,z]=K.at(d0+k*(i+.5)*step,o+deep*.48);CARS.push([x,z,hash(z,x)<.7?r:r+PI])}}
-
-// ---------------------------------------------------------------- pieces
-const stroke=(K,p,q,w=.08,col=LINE)=>{let [x,z]=K.at(...p),[u,v]=K.at(...q);paintLine((x+u)/2,(z+v)/2,Math.atan2(u-x,v-z),hypot(u-x,v-z)+w,w,col,.016)}
-const slab=(K,kind,d,o,y,h,w,l,col,type=8)=>{let [x,z]=K.at(d,o);block(store(kind,x,z),x,z,y,h,w,l,...K.toWorld(0,1),C3(col),type,.3)} // y above the sea, w along d
-const stick=(K,d,o,h,w,col)=>{let [x,z]=K.at(d,o);pole(col,x,h/2-.1,z,w,h+.2,w);furniture.push([x,z,x,z,Math.max(.06,w/2),false])}
-const post=(K,d,o,y,w,col=WHITE)=>{let g=K.level(d,o)-.2;slab(K,'trim',d,o,g,y-g,w,w,col,13);let p=K.at(d,o);furniture.push([...p,...p,w*.7,false])} // from the ground up to y
-const solid=(K,p,q,r=.1)=>furniture.push([...K.at(...p),...K.at(...q),r,false])
-// a grid on a wall at p that looks along n: b runs into the building
-const wallAt=(K,p,n)=>{let [x,z]=K.at(...p),[u,v]=K.toWorld(...n);return M.grid(x,z,-v,u)}
-function sash(K,p,n,y,w,h,{shut,...how}={}){
- let g=wallAt(K,p,n);M.opening(...g.at(0,-.01),y,w,h,g.uz,-g.ux,WHITE,{round:false,nxw:4,nyw:4,rim:.13,...how})
- if(shut)for(let s of [-1,1])M.box_('trim',g,s*(w/2+.16+w*.24),-.04,y-.04,w*.48,h+.08,.07,SHUTTER,21)
- if(how.glass!==false)M.box_('trim',g,0,-.08,y-.2,w+.4,.1,.22,WHITE,13)}
-// panes from p to q, between two heights over the floor
-const glaze=(K,p,q,n,y0,y1,nx,ny,col=DARK,off=.06)=>{let [u,v]=[n[0]*off,n[1]*off],P=(p,h)=>M.at3(K.grid??=M.grid(...K.at(0,0),...K.toWorld(1,0)),p[0]+u,p[1]+v,h),N=K.toWorld(...n);M.glazed('trim',[P(p,y0),P(q,y0),P(q,y1),P(p,y1)],[N[0],0,N[1]],nx,ny,col)}
-// a railing between two points, both at the same height above the sea
-const railing=(K,p,q,y,h=1,col=DARK,type=17)=>{let P=(p,h)=>{let [x,z]=K.at(...p);return [x,y+h,z]},[a,b]=K.toWorld(q[1]-p[1],p[0]-q[0]);M.level(0);for(let s of [-1,1])M.face('rail',[P(p,0),P(q,0),P(q,h),P(p,h)],[a*s,0,b*s],col,type)}
-const umbrella=(K,d,o,r=1.6,col=0xf6f3ea,h=2.3)=>near(K,d,o,3,()=>{let [x,z]=K.at(d,o);stick(K,d,o,h+.3,.07,0x8d7a5e);M.level(K.level(d,o));M.turned('trim',x,z,[[r,h],[.06,h+r*.38]],8,col)})
-const table=(K,d,o,col=0x6f5b45)=>near(K,d,o,3,()=>{let g=K.level(d,o);slab(K,'trim',d,o,g+.7,.06,.9,.9,col,13);slab(K,'trim',d,o,g-.1,.8,.1,.1,DARK,13);for(let s of [-1,1]){slab(K,'trim',d+s*.85,o,g+.4,.07,.45,.45,col,13);slab(K,'trim',d+s*1.05,o,g-.1,1,.06,.42,col,13)}solid(K,[d-.8,o],[d+.8,o],.4)})
-const lounger=(K,d,o,to=1)=>near(K,d,o,2,()=>{let g=K.level(d,o);slab(K,'trim',d,o,g+.12,.2,1.9,.62,0xf2efe6,13);slab(K,'trim',d-to*.75,o,g+.3,.28,.5,.62,0xf2efe6,13);solid(K,[d-.7,o],[d+.7,o],.25)})
-const bench=(K,d,o)=>near(K,d,o,2,()=>{let g=K.level(d,o);slab(K,'trim',d,o,g+.42,.07,1.8,.42,0x7a5a3a,13);for(let s of [-.7,.7])slab(K,'trim',d+s,o,g-.1,.52,.1,.38,0x8d8a84,13);solid(K,[d-.7,o],[d+.7,o],.25)})
-const ball=(K,d,o,r=.7)=>near(K,d,o,2,()=>{let [x,z]=K.at(d,o);shape(shrub,new T.Color(0xbfd87e).multiplyScalar(1.4),x,r*.8,z,r*2,r*1.9,r*2,0,d);furniture.push([x,z,x,z,r*.6,false])})
-const pot=(K,d,o)=>near(K,d,o,2,()=>{let [x,z]=K.at(d,o);M.level(gnd(x,z));M.turned('trim',x,z,[[.24,-.1],[.36,.5],[.3,.52]],8,0x8a5a42);shape(shrub,new T.Color(0xbfd87e).multiplyScalar(1.4),x,.95,z,.9,1,.9,0,d);furniture.push([x,z,x,z,.3,false])})
-// a dark board with the name of the hotel on it, in front of the hedge
-const board=(K,d,o,turn,text,w=3.4)=>{let P=frame(...K.at(d,o),K.deg+turn);near(P,0,0,5,()=>{let g=Math.max(P.level(-w/2,0),P.level(w/2,0));slab(P,'trim',0,0,g-.4,1.95,w,.16,0x23302c,13);M.level(g);M.words(text,wallAt(P,[0,.08],[0,1]),0,.85,w*.86,.52,'#efe9d8');solid(P,[-w/2,0],[w/2,0],.15)})}
-// what feet and wheels stand on: a floor or a flight from p to q, w wide, with the heights at both ends, laid once
-const FLOORS=new Set(),carry=(K,p,q,w,y0,y1)=>{let [x,z]=K.at(...p),[u,v]=K.at(...q),key=x.toFixed(1)+z.toFixed(1)+u.toFixed(1);if(FLOORS.has(key))return;FLOORS.add(key);let l=hypot(u-x,v-z),dx=(u-x)/l,dz=(v-z)/l,r=w/2+2
- deckCells.add(Math.min(x,u)-r,Math.min(z,v)-r,Math.max(x,u)+r,Math.max(z,v)+r,{x,z,u,v,dx,dz,l,w,y0,y1,h0:9,h1:9,n:-1,name:'',fill:true,a:0,b:0,ax:dz,az:-dx,bx:dz,bz:-dx})}
-// steps down from a floor at y, from the wall at p towards n; first: how far the floor goes on before them
-const steps=(K,p,n,y,w,deep=.34,col=0xc9c2b2,first=0)=>{let P=k=>[p[0]+n[0]*k,p[1]+n[1]*k],low=K.level(...P(first+2)),m=Math.max(1,Math.ceil((y-low)/.16));for(let i=0;i<m;i++){let k=first+(i+1)*deep,top=y-.02-i*.16,h=i===m-1?Math.max(.3,top-low+.8):.17;slab(K,'trim',p[0]+n[0]*k/2,p[1]+n[1]*k/2,top-h,h,n[0]?k:w,n[0]?w:k,col,8)}if(first)carry(K,P(0),P(first+deep),w,y,y);carry(K,P(first+deep),P(first+m*deep+.3),w,y,low)} // each one reaches back to the wall
 
 // ================================================================ the hotel
 lay(H,7,rect(-77,101,-60,32.6));lay(MAP,7,[[6690,6993],[6728,7026],[6771,7061],[6776,7052],[6735,7000],[6705,6975]])
@@ -187,8 +137,8 @@ lay(H,7,rect(-77,101,-60,32.6));lay(MAP,7,[[6690,6993],[6728,7026],[6771,7061],[
  lay(H,2,rect(-73,-16,20.4,28.5),rect(-73,-61.8,-19,20.6));path(H,2,6.4,[[-34.8,36.8],[-34.8,31],[-30,25],[-24,23.6]]);lay(H,2,rect(-16.1,17,20.4,28.8));path(H,2,6.4,[[9.5,36.8],[9.5,27]]);lay(H,1,rect(-15.8,5.4,17,29.6));path(H,2,6.4,[[31.5,36.8],[31.5,24.5],[96,24.5]]);lay(H,2,rect(17,34,22.4,28.4))
  lay(H,3,rect(-13,4,17,18.6));bare(H,-73,98,17,32.4);bare(H,-74,-60,-20,18);bays(H,37,91,32.2,-4.6);bays(H,-60,-38,28.4,-4.8)
  {let K=frame(...H.at(-73,0),H.deg+90);bays(K,-17,18,0,-4.8)}
- const hedge={h:2.05,t:.95},[wx,wz]=SPA.at(11.8,11.9),c=H.at(-75,31)
- lines_(MAP,[[wx,wz,'wall',{h:2.3}],[...c]]);lines_(H,[[-75,31,'hedge',hedge],[-72.4,32.9,'hedge',hedge],[-38.6,32.9]],[[-31,32.9,'hedge',hedge],[5.4,32.9]],[[13.6,32.9,'hedge',hedge],[27.6,32.9]],[[35.4,32.9,'hedge',hedge],[100.4,32.9]])
+ const hedge={h:2.05,t:.95},[wx,wz]=SPA.at(11.8,11.9),c=H.at(-77.2,26.4),tall={h:2.95,t:.95,col:0x465a2e,leaves:[0x9fb466,0x8aa258,0xb0c274,0x7d944e]}
+ lines_(MAP,[[wx,wz,'wall',{h:2.3}],[...c]]);lines_(H,[[-77.2,26.4,'hedge',tall],[-75.4,28.4,'hedge',tall],[-73,30.2,'hedge',tall],[-69.5,31.7,'hedge',tall],[-66,32.3,'hedge',tall],[-38.6,32.9]],[[-31,32.9,'hedge',hedge],[5.4,32.9]],[[13.6,32.9,'hedge',hedge],[27.6,32.9]],[[35.4,32.9,'hedge',hedge],[100.4,32.9]])
  // the wall of old red brick up Melba Road, and round the bend a white one with the gate of the yard behind the hotel, which
  // goes on past the neighbour's door and garage
  {const brick=['wall',{h:2.3,brick:1,col:0x9c6a55,cap:0x7a5546}],old=['wall',{h:2.1,col:0xd9d5c8}]
@@ -196,7 +146,13 @@ lay(H,7,rect(-77,101,-60,32.6));lay(MAP,7,[[6690,6993],[6728,7026],[6771,7061],[
   lay(MAP,14,[[6861.1,6868.1],[6859.1,6863.1],[6863,6862.9],[6863.55,6866.9]]);near(MAP,6861.5,6861.9,2,()=>{let [x,z]=[6861.5,6861.9];stick(MAP,x,z,1.7,.11,0x8a7a62);shape(shrub,new T.Color(0x55702f).multiplyScalar(1.5),x,2.3,z,1.8,1.25,1.8,0,1)})}
  // piers at the three ways in, brick at the main one, and its gate folded back
  for(let [a,b] of [[-38.6,-31],[5.4,13.6],[27.6,35.4]])for(let [d,s] of [[a,1],[b,-1]]){let main=a===5.4;near(H,d,32.9,3,()=>H.pillar(d,32.9,2.5,main?0x9a5a42:WHITE,.75,main?20:8));near(H,d+s*.45,30.6,3,()=>{H.strip([d+s*.45,32.5],[d+s*.5,28.9],.1,1.9,.01,C3(DARK),17,{kind:'rail'});solid(H,[d+s*.45,32.5],[d+s*.5,28.9],.05)})}
- board(H,-68.6,34.15,0,'The Vineyard Hotel');board(H,91.5,34.15,0,'The Vineyard Hotel');board(H,17.2,34.15,0,'THE VINEYARD HOTEL',3.4)
+ // the corner of Lothian Road: a dark board on two posts, a white one with the way in, a grey bin, and a wide light tree over them
+ {const B=frame(6771.8,7055.4,-3);bare(B,-3,5,-2,4);near(B,0,0,4,()=>{let y=B.level(0,0);M.level(y);for(let d of [-1.12,1.12])stick(B,d,0,3.45,.1,0x23302c);slab(B,'trim',0,0,y+2.55,.85,2.34,.07,0x23302c,13);slab(B,'trim',0,0,y+2.16,.3,2.14,.06,0x23302c,13);M.words('THE VINEYARD',wallAt(B,[0,-.09],[0,1]),0,2.98,1.95,.3,'#efe9d8')
+  let [x,z]=B.at(-2.4,.8);M.level(gnd(x,z));M.turned('trim',x,z,[[.27,-.1],[.27,.86],[.12,.96],[.01,.98]],10,0x7f8486);furniture.push([x,z,x,z,.27,false])})
+  near(MAP,6771.95,7058.4,3,()=>{let W=frame(6771.95,7058.4,-3),y=W.level(0,0);stick(W,0,0,1.8,.07,0x8f9293);slab(W,'trim',0,.05,y+1.38,.46,.6,.03,WHITE,13);for(let [t,h,w] of [['Vineyard',1.68,.4],['reception',1.52,.3]])M.level(y),M.words(t,wallAt(W,[0,-.06],[0,1]),0,h,w,.1,'#30353a')})
+  near(MAP,6774,7055.6,6,()=>MAP.tree(6774,7055.6,{h:8.4,w:11,low:.36,thick:.6,bark:0xa89a84,leaf:[0xd2e58e,0xbdd478,0xe4f0a6],lean:1.4,limbs:6,round:.6}))
+  for(let i=0;i<9;i++)near(H,-74.6+i*1.25,31.6+.16*i+.25*(i%2),2,()=>{let [x,z]=H.at(-74.6+i*1.25,31.6+.16*i+.25*(i%2));if(hypot(x-6774,z-7055.6)>.6)shape(shrub,new T.Color(0x7f9a52).multiplyScalar(1.4),x,.3,z,1.1,.7,1,0,i)})}
+ board(H,91.5,34.15,0,'The Vineyard Hotel');board(H,17.2,34.15,0,'THE VINEYARD HOTEL',3.4)
  lines_(H,[[100,11.4,'bars',{h:2}],[...H.back(...PAVILION.at(19.6,22.8))]])
  plant(H,1,12,0,[60.7,30.4],[-20,30.8],[80,30.4])
 }
@@ -219,11 +175,17 @@ for(let [d,o] of [[50,-7],[-50,5]])near(PITCH,d,o,5,()=>{let g=PITCH.level(d,o);
  let K=COTTAGE;build(K,[{r:[-1.1,13.3,.2,8],h:2.7,f:1,roof:'gable',pitch:1,col:GREEN,wall:WHITE,win:[3.4,.34,.8,2.1],front:[['o+',10,0x2f4a44]]},{r:[3.9,8.1,-2.2,4],h:2.8,f:1,roof:'gable',run:'o',pitch:1.05,col:GREEN,wall:WHITE,win:0}],()=>{sash(K,[6,-2.2],[0,-1],0,1.5,2.5,{round:true,glass:false,dark:0x5b3a26});sash(K,[6,-2.2],[0,-1],3.2,.7,1.1,{nxw:2,nyw:2})})
  lay(K,3,[[2,-2.2],[1,-5],[3.5,-8],[8.5,-8],[11,-5],[10,-2.2]]);bare(K,-2,14,-9,9);bench(K,3.2,-3.4);bench(K,9.2,-3.4);plant(K,1,10,0,[-3.2,9.6])
 }
-{ // a clipped hedge along Colinton Road, ivy on the fence of Oakdale Road, a green fence with a hedge along Protea Road
- const O=frame(6861.4,6974.2,27.2),hedge={h:2.05,t:.95},green={h:2,col:0x2f5a45,post:0x2f5a45},ivy={...green,ivy:1.85}
- const L=[[...F.at(-23.9,-18.9),'bars',ivy],[...O.at(80,7),'bars',ivy],[...O.at(45,7.4),'bars',ivy],[...O.at(11,7.4)]],R=[[...O.at(8.2,7.4),'bars',ivy],[...O.at(7,7.4),'hedge',hedge],[...O.at(6.2,7.4),'hedge',hedge],[...H.at(-55.4,48.4)]]
- lines_(MAP,L,R,[[...H.at(-58.8,48.4),'hedge',hedge],[...H.at(-68,48.6),'hedge',hedge],[6790.6,7073,'bars',green],[6806.5,7076.6,'bars',ivy],[6826.8,7090.6,'bars',ivy],[6850.4,7120.6,'bars',ivy],[6862,7130.4,'bars',ivy],[6878,7134.8,'wall',{h:1.1}],[6878,7127.4,'wall',{h:1.1}],[...COTTAGE.at(-1,3)]],[[...COTTAGE.at(13.2,6.6),'wall',{h:1.1}],[6901,7120,'wall',{h:1.1}],[6904.8,7115.6]])
- for(let [K,d,o] of [[O,11,7.4],[O,8.2,7.4],[H,-55.4,48.4],[H,-58.8,48.4]])near(K,d,o,2,()=>K.pillar(d,o,2.3,WHITE,.5))
+{ // a tall clipped hedge along Colinton and Protea Road, and ivy on the fence of Oakdale Road
+ const O=frame(6861.4,6974.2,27.2),hedge={h:2.3,t:.95,col:0x4a5f30,leaves:[0xa8c06e,0x94ac60,0x86a058,0xb0c878]},ivy={h:2,col:0x2f5a45,post:0x2f5a45,ivy:1.85},gate={h:2,type:17,col:0x2f5a45},wall={h:2.1,t:.34,col:WHITE}
+ const L=[[...F.at(-23.9,-18.9),'bars',ivy],[...O.at(80,7),'bars',ivy],[...O.at(45,7.4),'bars',ivy],[...O.at(11,7.4)]],R=[[...O.at(8.2,7.4),'bars',ivy],[...O.at(5.4,7.4),'hedge',hedge],[...O.at(4.6,7.4),'hedge',hedge],[...H.at(-12.8,46.9),'gate',gate],[...H.at(-15,46.9),'fence',{h:1.9,col:0x8d8a80}],[...H.at(-22.8,46.9),'hedge',hedge],[6786.3,7063.2,'gate',gate],[6784.6,7063.8,'wall',wall],[6785.3,7066.3]]
+ const S=[[6786.2,7068.9,'wall',wall],[6786.9,7071.4,'mesh',{h:1.6}],[6789.9,7072,'mesh',{h:1.6}],...[[6792.1,7073.1],[6794.1,7075.2],[6796.2,7076.6],[6800.6,7076.7],[6804.8,7077.4],[6807.8,7078.6],[6812.2,7081.3],[6818.6,7084.8],[6823.1,7087.8],[6831.6,7096.3],[6851.4,7123.4]].map(q=>[...q,'hedge',hedge]),[6858.1,7129.9,'bars',ivy],[6862,7131,'bars',ivy],[6878,7134.8,'wall',{h:1.1}],[6878,7127.4,'wall',{h:1.1}],[...COTTAGE.at(-1,3)]]
+ lines_(MAP,L,R,S,[[...COTTAGE.at(13.2,6.6),'wall',{h:1.1}],[6901,7120,'wall',{h:1.1}],[6904.8,7115.6]]);lay(H,4,rect(-57,50,44.1,46.5))
+ for(let [K,d,o] of [[O,11,7.4],[O,8.2,7.4]])near(K,d,o,2,()=>K.pillar(d,o,2.3,WHITE,.5))
+ // the way in by the corner of Protea Road, between two white walls with the name on one, its gate folded back
+ const W=frame(6784.6,7063.8,74.4),name=(d,o,n)=>wallAt(W,[d,o],[0,n])
+ for(let [d,o] of [[0,0],[2.6,0],[5.34,-.17],[7.94,-.17]])near(W,d,o,2,()=>{W.pillar(d,o,2.45,WHITE,.6,8,null);let g=M.grid(...W.at(d,o),...W.toWorld(1,0));M.level(W.level(d,o));M.hip(g,-.36,.36,-.36,.36,2.43,.34,WHITE,8)})
+ near(W,1.3,0,3,()=>{M.level(W.level(1.3,0));let g=name(1.3,.19,1);M.face('trim',Array.from({length:20},(_,i)=>M.at3(g,.56*cos(i*PI/10),0,1.42+.37*sin(i*PI/10))),M.ahead(g,-1),0x93a69c,13);M.words('THE OVAL',name(1.3,.07,1),0,1.32,.84,.2,'#f4f2ea')})
+ near(W,5.3,-1.7,3,()=>{W.strip([5.25,-.5],[5.4,-3],.1,1.8,.05,C3(0x2f5a45),6);solid(W,[5.25,-.5],[5.4,-3],.05)})
  for(let d of [-40,-22,-4,14,30])bench(H,d,53);plant(H,3,15,13,[-46,52],[-34,52.6],[-22.5,52],[-11,52.8],[1,52],[13,52.6],[25,52.2]);plant(MAP,3,13,11,[6857,7118],[6868,7124],[6842,7100.5])
 }
 
@@ -282,9 +244,7 @@ function bent(a,b,floors){
 }
 
 // ================================================================ into the squares
-const within=(r,x,z,m=0)=>{let [d,o]=r[0].back(x,z);return d>r[1]-m&&d<r[2]+m&&o>r[3]-m&&o<r[4]+m},inside=(p,x,z)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!==(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
-const ours=(x,z)=>inside(GROUNDS,x,z)||inside(OVAL,x,z)||inside(OFFICES,x,z),free=(x,z,m)=>!BARE.some(r=>within(r,x,z,m))&&!inside(FIELD,x,z)
-const middle=p=>p.reduce((s,q)=>[s[0]+q[0]/p.length,s[1]+q[1]/p.length],[0,0]),bounds=p=>[Math.min(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[0])),Math.max(...p.map(q=>q[1]))]
+const ours=(x,z)=>inside(GROUNDS,x,z)||inside(OVAL,x,z)||inside(OFFICES,x,z),open=(x,z)=>free(x,z,1.6)&&!inside(FIELD,x,z)
 // garden walls, a path and a drive of Melba Road (city/homes.js) that were made for the block that stood here before, so they go:
 // the middle of each
 const STRAY=[[6831.1,6881.9],[6852.4,6924.9],[6838,6897],[6830.5,6882.5],[6880.95,6944.9],[6878.4,6901.6],[6863.05,6869.3],[6862,6866.95],[6860,6867],[6864,6868.8],[6860.8,6860],[6865.35,6950.05],[6859.8,6886.6]],stray=(x,z)=>STRAY.some(p=>hypot(p[0]-x,p[1]-z)<.8)
@@ -294,14 +254,9 @@ const STRAY=[[6831.1,6881.9],[6852.4,6924.9],[6838,6897],[6830.5,6882.5],[6880.9
 const SQUARES=new Set(['13_13','13_14','14_13','14_14'])
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='south'&&area!=='claremont'||!SQUARES.has(i+'_'+j)||data.vineyard)return;data.vineyard=true
- let x0=i*500,z0=j*500,mine=(x,z)=>x>=x0&&x<x0+500&&z>=z0&&z<z0+500
  if(data.B)data.B=data.B.filter(b=>!ours(...middle(b[2])))
  for(let kind of ['walls','cars','lamps'])if(data[kind])data[kind]=data[kind].filter(r=>!ours(r[0],r[1])&&!stray(r[0],r[1]))
- if(data.trees)data.trees=data.trees.filter(r=>free(r[0],r[1],1.6)&&!PLANTED.some(t=>hypot(t[0]-r[0],t[1]-r[1])<4))
+ if(data.trees)data.trees=data.trees.filter(r=>open(r[0],r[1])&&!PLANTED.some(t=>hypot(t[0]-r[0],t[1]-r[1])<4))
  if(area!=='south')return
- for(let b of ROWS)if(mine(...middle(b[2])))data.B.push(Object.assign([...b],{paint:b.paint,draw:b.draw}))
- while(data.ground.length<GROUND.length)data.ground.push([[],[]])
- CITY.carve(data.ground,[x0,z0,x0+500,z0+500],LAID.filter(([,p])=>{let b=bounds(p);return b[0]<x0+500&&b[2]>x0&&b[1]<z0+500&&b[3]>z0}));
- (data.trees??=[]).push(...PLANTED.filter(t=>mine(t[0],t[1])));(data.cars??=[]).push(...CARS.filter(c=>mine(c[0],c[1])))
- data.local=[...(data.local||[]),...PARTS.filter(p=>mine(p[0],p[1]))]})
+ deliver(data,i*500,j*500)})
 }

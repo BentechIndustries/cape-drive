@@ -218,14 +218,14 @@ function shocked(h,dt){
 // Hit in the middle of it: off, and down. Whoever is on top falls the way the blow sends them, so that a kick can put
 // them back where they came from. Everybody else comes down on the side they are on.
 function knocked(h,dt){
- let o=h.hop,b=h.brawl,u=sin(o.r),w=cos(o.r)
+ let o=h.hop,b=h.brawl,u=sin(o.r),w=cos(o.r),limp=CITY.ragdoll.limp(h)
  if(o.phase==='run'){end(h);(h.move||fight.live)(h,dt);return}
  if(!o.off){
-  let s=(h.x-o.x)*u+(h.z-o.z)*w,push=h.rag?h.rag.vel[0].x*u+h.rag.vel[0].z*w:b.push?b.push[0]*u+b.push[1]*w:0,top=h.up+h.q[0].y>o.y+o.top-.1&&s>o.e-.3&&Math.abs(push)>.3
+  let s=(h.x-o.x)*u+(h.z-o.z)*w,push=limp?limp.vel[0].x*u+limp.vel[0].z*w:b.push?b.push[0]*u+b.push[1]*w:0,top=h.up+h.q[0].y>o.y+o.top-.1&&s>o.e-.3&&Math.abs(push)>.3
   o.back=top?push<0:s<(o.e+o.f)/2;o.off=place(o,o.back?Math.min(s,o.e-(blocked(...place(o,o.e-.55))?.36:.55)):Math.max(s,o.s));h.drop=1.01;h.from=h.up;o.since=0
   o.limbs=h.q.map(p=>V3(p.x-h.x,p.y,p.z-h.z))}
  o.since+=dt;let clear=true
- if(h.rag){ // a limp body is moved off the fence in one piece, because its joints can't get through by themselves
+ if(limp){ // a body that falls is moved off the fence in one piece, because its joints can't get through by themselves
   let l=o.back?Math.max(...h.q.map(p=>(p.x-o.x)*u+(p.z-o.z)*w))-o.e+.16:o.f+.16-Math.min(...h.q.map(p=>(p.x-o.x)*u+(p.z-o.z)*w))
   if(l>0&&o.since<1.6){clear=false;l=Math.min(l,3.4*dt)*(o.back?-1:1);for(let p of h.q){p.x+=u*l;p.z+=w*l}}
  }else if(!o.free){let dx=o.off[0]-h.x,dz=o.off[1]-h.z,d=hypot(dx,dz),l=Math.min(1,2.8*dt/(d||1));h.x+=dx*l;h.z+=dz*l;clear=o.free=d<.06}

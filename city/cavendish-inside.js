@@ -4,7 +4,7 @@
 // court, with the grid turned a little from the map's. Heights count from the lower ground floor.
 // The README says where the plan, the shops and the looks come from and what is estimated.
 ;(()=>{
-const square={},{open,frame,quad,box,bar,drum,globe,art,rnd,lettering,shop,SEATS,bench,doorway,solid,inPart}=CITY.interior(square)
+const square={},{open,frame,quad,P3,box,bar,drum,globe,art,rnd,lettering,shop,SEATS,bench,doorway,solid,inPart}=CITY.interior(square)
 const TURN=.131,F=frame(7251.5,7154,cos(TURN),-sin(TURN)),at=(e,s)=>F.at(e,s),L=(e,s,y)=>{let [x,z]=F.at(e,s);return [x,y,z]}
 CITY.cavendishAt=at
 const Y=[0,5.2,10.4,15.6],SLAB=.45,DECK=18.8 // the floors, their thickness, and the ceiling over the parking deck
@@ -15,12 +15,15 @@ const MID=[.4,0] // the middle of the round court
 // The third entry of a corner says what is along the wall from there to the next one: shops as name/share/depth,
 // or [door], or one of wall, pier, end, glass, slot.
 const FOOD='Debonairs/7/7|Fishaways/7/7|KFC/9/8|Burger King/9/8|Simply Asia/7/7|Gourmet India/7/7|Steers/7/7'
+// The last one is up on the parking deck that cars drive into from Warwick Street (hall in city/cavendish.js), and the wall it is
+// in is the back wall of that deck. What lies south of it is out there.
 const DOORS=[
  {name:'Dreyer Street',level:1,e:38.6,s:-6.6,ne:1,ns:0,w:8},
  {name:'Dreyer Street, by Vineyard Road',level:1,e:38.8,s:-64,ne:1,ns:0,w:8},
  {name:'Cavendish Street',level:1,e:-85.6,s:-20,ne:-1,ns:0,w:8.6},
  {name:'Warwick Street',level:0,e:25.6,s:83.6,ne:.26,ns:.965,w:6},
- {name:'Parking, Warwick Street',level:3,e:-9.2,s:92.9,ne:.26,ns:.965,w:4.4}]
+ {name:'Parking, Warwick Street',level:3,e:-9.2,s:92.9,ne:.26,ns:.965,w:4.4},
+ {name:'Parking deck',level:3,e:-2.22,s:56.76,ne:.2607,ns:.9654,w:4.2,up:true}]
 const door=n=>[DOORS[n]]
 const W_BLOCK=(s,e,n,d,w)=>[[-33.5,.6,s],[-15,.6,'pier'],[-13.5,-6.5,'pier'],[-9.7,-11.6,'pier'],[-5,-14.5,'pier'],[1,-15.5,e],[1,-54.5,n],[-27,-54.5,d],[-33.5,-48,w]]
 const PLAN=[
@@ -47,8 +50,8 @@ const PLAN=[
  islands:[W_BLOCK('Truworths/18/8','Truworths Man/8|Uzzi/6|EDGE for Men/7|Granadilla Swim/6|Yokico/7','Cinnabon/7|Milky Lane/7|The Store/9','pier','Sorbet/7|LTD Kids/8|Naartjie/7|Loads of Living/11|ARC/8')],
  wells:['court','north','gallery','south']},
 {outer:[
- [-91.5,-86,'slot'],[-82.5,-94.5,'slot'],[-14,-94.5,'wall'],[-14,-76,'wall'],[-3,-76,'Nu Metro Cinemas/41/16'],[37,-76,'slot'],[36.4,-8,'slot'],[34,59,'slot'],[33,77,'slot'],[27.6,81,'slot'],
- [-5.2,89.9,door(4)],[-13,91.9,'slot'],[-45,100.8,'slot'],[-51.6,96.3,'slot'],[-58,86,'slot'],[-70.8,42.4,'slot'],[-77.3,20,'slot'],[-83.7,-21,'slot'],[-91.4,-66,'slot'],[-93.8,-84,'slot']],islands:[],wells:['court','north']}]
+ [-91.5,-86,'slot'],[-82.5,-94.5,'slot'],[-14,-94.5,'wall'],[-14,-76,'wall'],[-3,-76,'Nu Metro Cinemas/41/16'],[37,-76,'slot'],[36.4,-8,'slot'],[34.44,46.86,'wall'],[.1,56.13,door(5)],[-4.54,57.39,'wall'],
+ [-16.58,60.64,door(4)],[-21.22,61.89,'wall'],[-61.86,72.86,'slot'],[-70.8,42.4,'slot'],[-77.3,20,'slot'],[-83.7,-21,'slot'],[-91.4,-66,'slot'],[-93.8,-84,'slot']],islands:[],wells:['court','north']}]
 // The openings: the round court with straight sides where the escalators land, the one by the food court, and those along two corridors
 const WELLS={
  court:[...Array(13)].map((_,i)=>-2.286+i*1.4312/12).concat([...Array(13)].map((_,i)=>.855+i*1.4312/12)).map(a=>[MID[0]+9*cos(a),9*sin(a)]),
@@ -120,6 +123,13 @@ const pebbles=()=>art(512,512,(g,w)=>{let n=20,p=[...Array(n)].map((_,i)=>[(i%4+
  for(let y=0;y<w;y+=2)for(let x=0;x<w;x+=2){let a=1e9,b=1e9;for(let [u,v] of p){let q=Math.abs(x-u),r=Math.abs(y-v);q=Math.min(q,w-q);r=Math.min(r,w-r);let e=Math.sqrt(q*q+r*r);if(e<a){b=a;a=e}else if(e<b)b=e}
   let t=b-a,c=t<15?[222,206,184]:t<19?[168,150,130]:t<34?[255,247,226]:[246,236,222];for(let i=0;i<4;i++){let o=((y+(i>>1))*w+x+(i&1))*4;d.data[o]=c[0];d.data[o+1]=c[1];d.data[o+2]=c[2];d.data[o+3]=255}}g.putImageData(d,0,0)})
 
+// the deck outside as it looks through the glass of its door: rows of lamps under the ceiling, pillars, and daylight over a low wall
+const deckView=()=>art(512,288,(g,w,h)=>{let c=[w*.5,h*.46],to=(x,y,k)=>[c[0]+(x-c[0])*k,c[1]+(y-c[1])*k];g.fillStyle='#75736d';g.fillRect(0,0,w,h);poly(g,'#6a6a69',[0,h],to(0,h,.2),to(w,h,.2),[w,h]);poly(g,'#8d8b84',[0,0],to(0,0,.2),to(w,0,.2),[w,0])
+ let [x0,y0]=to(0,0,.2),[x1,y1]=to(w,h,.2);g.fillStyle='#c9dcea';g.fillRect(x0,y0,x1-x0,(y1-y0)*.62);g.fillStyle='#b5b1a6';g.fillRect(x0,y0+(y1-y0)*.62,x1-x0,(y1-y0)*.38)
+ for(let k of [.25,.34,.48,.7,1.05])for(let x of [w*.12,w*.88]){let [a,b]=to(x,h*.02,k),d=to(x,h*.98,k)[1],r=w*.034*k;g.fillStyle='#aeaba1';g.fillRect(a-r,b,2*r,d-b);g.fillStyle='#2a2b2c';g.fillRect(a-r,d-(d-b)*.32,2*r,(d-b)*.32);g.fillStyle='#d9b32c';g.fillRect(a-r,d-(d-b)*.22,2*r,(d-b)*.1)}
+ for(let k of [.9,.62,.44,.32])for(let x of [w*.3,w*.7]){let p=(u,q)=>to(x+u,h*.04,q);poly(g,'#fffbe8',p(-9,k),p(9,k),p(9,k*.8),p(-9,k*.8))}
+ for(let k of [1,.8,.64,.51])poly(g,'rgba(225,223,214,.75)',to(w*.4,h,k),to(w*.6,h,k),to(w*.6,h,k*.92),to(w*.4,h,k*.92))},false)
+
 // ---------------------------------------------------------------- floors and ceilings
 // a flat shape with holes, cut into pieces small enough to be lit from corner to corner
 function sheet(kind,outer,holes,y,colour,k,uv,size=3.6){
@@ -163,10 +173,10 @@ function wall(l,p,q,spec,food){
  let [x,z]=at(...p),[u,v]=at(...q),f=frame(x,z,u-x,v-z),len=hypot(u-x,v-z),y=Y[l],top=l<3?Y[l+1]-SLAB:DECK,P=(s,t,h)=>{let [a,b]=f.at(s,t);return [a,h,b]}
  let face=(a,b,y0,y1,c,k=.88,kind='paint',t=0,hard=true)=>quad(kind,[P(a,t,y0),P(b,t,y0),P(b,t,y1),P(a,t,y1)],c,k,kind==='paint'?null:[[a/2,y0/2],[b/2,y0/2],[b/2,y1/2],[a/2,y1/2]],hard)
  if(Array.isArray(spec)||!spec.includes('/')||l===3){let up=l<3?Y[l+1]-.02:y+9;solid([P(0,0,top-.6),P(len,0,top-.6),P(len,0,up),P(0,0,up)]);if(spec==='slot')solid([P(0,0,y),P(len,0,y),P(len,0,top),P(0,0,top)])} // nobody gets over the top
- if(Array.isArray(spec)){let d=spec[0],[a,b]=[(p[0]+q[0])/2,(p[1]+q[1])/2],g=frame(...at(a,b),d.nx,d.nz),half=Math.min(d.w,len)/2-.1;doorway(g,0,half,-1,2.9,'day',y)
-  if(len/2>half)for(let [m,n] of [[0,len/2-half],[len/2+half,len]])face(m,n,y,y+2.9,0x6e2f2a,.8,'granite')
-  face(0,len,y+2.9,top,BAND[l],.86);let [ie,is]=[a-d.ne*4.4,b-d.ns*4.4];d.in=at(ie,is);return}
- if(spec==='wall'||spec==='pier'){face(0,len,y,top,BAND[l],[.8,.8,.92,.92]);if(l&&l<3)face(0,len,y,y+(spec==='pier'?1.1:.3),l===1?0x7a3b34:0x8a6747,.85,'granite',.02,false);return}
+ if(Array.isArray(spec)){let d=spec[0],[a,b]=[(p[0]+q[0])/2,(p[1]+q[1])/2],g=frame(...at(a,b),d.nx,d.nz),half=Math.min(d.w,len)/2-.1,h=l===3?2.3:2.9;doorway(g,0,half,-1,h,d.up?'deck':'day',y)
+  if(len/2>half)for(let [m,n] of [[0,len/2-half],[len/2+half,len]])face(m,n,y,y+h,l===3?0x4f6b57:0x6e2f2a,.8,l===3?'paint':'granite')
+  face(0,len,y+h,top,BAND[l],.86);let [ie,is]=[a-d.ne*4.4,b-d.ns*4.4];d.at=at(a,b);d.in=at(ie,is);return}
+ if(spec==='wall'||spec==='pier'){face(0,len,y,top,BAND[l],[.8,.8,.92,.92]);if(l===3)face(0,len,y,y+.9,0x4f6b57,.86,'paint',.02,false);if(l&&l<3)face(0,len,y,y+(spec==='pier'?1.1:.3),l===1?0x7a3b34:0x8a6747,.85,'granite',.02,false);return}
  if(spec==='end'){ // where a bridge meets the building across the street
   face(0,len,y,top,0xf4f4f2,.9);for(let i=0;i<4;i++)quad('glow',[P(.5+i*(len-1)/4+.06,.03,y+.1),P(.5+(i+1)*(len-1)/4-.06,.03,y+.1),P(.5+(i+1)*(len-1)/4-.06,.03,y+2.7),P(.5+i*(len-1)/4+.06,.03,y+2.7)],0xb9c6c8,.55,null,false);face(.4,len-.4,y+2.75,y+3.4,0x24272a,1,'paint',.04,false)
   let m=len/2;lettering('Cavendish Connect',f,m,.09,y+3.07,.5,-1,len-1);return}
@@ -214,40 +224,41 @@ function pillar(e,s){let f=F,y=Y[3];box('concrete',f,e-.3,e+.3,s-.3,s+.3,y,DECK,
 // ---------------------------------------------------------------- the parking deck
 const FOYER=ringOf(15.6,24),LOBBY=[[-3,-76],[37,-76],[37,-55],[-3,-55]],WALK=[[1,-55],[9.8,-55],[9.8,-12],[1,-12]]
 const indoors=(e,s,pad=0)=>hypot(e-MID[0],s)<15.6+pad||[LOBBY,WALK].some(p=>e>p[0][0]-pad&&e<p[2][0]+pad&&s>p[0][1]-pad&&s<p[2][1]+pad)
-const COATS=[0xe8eaeb,0xf4f4f2,0x9ea4a8,0x24272b,0x8b1f22,0x23406b,0x5d6468,0xb9bec1,0x3e4a44]
-function car(e,s,way,c,tall){ // standing across the lane, its nose to the east or, with way -1, to the west
- let y=Y[3],P=(u,v,h)=>L(e+v*way,s+u,y+h),w=.86,l=2.1,h=tall?1.05:.88,roof=tall?1.72:1.44,G=0x1a2126
- let side=[[-l,.3],[-l,.72],[-l+.12,h-.04],[-l+(tall?.55:.95),h],[l-1.15,h],[l-.1,h-.18],[l,.62],[l,.3]]
- for(let m of [-1,1])for(let i=1;i<side.length-1;i++)quad('paint',[P(m*w,...side[0]),P(m*w,...side[i]),P(m*w,...side[i+1]),P(m*w,...side[i+1])],c,m>0?.84:.72,null,false)
- for(let i=0;i<side.length-1;i++)quad('paint',[P(-w,...side[i]),P(w,...side[i]),P(w,...side[i+1]),P(-w,...side[i+1])],c,[.6,.72,.85,.95,.95,.85,.7][i],null,false)
- let a=tall?-l+.2:-l+.75,b=tall?-l+.5:-l+1.25,d=l-1.75,g=l-1.1,t=w-.16 // glasshouse
- quad('paint',[P(-t,b,roof),P(t,b,roof),P(t,d,roof),P(-t,d,roof)],c,1,null,false);quad('paint',[P(-w,a,h),P(w,a,h),P(t,b,roof),P(-t,b,roof)],G,.8,null,false);quad('paint',[P(-w,g,h),P(w,g,h),P(t,d,roof),P(-t,d,roof)],G,1,null,false)
- for(let m of [-1,1])quad('paint',[P(m*w,a,h),P(m*w,g,h),P(m*t,d,roof),P(m*t,b,roof)],G,.9,null,false)
- for(let m of [-1,1]){for(let v of [-1.28,1.3])for(let i=0;i<8;i++){let u=i/8*2*PI,o=(i+1)/8*2*PI;quad('paint',[P(m*(w+.01),v,.31),P(m*(w+.01),v,.31),P(m*(w+.01),v+.31*cos(u),.31+.31*sin(u)),P(m*(w+.01),v+.31*cos(o),.31+.31*sin(o))],i%2?0x17191b:0x2c3033,1,null,false)}
-  quad('paint',[P(m*.5,l+.01,.58),P(m*.8,l+.01,.58),P(m*.8,l-.03,.72),P(m*.5,l-.03,.72)],0xf4f6f4,1,null,false);quad('paint',[P(m*.5,-l-.01,.6),P(m*.82,-l-.01,.6),P(m*.82,-l-.01,.74),P(m*.5,-l-.01,.74)],0xb0211d,.9,null,false)}
- let q=(h,k)=>[P(-w,-l,h),P(w,-l,h),P(w,l,h),P(-w,l,h)];solid(q(h),[P(-t,b,roof),P(t,b,roof),P(t,d,roof),P(-t,d,roof)]);for(let [u,v] of [[0,1],[1,2],[2,3],[3,0]]){let lo=q(.2),hi=q(h);solid([lo[u],lo[v],hi[v],hi[u]])}
- quad('paint',q(.02).map(p=>p),0x2a2a29,.8,null,false)}
+// The cars are those of the streets, drawn by showFleet. Only what can be bumped into or stood on is made here: the body, whose top
+// follows the line under the windows, and the cabin on it.
+const CARS=[],KINDS=['hatch','hatch','hatch','city','city','sedan','sedan','suv','suv','bakkie','halfton']
+function car(e,s,nose){ // across the lane, its nose to the east or, with -1, to the west
+ let [x,z]=at(e,s),[u,v]=at(e+nose,s),r=Math.atan2(u-x,v-z),y=Y[3],c=cos(r+PI),n=sin(r+PI),kind=KINDS[Math.floor(hash(x+3,z-7)*KINDS.length)],{half:[w],waist,rail,roofW,belt,cowl,deck,cab}=FLEET[kind]
+ CARS.push({kind,x,z,r,paint:paintOf(kind,hash(z,x)),tag:Math.floor(hash(x,z+5)*8),matrix:new Float32Array([c,0,-n,0,0,1,0,0,n,0,c,0,x,y,z,1])})
+ let P=(a,b,h)=>[x+a*c+b*n,y+h,z-a*n+b*c],across=(p,q,a,b=a)=>solid([P(-a,...p),P(a,...p),P(b,...q),P(-b,...q)]),[f,b]=[waist[0],waist.at(-1)],end=[deck||cab||b[0]-.1,belt],top=[[cowl,belt],...rail,end]
+ w-=.05;across([f[0],.2],f,w);across([b[0],.2],b,w);waist.slice(1).forEach((q,i)=>{across(waist[i],q,w);for(let m of [-w,w])solid([P(m,waist[i][0],.2),P(m,q[0],.2),P(m,...q),P(m,...waist[i])])})
+ top.slice(1).forEach((q,i)=>{let g=p=>p===top[0]||p===end?w-.1:roofW;across(top[i],q,g(top[i]),g(q));for(let m of [-1,1])solid([P(m*(w-.1),top[i][0],belt),P(m*(w-.1),q[0],belt),P(m*g(q),...q),P(m*g(top[i]),...top[i])])})
+ for(let i=0;i<6;i++){let g=.12-i*.1;quad('glass',[[-w-g,f[0]-g],[w+g,f[0]-g],[w+g,b[0]+g],[-w-g,b[0]+g]].map(([a,b])=>P(a,b,.02+i*.003)),0x000000,1,null,false)}}
 function parking(){
  let y=Y[3],line=(e0,e1,s0,s1,c=0xf2f0e6)=>quad('paint',[L(e0,s0,y+.012),L(e1,s0,y+.012),L(e1,s1,y+.012),L(e0,s1,y+.012)],c,.82,null,false),out=PLAN[3].outer
- let fits=(e,s,pad)=>inPoly(out,e,s)&&toLine(out,e,s)>pad&&!indoors(e,s,pad),n=0,stood=new Set()
+ let fits=(e,s,pad)=>inPoly(out,e,s)&&toLine(out,e,s)>pad&&!indoors(e,s,pad),stood=new Set()
  // lanes run north and south, 6.4 m wide, with bays of 2.5 by 5 m on both sides
  for(let mid=-84.5;mid<36;mid+=16.4){
   for(let m of [-1,1]){let e0=mid+m*3.2,e1=mid+m*8.2
    for(let s=-93;s<100;s+=2.5){let all=[[e0,s],[e1,s],[e0,s+2.5],[e1,s+2.5]].every(p=>fits(...p,.35));if(!all)continue
     line(Math.min(e0,e1),Math.max(e0,e1),s-.05,s+.05);line(Math.min(e0,e1),Math.max(e0,e1),s+2.45,s+2.55)
     if(Math.round((s+93)/2.5)%3===0&&!stood.has(e1.toFixed(1)+s)){stood.add(e1.toFixed(1)+s);pillar(e1,s)} // lanes back to back share theirs
-    if(n<150&&hash(e0,s)<.46-.1*(Math.abs(s)>60)){n++;let c=COATS[Math.floor(hash(s,e1)*COATS.length)],f=hash(e1,s)<.5?1:-1;car((e0+e1)/2+m*.15,s+1.25,m*(hash(s,3)<.8?1:-1),c,hash(s,e0)<.4)}}}
+    if(hash(e0,s)<.46-.1*(Math.abs(s)>60))car((e0+e1)/2+m*.1,s+1.25,m*(hash(s,3)<.8?1:-1))}}
   // arrows and lamps along the lane
   for(let s=-88;s<96;s+=5){if(!fits(mid,s,.6))continue;quad('glow',[L(mid-1.9-.08,s-.75,DECK-.12),L(mid-1.9+.08,s-.75,DECK-.12),L(mid-1.9+.08,s+.75,DECK-.12),L(mid-1.9-.08,s+.75,DECK-.12)],0xf4f8ff,1.5,null,false);box('paint',F,mid-2.05,mid-1.75,s-.8,s+.8,DECK-.11,DECK,0xe8eaea,{hard:false,top:false,under:false})
    if(Math.round((s+88)/5)%5===2){line(mid-.07,mid+.07,s-1,s+.7);quad('paint',[L(mid-.4,s+.7,y+.012),L(mid+.4,s+.7,y+.012),L(mid,s+1.6,y+.012),L(mid,s+1.6,y+.012)],0xf2f0e6,.82,null,false)}}
   // beams across under the ceiling
   for(let s=-90;s<98;s+=7.5)if(fits(mid,s,.4)&&fits(mid-5,s,.4)&&fits(mid+5,s,.4))box('paint',F,mid-8.2,mid+8.2,s-.2,s+.2,DECK-.35,DECK,0xd3d1ca,{hard:false,top:false,k:.8})}
+ // from the door to the deck a crossing leads along the lane to the foyer, and boards say where the ways lead
+ for(let s=16.6;s<54.5;s+=1.1)line(-.95,.55,s,s+.55)
+ let along=(a,b)=>{let [x,z]=at(...a),[u,v]=at(...b);return frame(x,z,u-x,v-z)},board=(f,s,w,h,name,side)=>{quad('paint',[[s-w/2,h],[s+w/2,h],[s+w/2,h+.5],[s-w/2,h+.5]].map(([s,h])=>P3(f,s,.04*side,y+h)),0x2c5a86,.95,null,false);lettering(name,f,s,.06*side,y+h+.25,.36,-side,w-.3)}
+ let back=along([34.44,46.86],[-61.86,72.86]),gap_=along([-1.4,15.5],[2.2,15.5]);board(back,33.4,3.4,1.5,'Parking deck P1',1);board(back,59.8,3.4,1.5,'Warwick Street',1);board(gap_,1.8,3.6,2.66,'Parking deck P1',-1);board(gap_,1.8,3.6,2.66,'Cavendish Square',1)
  // the way in and out for people: glass walls round the foyer over the round court, the cinema's lobby and the walk between them
- let pane=(a,b,open)=>{let [x,z]=at(...a),[u,v]=at(...b),f=frame(x,z,u-x,v-z),len=hypot(u-x,v-z),P=(s,h)=>{let [a,b]=f.at(s,0);return [a,h,b]},n=Math.max(1,Math.round(len/1.6))
+ let pane=(a,b,open,from,to)=>{let [x,z]=at(...a),[u,v]=at(...b),f=frame(x,z,u-x,v-z),len=hypot(u-x,v-z),P=(s,h)=>{let [a,b]=f.at(s,0);return [a,h,b]},n=Math.max(1,Math.round(len/1.6))
   if(!open){quad('glass',[P(0,y+.1),P(len,y+.1),P(len,DECK),P(0,DECK)],0xcfe0e2,1.1,null,true);bar(P(0,y+.08),P(len,y+.08),.12,0x9da3a6);bar(P(0,y+1.05),P(len,y+1.05),.05,0xb8bcbe)}
-  bar(P(0,y+2.6),P(len,y+2.6),.1,0x9da3a6);for(let i=0;i<=n;i++)if(!open||i===0||i===n)bar(P(len*i/n,y),P(len*i/n,DECK),.09,0x9da3a6)}
+  bar(P(0,y+2.6),P(len,y+2.6),.1,0x9da3a6);for(let i=0;i<=n;i++)if(!open||i===0&&!from||i===n&&!to)bar(P(len*i/n,y),P(len*i/n,DECK),.09,0x9da3a6)}
  let R=FOYER,gap=i=>{let e=(R[i][0]+R[(i+1)%24][0])/2,s=(R[i][1]+R[(i+1)%24][1])/2;return e>.6&&e<10.2&&s<0?2:Math.abs(s)<4.2&&e<0||Math.abs(e-MID[0])<2.3&&s>0?1:0}
- for(let i=0;i<24;i++)if(gap(i)<2)pane(R[i],R[(i+1)%24],gap(i))
+ for(let i=0;i<24;i++)if(gap(i)<2)pane(R[i],R[(i+1)%24],gap(i),gap((i+23)%24)===1,gap((i+1)%24)===1)
  for(let e of [1,9.8])for(let s=-55;s<-14.6;s+=8){let s1=Math.min(s+8,e===1?-15.4:-12.6);if(s1-s>.5)pane([e,s],[e,s1])}
  for(let [a,b,o] of [[-3,1],[9.8,14],[14,18,1],[18,24],[24,30.5],[30.5,37]])pane([a,-55],[b,-55],o);pane([-3,-76],[-3,-69]);pane([-3,-69],[-3,-65],1);pane([-3,-65],[-3,-55]);pane([37,-76],[37,-55])
  for(let [a,b] of [[-3,-55],[37,-55],[-3,-76]])pillar(a,b)}
@@ -353,7 +364,7 @@ const crowd=({walk_,person_})=>{
  for(let l of [1,2])for(let r of [10.3,11.4])for(let i=0,p=ringPath(r);i<7;i++)person_(p,Math.floor(rand()*47),Y[l])
  for(let i=0,p=ringPath(10.6);i<6;i++)person_(p,Math.floor(rand()*47),Y[3])
  let f=frame(...at(5.4,-54),...[0,1].map(i=>at(5.4,-14)[i]-at(5.4,-54)[i]));for(let t of [-2,2])walk_(f,1,38,t,Y[3],4);let g=line([-1,-64],[13,-64],3,3);walk_(g.f,0,13,0,Y[3],4)
- for(let e of [-51.7,-68.1,-19])walk_(line([e,30],[e,70],3,3).f,0,40,.8,Y[3],2)}
+ for(let [e,a,b] of [[-51.7,20,60],[-68.1,-2,38],[-19,20,56],[-2.2,18,53]])walk_(line([e,a],[e,b],3,3).f,0,b-a,e<-9?.8:-2,Y[3],2)}
 const posts=post=>{let g=(i,t,q)=>{let o=LANES[i];post(o.f,1,o.l-1,t,Y[o.level],q)};g(0,1.2,.3);g(1,-1.2,.7);g(3,0,.2);g(8,2.6,.4);g(9,0,.8);g(11,1.5,.3);g(12,-1,.6);g(15,1.6,.5);g(18,.4,.2);g(20,1,.7);g(22,0,.4);let o=line([5.4,-52],[5.4,-16],4,3);post(o.f,0,35,0,Y[3],.5)}
 const LEVEL=[' · lower ground',' · ground floor',' · first floor','']
 const areaOf=(e,s,l)=>l===3?(hypot(e-MID[0],s)<15.6?'Parking foyer':inPoly(LOBBY,e,s)?'Cinema lobby':indoors(e,s)?'Walk to the cinema':'Parking deck P1'):
@@ -366,7 +377,7 @@ const quarter=(x,z)=>{let [e,s]=F.to(x,z);return (e>-10?1:0)+(s>12?2:s>-40?0:4)}
 const HOLES=[...Object.values(WELLS)]
 let seen={x:NaN},sight=0
 Object.assign(square,{name:'Cavendish Square',lobby:/^Nu Metro/,area:'Claremont',levels:Y,slab:SLAB,floors:['Lower ground','Ground floor','First floor','Parking and cinema'],doors:DOORS,escalators:ESCALATORS,
- bounds:[7135,7042,7325,7272],opens:9,shuts:19,signRows:48,
+ bounds:[7135,7042,7325,7272],opens:9,shuts:19,signRows:52,boards:['Parking deck P1','Warwick Street','Cavendish Square'],
  food:/mozambik|mykonos|cock|cacchio|vida|seattle|motherland|burger|debonairs|fishaways|gourmet|milky|lane|coffee|donut|ucook|frozen|café|osumo/i,
  fronts:{Fabiani:[0xb99a56,0x1c1e20],'H&M':[0xf6f6f4,0xc22a2a],Clicks:[0x1f6fae,0xffffff],Checkers:[0x1d8f93,0xffffff],'Pick n Pay':[0xf6f6f4,0x1f4e9c],'Pick n Pay Clothing':[0x1f4e9c,0xffffff],Woolworths:[0x1b1c1e,0xffffff],'Woolworths Café':[0x1b1c1e,0xffffff],Truworths:[0x1b1c1e,0xffffff],'McDonald’s':[0x2b2523,0xf2c13a],Nedbank:[0x0d5a3c,0xffffff],'Standard Bank':[0x1c55a8,0xffffff],ABSA:[0x9b1c2f,0xffffff],Capitec:[0xf6f6f4,0x1f5f8f],Vodacom:[0xd3202a,0xffffff],MTN:[0xf2c22e,0x1c1e20],'Cell C':[0x23262a,0xffffff],'Incredible Connection':[0xe4572a,0xffffff],'Mr Price':[0xc62a2f,0xffffff],'Mr Price Home':[0xc62a2f,0xffffff],'Mr Price Sport':[0xc62a2f,0xffffff],Totalsports:[0xb8242b,0xffffff],'Cape Union Mart':[0x23402f,0xffffff],'Exclusive Books':[0x33251d,0xffffff],Starbucks:[0x1f5a43,0xffffff],'Mugg & Bean':[0x4a2f1f,0xf0e2c4],'Nando’s':[0x1c1c1c,0xffffff],KFC:[0xb3202a,0xffffff],'Burger King':[0x5a2c17,0xffffff],Steers:[0x9c1c20,0xffffff],Spur:[0x6a2018,0xf2d9a6],'Nu Metro Cinemas':[0x15171b,0xffffff],'Toys R Us & Babies R Us':[0x1f63b5,0xffffff]},
  brick:()=>false,counter:o=>!!o.food,top:l=>l<3?Y[l+1]-SLAB:DECK,
@@ -375,8 +386,8 @@ Object.assign(square,{name:'Cavendish Square',lobby:/^Nu Metro/,area:'Claremont'
  shows(part,x,z,l){
   if(!(Math.abs(x-seen.x)+Math.abs(z-seen.z)<.5)){seen={x,z};let [e,s]=F.to(x,z);sight=Math.min(...HOLES.map(p=>inPoly(p,e,s)?0:toLine(p,e,s)))}
   let k=part[0],n=part[1];if(n==='c')return sight<60;return +n===l||(k==='g'?sight<16&&Math.abs(n-l)<2:sight<45)},
- mats:{ground:[groundTiles],lower:[lowerTiles],slab:[slabs],small:[smallTiles],stone:[stone],granite:[granite],concrete:[concrete],court:[courtFloor],flower:[flowerFloor],zig:[foot('#8a4327','#d9a75a',8)],honey:[foot('#a8482a','#d99a4c',9)],pale:[paleWood],pebble:[pebbles]},
- build,crowd,posts,label:(x,z,l)=>areaOf(...F.to(x,z),l),
+ mats:{ground:[groundTiles],lower:[lowerTiles],slab:[slabs],small:[smallTiles],stone:[stone],granite:[granite],concrete:[concrete],court:[courtFloor],flower:[flowerFloor],zig:[foot('#8a4327','#d9a75a',8)],honey:[foot('#a8482a','#d99a4c',9)],pale:[paleWood],pebble:[pebbles],deck:[deckView]},
+ build,crowd,posts,cars:CARS,carsShow:()=>onfoot.hero.y>Y[3]-2,label:(x,z,l)=>areaOf(...F.to(x,z),l),
  areas:l=>[cut(l)],holes:l=>PLAN[l].wells.map(k=>WELLS[k].map(q=>at(...q))),stands:[],
  tags:l=>[[named(-1,-2,'Centre court',30),named(25.5,60,'The Place')],[named(0,-3,'Centre court',30),named(-62,-20,'To Cavendish Street')],[named(0,-3,'Centre court',30),named(-9,-65,'Food court'),named(45,-26,'Bridge')],[named(0,13,'Foyer'),named(17,-58,'Cinema lobby'),named(-50,0,'Parking P1')]][l]})
 open()

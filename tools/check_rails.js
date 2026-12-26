@@ -21,13 +21,13 @@ async function look([at,UNDER]){
  const tile=CITY.tile,seen=[],HALF={train:1.5,track:1.35},END=4,near=(x,z,r=0)=>!at||Math.hypot(x-at[0],z-at[1])<(at[2]||150)+r
  CITY.step=()=>{};CITY.tile=(area,i,j,data)=>{tile(area,i,j,data);seen.push([area,data])}
  for(const a of CITY.areas)await Promise.all(a.tiles.filter(([i,j])=>near((i+.5)*500,(j+.5)*500,360)).map(([i,j])=>new Promise(ok=>{const s=document.createElement('script');s.src=`city/${a.name}/${i}_${j}.js`;s.onload=s.onerror=()=>{s.remove();ok()};document.head.append(s)})))
- const {tracks,ways}=CITY.rails,cells=new Map(),key=(x,z)=>Math.floor(x/10)+','+Math.floor(z/10);let metres=0
+ const {tracks,ways}=CITY.rails,cells=new Map(),key=(x,z)=>Math.floor(x/10)+','+Math.floor(z/10),middle=[];let metres=0
  for(const [kind,name,l] of [...ways.map(w=>['train',w[0],w[2]]),...tracks.map(t=>['track','a siding',t[1]])]){
   const all=l.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-l[i][0],q[1]-l[i][1]),0);let done=0
   for(let i=1;i<l.length;i++){const [a,b]=[l[i-1],l[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.01)continue
    const n=Math.max(1,Math.round(L)),x=(b[1]-a[1])/L,z=-(b[0]-a[0])/L
-   for(let k=0;k<n;k++){const s=done+L*k/n;if(kind==='track'&&(s<END||s>all-END))continue
-    const X=a[0]+(b[0]-a[0])*k/n,Z=a[1]+(b[1]-a[1])*k/n;if(!near(X,Z))continue;metres++
+   for(let k=0;k<n;k++){const s=done+L*k/n,X=a[0]+(b[0]-a[0])*k/n,Z=a[1]+(b[1]-a[1])*k/n;if(!near(X,Z))continue
+    middle.push([X,Z,kind,name]);if(kind==='track'&&(s<END||s>all-END))continue;metres++
     for(const e of [-1,0,1]){const q=[X+x*e*HALF[kind],Z+z*e*HALF[kind],kind,name],c=key(q[0],q[1]);if(!cells.has(c))cells.set(c,[]);cells.get(c).push(q)}}
    done+=L}}
  const out=[],told=new Set(),say=(what,x,z,hit,kind,name)=>{const k=what+Math.round(x)+Math.round(z);if(!told.has(k)){told.add(k);out.push({what,x:+x.toFixed(1),z:+z.toFixed(1),hit,kind,name})}}
@@ -45,8 +45,8 @@ async function look([at,UNDER]){
  // tracks in the tar of a street, other than the real crossings and the bridges of the line
  const streets=new Map(),level=CITY.rails.level||[],part=(a,b,x,z)=>{const u=b[0]-a[0],v=b[1]-a[1],t=((x-a[0])*u+(z-a[1])*v)/(u*u+v*v||1),k=Math.max(0,Math.min(1,t));return [Math.hypot(a[0]+k*u-x,a[1]+k*v-z),t]}
  for(const r of [...R,...CITY.areas.flatMap(a=>a.R)])for(let i=1;i<r[2].length;i++){const [a,b]=[r[2][i-1],r[2][i]],m=r[1]/2;for(let x=Math.floor((Math.min(a[0],b[0])-m)/50);x<=(Math.max(a[0],b[0])+m)/50;x++)for(let z=Math.floor((Math.min(a[1],b[1])-m)/50);z<=(Math.max(a[1],b[1])+m)/50;z++){const c=x+','+z;if(!streets.has(c))streets.set(c,[]);streets.get(c).push([r,i])}}
- const across=new Map();for(const q of [...cells.values()].flat()){const [x,z,kind,name]=q
-  if(level.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)||(CITY.rails.over||[]).some(([a,b])=>part(a,b,x,z)[0]<16))continue
+ const across=new Map();for(const [x,z,kind,name] of middle){
+  if(CITY.inDip?.(x,z)||level.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)||(CITY.rails.over||[]).some(([a,b])=>part(a,b,x,z)[0]<16))continue
   for(const [r,i] of streets.get(Math.floor(x/50)+','+Math.floor(z/50))||[]){const [d,t]=part(r[2][i-1],r[2][i],x,z);if(d>r[1]/2-.3||t<0&&i===1||t>1&&i===r[2].length-1)continue
    const k=(r[0]||'street')+kind+Math.round(x/40)+','+Math.round(z/40);if(!across.has(k))across.set(k,{what:r[0]||'a street without a name',x:+x.toFixed(1),z:+z.toFixed(1),hit:0,kind,name,street:true});across.get(k).hit++;break}}
  out.push(...across.values())
