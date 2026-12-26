@@ -82,7 +82,8 @@ const RUNS=[
  [R,[[1278.2,13],[1273.9,13]],[[1273.3,...white],[1284.8,...bg()],[1292,...white],[1317,...bg(WHITE)],[1322,...white],[1331,...hd(1.7)],[1339.4]],[[1341.8,16],[1342.8,20.4],[1330,20.4]]],
  [R,[[1360.4,17],[1357,16.2]],[[1353.4,...w(1.5,WHITE,{top:.6})],[1372,...bg()],[1376,...w(1.5,WHITE,{top:.6})],[1386,...white],[1403,...g(0x5a4a3a)],[1407,...white],[1453,...g(0xd9b23c,1.8)],[1454.4,...white],[1464,...timber],[1474,...hd(1.8)],[1486.4]],[[1486.6,23],[1482.4,23]]]]
 // from the parking places under the palms to the gardens behind them: low brick between the side streets
-const LOTS=[[[-1,746.3,28.8],[-1,746.5,26],[-1,768,26],[-1,790.8,26],[-1,789.6,34.8]],[[-1,801.4,45.6],[-1,804.8,26],[-1,836,26],[-1,868,26],[-1,868,23]],
+// (the wall round the car park of the Foresters Arms is in city/newlands-forries.js)
+const LOTS=[[[-1,801.4,45.6],[-1,804.8,26],[-1,836,26],[-1,868,26],[-1,868,23]],
  // and the low wall of the Imhoff grounds, on round the corner of Alcis Road
  [[-1,1244.6,8.5],[-1,1260.4,8.6],[-1,1263.4,15.6]]]
 const LINES=[]
@@ -93,14 +94,14 @@ for(let [S,from,along,to] of RUNS){
   let n=k[1]==='gate'||k[1]==='house'?1:max(1,ceil((next[0]-k[0])/12));for(let j=0;j<n;j++){let s=k[0]+(next[0]-k[0])*j/n;out.push([...spot(s,S.wall(s)*o),...k.slice(1)])}})
  for(let q of to)out.push([...spot(q[0],q[1]*o),...solid(last)])
  LINES.push(out.map((q,i)=>i<out.length-1?q:q.slice(0,2)))}
-for(let l of LOTS){let look=l===LOTS[2]?low(0xd9d3c6,.75):w(.75,0x9a5f45,{brick:1});LINES.push(l.map(([k,s,o],i)=>i<l.length-1?[...spot(s,k*o),...look]:spot(s,k*o)))}
+for(let l of LOTS){let look=l===LOTS[1]?low(0xd9d3c6,.75):w(.75,0x9a5f45,{brick:1});LINES.push(l.map(([k,s,o],i)=>i<l.length-1?[...spot(s,k*o),...look]:spot(s,k*o)))}
 const GATES=RUNS.flatMap(([S,,along])=>along.flatMap((k,i)=>k[1]==='gate'?[[S,k[0],along[i+1][0]]]:[])),gateAt=(S,s,m)=>GATES.some(([T,a,b])=>T===S&&s>a-m&&s<b+m)
 // the map's walls along the side streets give way to these as far as the houses at the corners
 const DROP=[[L,121,16.4],[L,134,26.2],[L,201,21.2],[L,214,17.6],[R,208,25],[R,222,29.6],[R,314,24],[R,326,22.2],[L,420,24],[L,433,21.6],[L,461,17.8],[L,473,13],[R,560,21.4],[R,570,22.8],[L,689,11.9],[R,684,24],[L,700,21],[L,734,18.4],[L,746,27.2],[L,790,34],[L,806,45],[R,783,23.4],[L,991,27],[L,1006,20],[R,1261,21.6],[L,1277,19.6],[R,1274,14],[R,1342,22],[R,1357,18.2],[L,1456,25],[L,1470,12.2],[R,1486,24.2]]
 
 // ---------------------------------------------------------------- the ground, from the bottom up
-const ROAD=0,PAVED=2,TAR=4,GREYBRICK=5,LAWN=7,EARTH=8,GRAVEL=13
-const FORECOURTS=[[R,506,540.4,20,GREYBRICK],[R,815,857,8.4,TAR]] // the shops at Governor's Lane, and the BP, whose own paving lies on top
+const ROAD=0,RED=2,PAVED=2,TAR=4,GREYBRICK=5,LAWN=7,EARTH=8,GRAVEL=13
+const FORECOURTS=[[R,502,521.4,29.4,RED],[R,521.4,540.4,20,GREYBRICK],[R,815,857,8.4,TAR]] // Ou Meul and the shop beside it at Governor's Lane, and the BP, whose own paving lies on top
 let made=null
 function ground(){
  let strip=(S,a,b,f,h,surface)=>{let F=typeof f==='number'?()=>f:f,H=typeof h==='number'?()=>h:h,at=stations(a,b,F,H);return CITY.lay.strip(at.map(s=>spot(s,F(s)*S.side)),at.map(s=>spot(s,H(s)*S.side)),surface)}
@@ -109,7 +110,7 @@ function ground(){
  for(let S of [L,R]){out.push(strip(S,START,END,0,S.wall,EARTH),strip(S,START,END,S.inner,S.outer,TAR))
   for(let [T,a,b,o,surface] of FORECOURTS)if(T===S)out.push(strip(S,a,b,S.kerb,o,surface))
   for(let [T,a,b] of GATES)if(T===S&&a>START&&b<END)out.push(strip(S,a-.2,b+.2,S.kerb,s=>S.wall(s)+2.4,hash(a,b)<.5?TAR:PAVED))}
- out.push(strip(L,770,774.6,3,9,TAR),strip(L,846,850.6,3,9,TAR)) // the ways into the parking places
+ out.push(strip(L,773,778,3,26,TAR),strip(L,846,850.6,3,9,TAR)) // the ways into the parking places
  for(let q of STREETS)out.push(CITY.lay.strip(even(q.low,q.S),even(q.high,q.S),ROAD),strip(q.S,q.low[0][0],q.high[0][0],q.S.kerb(q.s)-.8,s=>q.S.kerb(s)+.02,ROAD),strip(q.S,q.low[0][0]+1.3,q.high[0][0]-1.3,q.S.kerb(q.s)-.8,s=>q.S.kerb(s)+.25,ROAD))
  for(let S of [L,R])out.push(strip(S,START,END,-.4,S.kerb,ROAD))
  return out.flat()}
@@ -132,7 +133,7 @@ function bays(){
  places=[];for(let [S,a,b] of [[L,500,544],[L,554,594],[L,602,658],[L,666,678],[R,513,540],[R,573,581],[R,588,600]])for(let n=max(1,floor((b-a)/6)),i=0;i<n;i++){let s=a+3+i*6;places.push({s,side:S.side,o:S.side*(S.kerb(s)-1.05),end:i===n-1})}
  return places}
 // nose in on the gravel under the palms, in front of the shops and beside the wall at Avenue La Caille
-const NOSED=[[-1,753,17,.1,8,2.9],[-1,812,18,-.1,11,2.9],[1,511.5,15.4,0,4,2.8]]
+const NOSED=[[-1,753,16.4,.1,7,2.9],[-1,812,18,-.1,11,2.9],[1,504.2,22.4,0,2,2.8],[1,514.4,22.4,0,2,2.8]]
 
 // ---------------------------------------------------------------- trees, lamps and what grows in the verges
 const OAK={bark:0x74614c,low:.42,limbs:6,twigs:2,leaf:[0xc3d983,0xa9c56c,0xd3e494,0x97b45c]},PLANE={bark:0x9b8a70,low:.46,limbs:5,twigs:2,leaf:[0xd6e892,0xbfd87e,0xe2eea2]}
@@ -140,10 +141,10 @@ const LAMPS=[];for(let s=128;s<1480;s+=36){let n=s;while(gapped(n,2.5)||gateAt(R
 const TREES=[];for(let S of [L,R])for(let s=S===L?26:108,n=0;s<END-3;n++){
  let k=((n*.618034+(S===L?0:.37))%1),step=8.6+3.4*k,at=s+step*.2;s+=step
  let r=S.inner(at)-S.kerb(at)
- if(at>START&&(r<1.5||mouthAt(S,at,2.6))||at<START&&S===R||gateAt(S,at,1.5)||FORECOURTS.some(q=>q[0]===S&&at>q[1]-1&&at<q[2]+1)||S===R&&LAMPS.some(l=>abs(l-at)<1.6)||S===L&&(abs(at-772)<4||abs(at-848)<4)||abs(at-1046)<8)continue
+ if(at>START&&(r<1.5||mouthAt(S,at,2.6))||at<START&&S===R||gateAt(S,at,1.5)||FORECOURTS.some(q=>q[0]===S&&at>q[1]-1&&at<q[2]+1)||S===R&&LAMPS.some(l=>abs(l-at)<1.6)||S===L&&(abs(at-775.5)<4.2||abs(at-848)<4)||abs(at-1046)<8)continue
  let big=[[877,L],[925,R],[1192,L],[1192,R],[1416,L]].some(([t,T])=>T===S&&abs(t-at)<5.5),h=big?18.5:12.5+4.5*((k*7.31)%1),plane=at>1395&&at<1460||(k*3.7)%1<.22
  TREES.push([at,S.side*(at<START?6.6:S.kerb(at)+(big?1.35:1.05+.5*((k*5.3)%1))),h,h*(.86+.16*((k*11.7)%1)),plane,big])}
-const PALMS=[[409,-13.4,7],[756,-13,8.5],[781,-12,7.5],[818,-13.5,9],[836,-12.6,8],[856,-13.8,8.6],[1476,-12.6,9.5],[1478.5,10.4,8]]
+const PALMS=[[409,-13.4,7],[749.5,-22.5,8.5],[762.5,-23,9],[770,-23,8],[818,-13.5,9],[836,-12.6,8],[856,-13.8,8.6],[1476,-12.6,9.5],[1478.5,10.4,8]]
 
 const K=CITY.kit([0,0],[1,0],{sparse:1}) // on the map itself: d is x, o is z
 const PLANTED=TREES.map(([s,o,h,wide,plane,big])=>{let [x,z]=spot(s,o),lean=(big?1.6:1.1)*-sign(o)
@@ -157,10 +158,10 @@ const BEDS=[];for(let S of [L,R])for(let s=START+8;s<END-14;s+=12){let k=hash9(s
 function hash9(x){let s=sin(x*127.1)*43758.5453;return s-floor(s)}
 function bed([S,s,k]){
  let U=way(s),k9=CITY.kit(spot(s),U,{sparse:1}),a=S.kerb(s)+.45,b=S.inner(s)-.35
- for(let d=-6;d<6;d+=3){let m=s+d+1.5;if(mouthAt(S,m,2)||gateAt(S,m,1.8)||TREES.some(t=>t[1]*S.side>0&&abs(t[0]-m)<1.9)||FORECOURTS.some(q=>q[0]===S&&m>q[1]-2&&m<q[2]+2)||S===L&&(abs(m-772)<4||abs(m-848)<4))continue
+ for(let d=-6;d<6;d+=3){let m=s+d+1.5;if(mouthAt(S,m,2)||gateAt(S,m,1.8)||TREES.some(t=>t[1]*S.side>0&&abs(t[0]-m)<1.9)||FORECOURTS.some(q=>q[0]===S&&m>q[1]-2&&m<q[2]+2)||S===L&&(abs(m-775.5)<4.2||abs(m-848)<4))continue
   k9.bed(d,d+3,(b-(b-a)*(.5+.3*hash9(m)))*S.side,b*S.side,k>.7?.62:.42,k>.7?BLOOM:IVY)}}
 // short timber posts that keep cars off the verge
-const POSTS=[];for(let [a,b] of [[520,690],[748,866]])for(let s=a;s<b;s+=2.6)if(!mouthAt(L,s,.6)&&!gateAt(L,s,1)&&abs(s-772.3)>3.2&&abs(s-848.3)>3.2)POSTS.push([s,L.inner(s)-.35])
+const POSTS=[];for(let [a,b] of [[520,690],[748,866]])for(let s=a;s<b;s+=2.6)if(!mouthAt(L,s,.6)&&!gateAt(L,s,1)&&abs(s-775.5)>3.4&&abs(s-848.3)>3.2)POSTS.push([s,L.inner(s)-.35])
 const post=([s,o])=>{let [x,z]=spot(s,-o);pole(0x6f563c,x,.24,z,.17,.68,.17);furniture.push([x,z,x,z,.09,false])}
 
 // ---------------------------------------------------------------- the street for the drivers and the maps
@@ -200,7 +201,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  for(let [k,a,o,t,n,step] of NOSED)for(let i=0;i<n;i++)if(hash(a+i,o)<.62)car(a+i*step,k*o,PI/2+t+(hash(o,a+i)<.3?PI:0))
  old('walls',(s,o)=>DROP.some(([S,t,to])=>S.side*o>0&&abs(s-t)<7&&abs(o)<to)||s>95&&s<END&&abs(o)<11)
  // nothing of the map's own grows on the road, the verge, the path or in a wall
- data.trees=(data.trees||[]).filter(r=>{let [s,o]=back(r[0],r[1]);return !(s>20&&s<END&&abs(o)<(s<START?o<0?10.6:0:sideOf(o).wall(s)+.8))&&!(o<0&&o>-26.6&&s>746&&s<868)&&!(o>0&&o<21&&s>505&&s<541)&&fromWall(r[0],r[1])>1.3})
+ data.trees=(data.trees||[]).filter(r=>{let [s,o]=back(r[0],r[1]);return !(s>20&&s<END&&abs(o)<(s<START?o<0?10.6:0:sideOf(o).wall(s)+.8))&&!(o<0&&o>-26.6&&s>746&&s<868)&&!(o>0&&(o<21&&s>505&&s<541||o<30&&s>500&&s<521.5))&&fromWall(r[0],r[1])>1.3})
  data.trees.push(...PLANTED.filter(mine).map(q=>[...q]));for(let [s,o,h] of PALMS){let q=spot(s,o);if(mine(q))data.trees.push([...q,1,h])}
  data.local=[...(data.local||[]),...PARTS.filter(mine)]})
 // The plots at the corners of Kildare Road are laid out with the houses of that street. Their walls come forward to this one's:
@@ -208,5 +209,5 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
 const MEET=[[-2.41,-7.5,697.4,R.wall(697.4)],[-3.01,-20.02,710.4,R.wall(710.4)],[-1.41,7.5,682.6,R.wall(682.6)],[.99,4.9,685,11.4],[-1.11,11.4,678.6,R.wall(678.6)]]
 const meet=b=>{for(let l of b.lines)for(let q of l){let to=MEET.find(m=>m[0]===q[0]&&m[1]===q[1]);if(!to)continue
  let [x,z]=spot(to[2],to[3]),u=x-b.O[0],v=z-b.O[1];q[0]=u*b.U[0]+v*b.U[1];q[1]=v*b.U[0]-u*b.U[1];if(to[2]===697.4&&q[3]?.face)q.splice(2,2,...IRON)}}
-CITY.newlandsRoad={spot,back,heading,meet,L,R}
+CITY.newlandsRoad={spot,back,heading,meet,L,R,GATES}
 }

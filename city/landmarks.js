@@ -466,9 +466,9 @@ function boulevardGarage(p){
  flat(p,H,0x8f8f8b);for(let i=0;i<6;i++){let a=-112+i*9.6;for(let [b0,b1] of [[-136,-118],[-115,-97]])hip(f,a,a+9.2,b0,b1,H,3.4,0x4c5257,21,0,0,PODIUM)}}
 
 // words on a wall: `f` stands on the wall with b into the building
-function words(text,f,a,y,w,h,colour='#f4f4f0',back=null){
+function words(text,f,a,y,w,h,colour='#f4f4f0',back=null,font='700 # Arial'){ // font: # stands for its size
  let c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);let g=c.getContext('2d');if(back){g.fillStyle=back;g.fillRect(0,0,c.width,c.height)}
- g.fillStyle=colour;g.textAlign='center';g.textBaseline='middle';g.font=`700 ${c.height*(back?.55:.8)}px Arial`;g.fillText(text,512,c.height*.53,back?940:1010)
+ g.fillStyle=colour;g.textAlign='center';g.textBaseline='middle';g.font=font.replace('#',c.height*(back?.55:.8)+'px');g.fillText(text,512,c.height*.53,back?940:1010)
  let t=CITY.drawnOnce(new T.CanvasTexture(c));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;let [x,z]=f.at(a,-.14),o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:t,transparent:!back,alphaTest:back?0:.3,roughness:.6}));o.position.set(x,Y+y,z);o.rotation.y=Math.atan2(f.uz,-f.ux);o.userData.still=true;plaques.add(o)}
 // a straight bar between two points
 function bar(p,q,w,colour){let d=unit(p.map((v,i)=>q[i]-v)),s=unit(cross(d,Math.abs(d[1])>.95?[1,0,0]:up)),t=cross(s,d),o=(e,i,j)=>e.map((v,k)=>v+(s[k]*i+t[k]*j)*w/2)
