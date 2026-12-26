@@ -283,7 +283,7 @@ function around(s,h,dt){
  s.nx=s.nz=s.ax=s.az=s.high=0;s.ny=1;let u=0,w=0
  if(!inside_){u=(gnd(X+.4,Z)-gnd(X-.4,Z))/.8;w=(gnd(X,Z+.4)-gnd(X,Z-.4))/.8;if(Math.abs(u)>1.2||Math.abs(w)>1.2)u=w=0 // an edge, and no slope
   if(flat){let l=Math.sqrt(1+u*u+w*w);s.nx=-u/l;s.ny=1/l;s.nz=-w/l}else if(hypot(u,w)>.03){s.ax=-G*u;s.az=-G*w}}
- let floorAt=(a,b,y)=>inside_?-1e3:as(flat?base+y:GROUNDED,()=>footing(a,b))-base-(flat?0:land9(a,b))
+ let floorAt=(a,b,y)=>inside_?-base:as(flat?base+y:GROUNDED,()=>footing(a,b))-base-(flat?0:land9(a,b))
  if(!flat&&(s.lookedX===undefined||hypot(X-s.lookedX,Z-s.lookedZ)>.4||s.looked!==base)){s.lookedX=X;s.lookedZ=Z;s.looked=base;s.plain=[[x0-.5,z0-.5],[x1+.5,z0-.5],[x0-.5,z1+.5],[x1+.5,z1+.5],[X,Z]].every(([a,b])=>Math.abs(floorAt(a,b,0))<.012)}
  if(flat)s.plain=false
  if(!s.plain){
