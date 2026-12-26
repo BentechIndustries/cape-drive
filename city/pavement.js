@@ -28,7 +28,8 @@ CITY.median=(x,z)=>!!strip(x,z)
 
 const side=(a,b,x,z)=>(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])
 const crosses=(p,q,[x,z,u,v])=>side(p,q,x,z)*side(p,q,u,v)<0&&side([x,z],[u,v],...p)*side([x,z],[u,v],...q)<0
-const within=(x,z,m,[X,Z,u,v,r=0])=>{let dx=u-X,dz=v-Z,t=clamp(((x-X)*dx+(z-Z)*dz)/(dx*dx+dz*dz||1),0,1);return hypot(x-X-t*dx,z-Z-t*dz)<m+r}
+const within=(x,z,m,[X,Z,u,v,r=0])=>{let R=m+r;if(x<X-R&&x<u-R||x>X+R&&x>u+R||z<Z-R&&z<v-R||z>Z+R&&z>v+R)return false // well beside it
+ let dx=u-X,dz=v-Z,t=clamp(((x-X)*dx+(z-Z)*dz)/(dx*dx+dz*dz||1),0,1);return hypot(x-X-t*dx,z-Z-t*dz)<m+r}
 // walls: garden walls. solids: everything else that has been built there so far. Both as [x, z, u, v, thickness].
 // gateway: is a place in front of a gate? Gives {x, z, r, moved, shelter}: r is the way the road runs with the thing on its left, or null where there is no room.
 CITY.kerbside=(kind,x,z,{walls=[],solids=[],placed=[],gateway,shelter=false}={})=>{

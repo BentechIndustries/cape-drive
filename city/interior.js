@@ -240,13 +240,16 @@ function moveSteps(dt){
 // ---------------------------------------------------------------- shoppers: the people of the city, on paths of their own
 function crowd(){
  let walk_=(f,s0,s1,t,y,n)=>{let l=Math.abs(s1-s0),path=[];for(let i=0;i<=l;i++)path.push(f.at(s0+(s1-s0)*i/l,t));for(let i=0;i<n;i++)person_(path,Math.floor(rand()*(path.length-1)),y)}
- let person_=(path,leg,y)=>{let [x,z]=path[leg],h={x,z,r:rand()*6,homeX:x,homeZ:z,path,leg,homeLeg:leg,along:0,span:0,dir:rand()<.5?-1:1,step:rand()*6,speed:.7+rand()*.55,run:false,scale:.93+rand()*.14,rag:null,up:y,q:Array.from({length:15},()=>new V())}
+ let person_=(path,leg,y)=>{let [x,z]=path[leg],h={x,z,r:rand()*6,homeX:x,homeZ:z,path,leg,homeLeg:leg,along:0,span:0,dir:rand()<.5?-1:1,step:rand()*6,speed:.7+rand()*.55,run:false,scale:.93+rand()*.14,rag:null,up:y,homeUp:y,q:Array.from({length:15},()=>new V())}
   h.idle=rand()<.12;dressWalker(h);shoppers.push(h);return h}
  place.crowd({walk_,person_})
- for(let [x,z,y,r] of SEATS)if(hash(x,z)<(y?.35:.42)){let h={x,z,r,homeX:x,homeZ:z,span:0,dir:1,step:rand()*6,speed:0,run:false,idle:true,rest:'seat',bent:3,scale:.95+rand()*.08,rag:null,up:y,q:Array.from({length:15},()=>new V())};dressWalker(h);shoppers.push(h)}
+ for(let [x,z,y,r] of SEATS)if(hash(x,z)<(y?.35:.42)){let h={x,z,r,homeX:x,homeZ:z,span:0,dir:1,step:rand()*6,speed:0,run:false,idle:true,rest:'seat',bent:3,scale:.95+rand()*.08,rag:null,up:y,homeUp:y,q:Array.from({length:15},()=>new V())};dressWalker(h);shoppers.push(h)}
  for(let i=1;i<stepsOf.length;i+=2)for(let n=0;n<3;n++){let e=stepsOf[i],[x,z]=e.f.at(e.foot,e.t),h=person_([[x,z],[x+1,z]],0,e.low);h.idle=false;h.ride={e,p:(n+rand()*.6)/3}}
  for(let h of shoppers){h.rank=rand();CITY.who?.wear(h,CITY.who.person(h.x,h.z,{mall:1}))} // the people of that suburb
  guardsIn();watch=CITY.watch({place,scene,steps:stepsOf,guards,say})}
+// Someone who runs, fights or looks on: over the floor at their own height, up and down the steps of an escalator, and never
+// out over an opening. CITY.combat.live alone leaves them at the height where they started
+const onFeet=(h,dt)=>CITY.climbers.move(h,dt,()=>null)
 // Round and round an escalator pair: up on one side, across the top, down on the other. Both ends reach 1.9 m past the steps.
 const PAST=1.9,LANE=.58
 function rideOn(h,dt){
@@ -255,7 +258,7 @@ function rideOn(h,dt){
  let [x,z]=e.f.at(e.foot+e.dir*along,e.t+side-LANE) // the lane going up is on the same side whichever way the pair faces
  let ahead_=people.some(o=>o.ride?.e===e&&o!==h&&((o.ride.p-h.ride.p+1)%1)*loop<.75)||hypot(x-person.x,z-person.z)<1.1&&Math.abs(h.up-onfoot.hero.y)<1.5&&!on
  if(!ahead_)h.ride.p=(h.ride.p+dt*(on?.55:1)/loop)%1
- h.idle=on;h.speed=1;h.up=e.rise(clamp(along,0,e.l))+(on?.02:0)
+ h.idle=on;h.speed=1;h.up=h.homeUp=e.rise(clamp(along,0,e.l))+(on?.02:0)
  if(!ahead_||h.r===undefined)h.r=Math.atan2(x-h.x,z-h.z)||h.r
  h.x=h.homeX=x;h.z=h.homeZ=z}
 
@@ -350,8 +353,8 @@ const site={
    let about=people.filter(h=>h.guard||h.rank<share||h.rag||h.brawl).map(h=>[far(h),h]).filter(q=>q[0]<100).sort((a,b)=>a[0]-b[0]).slice(0,MOST_DRAWN)
    CITY.bodies.step(about.map(o=>o[1]),dt)
    for(let [,h] of about){
-    if(h.brawl){(h.move||CITY.combat.live)(h,dt);watch.arms(h);drawWalker(h);continue}
-    if(h.rag){integrateRag(h,dt);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.leg=h.homeLeg;h.along=0;pose(h)}}
+    if(h.brawl){(h.move||onFeet)(h,dt);watch.arms(h);drawWalker(h);continue}
+    if(h.rag){integrateRag(h,dt);if(h.rag.age>8&&hypot(h.homeX-person.x,h.homeZ-person.z)>5){h.rag=null;h.x=h.homeX;h.z=h.homeZ;h.up=h.homeUp??h.up;h.leg=h.homeLeg;h.along=0;pose(h)}}
     else if(h.guard&&watch.act(h,dt))h.acted=clock_;
     else{if(h.ride&&!h.hit)rideOn(h,dt);if(h.rest||h.idle||h.hit)h.step+=dt;else if(h.ride){}else if(stroll(h,dt,Math.abs((h.up||0)-onfoot.hero.y)<1.5?player:{x:1e9,z:1e9}))h.step+=dt*6.3;pose(h)}
     if(h.guard)watch.arms(h)

@@ -301,7 +301,7 @@ build(()=>{
 const flag=[[3466,-861],...front(0).slice(1),[3483.3,-888.8],[3490.1,-892.4],[3498.7,-895.2],[3508.8,-896.3],[3519.2,-895.1],[3527.9,-892.2],[3535.6,-887.9],[3542.1,-882.5],[3547.3,-876.2],[3557,-875],[3560,-866],[3561.5,-860],[3562.3,-855],[3562.3,-846.8],[3557,-836],[3556,-825],[3552,-818.5],[3548,-814],[3543,-809],[3537,-804.5],[3530,-801],[3524,-799.3],[3518,-798.3],[3507.8,-797.8],[3489,-798.5],[3466.8,-801],[3463.4,-825],[3460.6,-849],[3461,-857.8]]
 // slabs of pale stone chips, with joints that run every way: a pattern of cells round scattered points
 const chipMat=paint(picture(1024,1024,(g,w)=>{let n=7,seed=Array.from({length:n*n},(_,i)=>[(i%n+.15+rand()*.7)*w/n,(Math.floor(i/n)+.15+rand()*.7)*w/n,rand()]),I=g.createImageData(w,w)
- for(let y=0;y<w;y++)for(let x=0;x<w;x++){let a=1e9,b=1e9,tone=0,cx=Math.floor(x*n/w),cy=Math.floor(y*n/w);for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){let u=cx+i,v=cy+j,q=seed[(v+n)%n*n+(u+n)%n],d=hypot(q[0]+Math.floor(u/n)*w-x,q[1]+Math.floor(v/n)*w-y);if(d<a){b=a;a=d;tone=q[2]}else if(d<b)b=d}
+ for(let y=0;y<w;y++)for(let x=0;x<w;x++){let a=1e9,b=1e9,tone=0,cx=Math.floor(x*n/w),cy=Math.floor(y*n/w);for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){let u=cx+i,v=cy+j,q=seed[(v+n)%n*n+(u+n)%n],e=q[0]+Math.floor(u/n)*w-x,f=q[1]+Math.floor(v/n)*w-y,d=Math.sqrt(e*e+f*f);if(d<a){b=a;a=d;tone=q[2]}else if(d<b)b=d}
   let v=(146+tone*15+rand()*26-13)*(.8+.2*Math.min(1,(b-a)/3.2)),o=4*(y*w+x);I.data[o]=v;I.data[o+1]=v*.975;I.data[o+2]=v*.925;I.data[o+3]=255}g.putImageData(I,0,0)}))
 const roadMat=setts([126,127,129],.12,'#6c6d6e',2,16,16),darkMat=setts([92,93,95],.16,'#77756f',3,10,10),islandMat=setts([188,182,170],.07,'#9d978a',2,16,16),lineMat=setts([196,186,160],.08,'#8f897b',4,6,6)
 sheet(flag,.055,chipMat,15)
