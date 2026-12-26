@@ -102,6 +102,7 @@ bokaap
 camps-bay
 camps-bay-road
 camps-bay-corner
+victoria-road
 rondebosch
 rondebosch-main
 rondebosch-road
@@ -152,6 +153,8 @@ near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
 bowl-towers
 camps-beach
 atlantic
+roadside
+fynbos
 chapmans-peak
 houtbay-homes
 uct

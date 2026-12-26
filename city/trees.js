@@ -134,6 +134,36 @@ const plane=(()=>{
  for(let i=0;cards.length<150;i++){let y=.27+.71*((i*.618+.2)%1)**.75,a=i*2.39996,r=.47*Math.sqrt(Math.max(.05,1-((y-.58)/.45)**2))*(.55+.47*next());if(Math.sin(a*2+y*9)+Math.sin(a*3-y*14)>1.1)continue;cards.push([r*cos(a),y,r*sin(a),.21+.09*next()])}
  let leaves=foliage(cards.map(([x,y,z,k])=>[x,y,z,k,3,.6]),.34,map,true)
  seed=kept;return {trunk,leaves,stem:[[0,0,0,.03],...stem.slice(2,6)],limbs:limbs.map(l=>l.slice(0,4))}})()
+// Leaves of low bushes, in small clumps that are light on top and dark below. The left half of the picture is leaves from
+// edge to edge, for the body of a bush, and the right half one spray of them with sky round it, for what sticks out of it.
+function leafage(tones,{long=5,thin=2.2,clump=22,n=260}={}){ // tones: from the shade to the light
+ let W=256,cv=document.createElement('canvas');cv.width=2*W;cv.height=W;let b=cv.getContext('2d');b.lineCap='round'
+ let tuft=(x,y,r,light)=>{for(let i=0;i<r*r*.26;i++){
+  let a=next()*2*PI,d=Math.sqrt(next())*r,u=d*cos(a),v=d*sin(a),k=clamp(light-.46*v/r+(next()-.5)*.5,0,.999),q=-PI/2+(next()-.5)*2.6+.5*u/r
+  b.strokeStyle=tones[Math.floor(k*tones.length)];b.lineWidth=thin*(.7+.6*next());b.beginPath();b.moveTo(x+u,y+v);b.lineTo(x+u+long*cos(q),y+v+long*sin(q));b.stroke()}}
+ b.fillStyle=tones[0];b.fillRect(0,0,W,W);b.save();b.beginPath();b.rect(0,0,W,W);b.clip()
+ for(let i=0;i<n;i++){let x=next()*W,y=next()*W,r=clump*(.55+.7*next()),l=.2+.5*next();for(let u of [0,W,-W])for(let v of [0,W,-W])if(x+u>-r-9&&x+u<W+r+9&&y+v>-r-9&&y+v<W+r+9)tuft(x+u,y+v,r,l)}
+ b.restore()
+ for(let i=0;i<n*.34;i++){let a=next()*2*PI,d=Math.sqrt(next())*(84+20*sin(a*3+1)*sin(a*5)),r=clump*(.4+.55*next());tuft(W*1.5+d*cos(a),W/2+d*sin(a),Math.min(r,122-d),.28+.5*next())}
+ let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+// Light falls on the bush as a whole, whichever side of a leaf is seen
+const lit=m=>{let was=m.onBeforeCompile;m.onBeforeCompile=s=>{was(s);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;')};m.customProgramCacheKey=()=>'lit leaves';return m}
+// A bush as one mass: a lumpy dome 1 high and 1 across, and sprays that stand out of it. Light falls on it as on a round body.
+const DOME=[[0,.42],[.22,.5],[.5,.46],[.74,.35],[.91,.2],[1,0]]
+function mass(leaves,{sides=8,rings=4,cards=12,size=.46,lump=.17,shade=.34,grain=.5}={}){
+ let p=[],n=[],u=[],c=[],o=new T.Object3D(),v=new T.Vector3(),shift=[next()*9,next()*9]
+ let out=(a,y)=>{let k=y*(DOME.length-1)*.999,i=0;while(DOME[i+1][0]<y&&i<DOME.length-2)i++;let [h,r]=DOME[i],[H,R]=DOME[i+1];return (r+(R-r)*(y-h)/(H-h))*(1+lump*(sin(a*2+shift[0])*.6+sin(a*3+shift[1]+y*4)*.6+.5*sin(a*5+shift[0]*3-y*5)))}
+ let add=(x,y,z,s,t,k)=>{p.push(x,y,z);v.set(x,(y-.3)*.9+.12,z).normalize();n.push(v.x,v.y,v.z);u.push(s,t);let q=(shade+(1-shade)*clamp(y*1.35,0,1))*k;c.push(q,q,q)}
+ let heights=Array.from({length:rings+1},(_,i)=>sin(i/rings*PI/2)**1.15),at=(i,j)=>{let a=(i+(j%2)*.5)/sides*2*PI,r=out(a,heights[j]);return [r*cos(a),heights[j]*(1+.1*lump*sin(a*3+j)),r*sin(a)]}
+ for(let j=0;j<rings;j++)for(let i=0;i<sides;i++){
+  let q=[at(i,j),at(i+1,j),at(i,j+1),at(i+1,j+1)],w=.5*grain,h=grain,s=.01+(.48-w)*next(),t=.01+(.98-h)*next(),m=[[s,t],[s+w,t],[s,t+h],[s+w,t+h]],faces=j===rings-1?[[0,2,1]]:j%2?[[0,2,1],[1,2,3]]:[[0,2,1],[1,2,3]]
+  for(let f of faces)for(let k of f)add(...q[k],...m[k],.86)}
+ for(let i=0;i<cards;i++){
+  let y=.06+.82*((i*.618+.3)%1),a=i*2.39996+shift[0],r=out(a,y)*(.86+.2*next());v.set(cos(a),(y-.25)*1.5,sin(a)).normalize()
+  o.position.set(r*cos(a),y*(.94+.1*next()),r*sin(a));o.lookAt(o.position.x+v.x+(next()-.5)*.9,o.position.y+v.y+(next()-.5)*.9,o.position.z+v.z+(next()-.5)*.9);o.rotateZ((next()-.5)*1.4);o.scale.setScalar(size*(.75+.5*next())*(1.08-.42*y*y));o.updateMatrix()
+  let q=[[0,0],[1,0],[1,1],[0,1]].map(([s,t])=>[new T.Vector3(s-.5,t-.5,0).applyMatrix4(o.matrix),.5+.5*s,t]);for(let k of [0,1,2,0,2,3])add(q[k][0].x,Math.max(q[k][0].y,-.05),q[k][0].z,q[k][1],q[k][2],1.08)}
+ let g=new T.BufferGeometry();for(let [k,a,s] of [['position',p,3],['normal',n,3],['uv',u,2],['color',c,3]])g.setAttribute(k,new T.Float32BufferAttribute(a,s))
+ materials.set(g,leaves);foliageSet.add(g);return g}
 
 const tone=(x,z,dull=.14)=>new T.Color().setHSL(.2+.06*hash(x,z),dull,.82+.2*hash(z,x))
 CITY.plants={
@@ -172,5 +202,8 @@ CITY.plants={
  [LIMBS](x,z,h,w){if(fitsUnder(x,z,h,w*.45))(kit??=CITY.kit([0,0],[1,0],{sparse:1})).tree(x,z,{h,w,low:.3,round:1,limbs:6,thick:h*.034,bark:0x93887a,leaf:BROAD})}}
 const BROAD=[0xcbd08c,0xb4bb74,0xdadda0,0xa3ab66]
 let tuft=null,kit=null
-CITY.leaves={tufts,needles,foliage,umbrella,ring,tone,next,beside,near,wood,plane:plane.leaves}
+// olive scrub of the slopes, and the greener bush of ravines and roadsides
+const scrubLeaf=lit(leafMat(leafage(['#25250f','#3a3a1d','#50502b','#68673b','#807d4d','#99946a'],{long:5,thin:1.9,clump:20})))
+const bushLeaf=lit(leafMat(leafage(['#141b0a','#25300f','#38461a','#4d5d27','#647437','#7f8d4f'],{long:6,thin:2.8,clump:26,n:220})))
+CITY.leaves={tufts,needles,foliage,leafage,lit,mass,scrubLeaf,bushLeaf,umbrella,ring,tone,next,beside,near,wood,plane:plane.leaves}
 }

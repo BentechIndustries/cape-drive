@@ -3,6 +3,7 @@
 // by tools/city.py. city/city.js loads the buildings near the player once the game is running.
 const CITY={areas:[],land:null,
  edits:[], // changes to the tables, made before the page reads them
+ levels:[], // (land, width) => ... to level ground once all the measured heights are in
  heights:[[2822,1308,16.6],[2822,1322,16.6],[2822,1336,16.6],[2836,1308,16.6],[2836,1322,16.6],[2836,1336,16.6],[2836,1350,16.6],[2850,1308,16.6],[2850,1322,16.6],[2850,1336,16.6],[2850,1350,16.6],[2864,1322,16.6],[2864,1336,16.6],[2864,1350,16.6],[2864,1364,16.6],[2878,1336,16.6],[2878,1350,16.6],[2878,1364,16.6],[2892,1350,16.6],[2892,1364,16.6],[2906,1378,18.35],[2906,1392,18.35],[2906,1406,18.35],[2920,1238,17.3],[2920,1252,17.3],[2920,1378,18.35],[2920,1392,18.35],[2920,1406,18.35],[2920,1420,18.35],[2934,1224,17.3],[2934,1238,17.3],[2934,1252,17.3],[2934,1266,17.3],[2934,1378,18.35],[2934,1392,18.35],[2934,1406,18.35],[2934,1420,18.35],[2948,1224,17.3],[2948,1238,17.3],[2948,1252,17.3],[2948,1266,17.3],[2948,1392,18.35],[2948,1406,18.35],[2948,1420,18.35],[2962,1238,17.3],[2962,1252,17.3],[2976,1322,18.05],[2976,1336,18.05],[2990,1308,18.05],[2990,1322,18.05],[2990,1336,18.05],[3004,1308,18.05],[3004,1322,18.05],[3004,1336,18.05]], // ground heights set by hand, [x,z,height] on the points of the grid. These lay the ponds of the Company's Garden level
  area(a){this.areas.push(a);a.R.forEach(this.circle);this.number()},streetCount:0,
  // every street has a number of its own. Whoever adds rows to a table has them numbered again
@@ -61,6 +62,7 @@ const CITY={areas:[],land:null,
     if(++i===a.w){i=left=over=0;j++}}}
   this.levelPonds(land,W)
   for(let [X,Z,y] of this.heights)land[Math.round((Z-z)/14)*W+Math.round((X-x)/14)]=y
+  for(let level of this.levels)level(land,W)
   this.width=W},
  // The heights know nothing of the ponds, so the ground is brought to one level round each (city/ponds-data.js) and runs out
  // into the land as it was. A street beside a pond keeps its height: its kerb moves by no more than KERB metres.

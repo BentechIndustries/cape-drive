@@ -5,7 +5,7 @@
 // Loaded before city/city.js. It changes the squares as they load, so tools/city.py can make them again without losing it.
 // Gardens, streets and parks get fewer trees and more of the kinds that are common here: see commonKind().
 {
-const {PINE,OPEN,SLIM,BUSH,BENT,NORFOLK,PLANE}=CITY.kinds,{tufts,needles,foliage,umbrella,ring,tone,next,beside,near:close_,wood}=CITY.leaves
+const {PINE,OPEN,SLIM,BUSH,BENT,NORFOLK,PLANE}=CITY.kinds,{tufts,needles,foliage,lit,mass,scrubLeaf,bushLeaf,umbrella,ring,tone,next,beside,near:close_,wood}=CITY.leaves
 // Outlines in metres. `kind` is what stands there, `gum` says where bluegums stand instead.
 const never=()=>false
 const WOODS=[
@@ -21,9 +21,9 @@ const within=(x,z,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(
 // pines and bluegums, going by aerial pictures.
 const GROVE=[[3870,1945],[4065,1945],[4065,2165],[3930,2165],[3870,2075]] // between the drive and Crassula Avenue
 const DRIVE={kind:PINE,room:.5,gum:(x,z,h)=>h>12&&hash(x,z)<.4},BESIDE=75
-// Victoria Road under the Twelve Apostles, after Street View (September 2026): close bush by the road, milkwoods where the
-// canopy is higher, and thin gums in the plantations the map names above Llandudno and at Suikerbossie.
-const SLOPE={kind:BENT,room:.4},PLANTED={kind:SLIM,gum:(x,z)=>hash(x,z)<.35,room:.34}
+// Victoria Road under the Twelve Apostles, after Street View (September 2026): close bush by the road, milkwoods that are
+// leafy down to the ground where the canopy is higher, and thin gums in the plantations the map names above Llandudno and at Suikerbossie.
+const SLOPE={kind:BUSH,room:.5},PLANTED={kind:SLIM,gum:(x,z)=>hash(x,z)<.35,room:.34}
 const planted=(x,z)=>x>-3810&&x<-3200&&z>8860&&z<10280||x>-3645&&x<-3495&&z>8680&&z<8840||x>-3195&&x<-2360&&z>10320&&z<10650
 const LOW=6.5 // what the canopy map measures below this on the slopes is tall bush, not a tree
 const GARDEN=14 // metres round a building where trees stay as they are
@@ -51,8 +51,8 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let stood=[]
  wild.sort((a,b)=>b[0][3]*b[0][4]-a[0][3]*a[0][4])
  for(let [[x,z,,h,w],{kind,gum=never,room:apart=.46}] of wild){
-  let k=h<LOW?BUSH:gum(x,z,h)?2:kind,wide=k===BUSH?clamp(w,2.4,4.5):k===2||k===SLIM?clamp(w,5,h*.55):clamp(w*1.2,Math.min(7,h*.8),Math.min(14,h*.85)),room=k===BUSH?.62:apart
-  if(k===BUSH&&hash(x+3,z)>(area==='victoria'?.8:.25))continue // the slopes looked crowded with all of them
+  let k=h<LOW?BUSH:gum(x,z,h)?2:kind,wide=k===BUSH?clamp(w,2.4,h>LOW?h*1.3:4.5):k===2||k===SLIM?clamp(w,5,h*.55):clamp(w*1.2,Math.min(7,h*.8),Math.min(14,h*.85)),room=k===BUSH?.62:apart
+  if(k===BUSH&&h<LOW&&hash(x+3,z)>(area==='victoria'?.8:.25))continue // the slopes looked crowded with all of them
   if(stood.some(s=>hypot(s[0]-x,s[1]-z)<room*(s[2]+wide)))continue
   stood.push([x,z,wide]);keep.push([x,z,k,h,Math.round(wide*10)/10])}
  // It does the same in the streets.
@@ -67,7 +67,7 @@ const barkMap=(()=>{ // plates of grey-brown bark with dark cracks
 const ragged=foliage([...ring(4,.33,.7,.4,1,.3),...ring(6,.29,.81,.46,1),...ring(4,.17,.9,.48,.9,.8),[0,.95,0,.44,.6,.55]],.72,needles)
 const openTrunk=wood([[6,[[0,-.03,0,.033],[-.04,.4,.02,.025],[.03,.72,0,.018],[0,.94,0,.006]]],...[[.3,.13,.56],[-.29,.16,.6],[-.1,-.31,.55],[.17,-.2,.7]].map(([x,z,y])=>[3,[[0,y,.01,.01],[x,y+.15,z,.005]]])],barkMap)
 // low mountain bush, for the slopes and for what the canopy map measures as tall bush
-const bush=foliage([...ring(5,.24,.34,.62,1.9).map(q=>[...q.slice(0,5),1.1]),...ring(3,.12,.6,.6,1.5,.5).map(q=>[...q.slice(0,5),.9])],.1,tufts(['#4f6231','#5f7439','#6f8343','#7f8a52','#475a30','#8d8a5c'],190,10,8,3.8,11))
+const bush=mass(lit(leafMat(bushLeaf.map)),{sides:8,rings:4,cards:14,size:.42,lump:.2})
 
 // Norfolk Island pine: one level tier of branches above the other, with sky between them, and every branch turned up at its tip
 const tiers=(()=>{
@@ -95,6 +95,6 @@ Object.assign(CITY.plants,{
  [NORFOLK](x,z,h,w){let a=hash(x,z)*6.28,t=.16+h*.021,c=new T.Color(0x7d7062);bough(gumTrunk,c,x,-.3,z,x,h*.62,z,t);bough(gumTrunk,c,x,h*.6,z,x,h*.98,z,t*.55)
   shape(tiers,tone(x,z,.1),x,0,z,w,h,w,0,a);treeFoot(x,z,t/2,[[x,0,z,t*.5],[x,h*.6,z,t*.32]])},
  [BUSH](x,z,h,w){shape(bush,tone(x,z,.2),x,0,z,w*1.15,h*.62,w*1.15,0,hash(x,z)*6.28)}})
-// the bushes that move along with the player use the same shape, sunk a little because their middle is what gets placed
-{let low=bush.clone();low.translate(0,-.36,0);low.scale(1.45,1.3,1.45);let o=scrub.sets[0];o.geometry=low;o.material=leafMat(materials.get(bush).map)}
+// the bushes that move along with the player: low olive scrub like that under the Twelve Apostles
+{let leaves=lit(leafMat(scrubLeaf.map)),low=mass(leaves,{sides:7,rings:3,cards:9,size:.55,lump:.2});low.translate(0,-.3,0);let o=scrub.sets[0];o.geometry=low;o.material=leaves}
 }
