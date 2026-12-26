@@ -35,6 +35,7 @@ const STATIONS=[
  ['bp',7456,7710,{front:[7480,7705],long:1}],
  ['astron',9385,8172],['bp',8671,9573],['engen',8485,9577],['engen',7228,9781],['astron',8104,9880],['engen',8527,10490],['shell',7216,10912],['shell',9123,11722],
  ['bp',8676,12411],['total',7465,12760],['engen',5713,13046],['bp',9415,13286],['astron',7384,13446],['shell',6492,13653],
+ ['astron',-2284,14297,{front:[-2262,14284]}],['shell',-2360,13781,{front:[-2380,13783]}],['bp',-2625,13089,{front:[-2642,13089],long:1}],['engen',-3230,13867],
  ['astron',8728,3619],['engen',8742,3590],['astron',-493,5271],
 ]
 // Sea Point, along Main Road: the canopy as metres from the south end of the road and from its middle, see city/fronts.js.
