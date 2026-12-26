@@ -71,9 +71,20 @@ def ground():
 # the 14 m grid of ground heights: level behind the edge, deep in front of it. A point less than 4 m behind the edge
 # counts as water, or the slope between two points would stick out of the wall
 heights, line, was = [], LineString(edge), ground()
+
+
+def streets():
+    """Every street with its kerbs. A grid point beside one carries it as well, so there the ground stays as it is, and the bank goes down behind it."""
+    rows = json.loads(open(os.path.join(HERE, '..', 'city', 'houtbay.js'), encoding='utf8').read()[10:-2])['R']
+    return unary_union([LineString(q).buffer(w / 2 + 2, cap_style='flat') for _, w, q, *_ in rows if LineString(q).intersects(box(-3900, 14400, -3100, 15500))])
+
+
+STREETS = streets(); shapely.prepare(STREETS)
+carries = lambda x, z: STREETS.intersects(box(x - 13.9, z - 13.9, x + 13.9, z + 13.9))
 for x in range(-7440 + 14 * 255, -3100, 14):
     for z in range(-2500 + 14 * 1210, 15480, 14):
         p = Point(x, z); d = line.distance(p); inland = land.contains(p) and d >= 4
+        if carries(x, z): continue
         if any(q.buffer(6).contains(p) for q in FLOORS): heights.append([x, z, LEVEL]); continue
         if YARD.buffer(9).contains(p) and inland and was[(z + 2500) // 14, (x + 7440) // 14] < 3.2: heights.append([x, z, LEVEL]); continue
         if BEACH.contains(p) or not box(-3800, 14560, -3100, 15450).contains(p): continue
