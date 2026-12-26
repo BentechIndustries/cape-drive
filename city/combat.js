@@ -1423,7 +1423,7 @@ function grip(h){
 // Puts a baton in the right fist, along +y, or a knife, with its edge along +z, away from the palm. It hangs at the belt while both hands have hold of the player, see carry() in city/breakin.js
 function held(h,o){
  let k=h.scale,b=h.brawl;o.visible=true
- if(b&&(b.act==='drag'||h.baton&&b.draw&&clock-b.draw<DRAW[0])){let s=sin(h.yaw),c=cos(h.yaw);o.quaternion.setFromUnitVectors(upVector,gT.set(-.14*s,-1,-.14*c).normalize());o.position.copy(h.q[0]).add(gF.set(-BELT*c,.03,BELT*s).multiplyScalar(k))}
+ if(b&&(b.act==='drag'||h.caller||h.baton&&b.draw&&clock-b.draw<DRAW[0])){let s=sin(h.yaw),c=cos(h.yaw);o.quaternion.setFromUnitVectors(upVector,gT.set(-.14*s,-1,-.14*c).normalize());o.position.copy(h.q[0]).add(gF.set(-BELT*c,.03,BELT*s).multiplyScalar(k))}
  else{
   let on=lies(h);gT.copy(THUMB).multiplyScalar(cos(on)).addScaledVector(FINGERS,sin(on)).applyQuaternion(fRot[5]);gF.copy(FINGERS).multiplyScalar(cos(on)).addScaledVector(THUMB,-sin(on)).applyQuaternion(fRot[5])
   o.quaternion.setFromRotationMatrix(gM.makeBasis(gN.crossVectors(gT,gF),gT,gF))

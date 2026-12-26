@@ -4,7 +4,9 @@
 // CITY.witnesses
 //   call(x, z, done, cut)  one of those who saw what happened at x, z phones. done() when the police know, cut() when it was
 //                          broken off. False if there is nobody
-//   calling()              is anyone on the phone?
+//   ring(h, how)           h phones, whoever they are, and stands their ground. how: {at(), says: [first words, the rest], done, cut}, where at()
+//                          is what they look at. What they wear and carry stays on them, and a blow ends the call
+//   calling()              is anyone who saw something on the phone?
 //   step(dt), hush()       once a frame, and nobody is any longer
 CITY.witnesses=(()=>{
 const SEES=48,HEARS=20 // how far off somebody notices, in metres: who sees it, and who only hears it
@@ -28,25 +30,29 @@ function call(x,z,done,cut){
  let {brawl}=best,spot=!brawl?[best.x,best.z]:brawl.act==='watch'?brawl.spot:null // where their own walk was broken off
  let b=fight.involve(best,false);b.act='still';b.t=b.wait=0
  best.caller={b,x,z,spot,done,cut,t:-LOOKS,T:LONG[0]+Math.random()*(LONG[1]-LONG[0]),words:.4,said:0,up:0,told:false};best.move=talk;best.manner=phone;calls.add(best);return true}
+function ring(h,{at,says,done,cut}){
+ let b=h.brawl,{move,manner}=h;b.act='still';b.t=b.wait=b.arm=0
+ h.caller={b,at,says,done,cut,own:{move,manner},t:-LOOKS,T:LONG[0]+Math.random()*(LONG[1]-LONG[0]),words:.4,said:0,up:0,told:false}
+ h.move=talk;h.manner={...manner,bones:phone.bones,hold(h){manner?.hold?.(h);phone.hold(h)}};calls.add(h)}
 
 // ---------------------------------------------------------------- on the phone
 const mine=h=>!!h.caller&&h.brawl===h.caller.b&&!h.rag&&h.caller.b.act==='still'
-function end(h){let c=h.caller;h.caller=null;h.fists=0;if(h.move===talk)h.move=undefined;if(h.manner===phone)h.manner=undefined;calls.delete(h);if(c&&!c.told)c.cut?.()}
+function end(h){let c=h.caller;h.caller=null;h.fists=0;if(c?.own)Object.assign(h,c.own);if(h.move===talk)h.move=undefined;if(h.manner===phone)h.manner=undefined;calls.delete(h);if(c&&!c.told)c.cut?.()}
 function step(dt){
  let p=me(),[u,w]=walk?[vx,vz]:[carVX,carVZ]
  for(let h of calls){
   if(!mine(h)){end(h);continue} // knocked down, for one
   let c=h.caller,dx=h.x-p.x,dz=h.z-p.z,d=hypot(dx,dz)||.01;c.t+=dt
-  if(!c.told&&d<WARY[walk?0:1]&&(u*dx+w*dz)/d>1.8){c.b.act='flee';c.b.t=0;c.b.wait=0;end(h);continue}
-  if(c.t>c.words&&!c.told){c.words=c.t+2.5;CITY.tempers?.shout(h,c.said++?'call':'dial')}
+  if(!c.own&&!c.told&&d<WARY[walk?0:1]&&(u*dx+w*dz)/d>1.8){c.b.act='flee';c.b.t=0;c.b.wait=0;end(h);continue}
+  if(c.t>c.words&&!c.told){c.words=c.t+2.5;CITY.tempers?.shout(h,(c.says||['dial','call'])[c.said++?1:0])}
   if(!c.told&&c.t>=c.T){c.told=true;c.done()}
-  if(c.t>c.T+AFTER){end(h);if(c.spot&&hypot(h.x-c.spot[0],h.z-c.spot[1])<.3)fight.resume(h);else{c.b.act='flee';c.b.t=0}}}} // on with their walk, or away from here
+  if(c.t>c.T+AFTER){end(h);if(c.own)continue;if(c.spot&&hypot(h.x-c.spot[0],h.z-c.spot[1])<.3)fight.resume(h);else{c.b.act='flee';c.b.t=0}}}} // on with their walk, or away from here
 // in every frame that they are drawn: they turn to where it happened, the phone at the right ear and the other arm across
 const hand=new V3(),elbow=new V3()
 function talk(h,dt){
  if(!mine(h)){end(h);fight.live(h,dt);return}
- let c=h.caller,on=c.t>0&&c.t<c.T+AFTER*.5;c.up=clamp(c.up+(on?3:-3)*dt,0,1);c.b.t+=dt
- h.speed=1.2;h.run=false;fight.face(h,Math.atan2(c.x-h.x,c.z-h.z)+.25*sin(c.t*.9),dt,5);pose(h)
+ let c=h.caller,{x,z}=c.at?.()||c,on=c.t>0&&c.t<c.T+AFTER*.5;c.up=clamp(c.up+(on?3:-3)*dt,0,1);c.b.t+=dt
+ h.speed=1.2;h.run=false;fight.face(h,Math.atan2(x-h.x,z-h.z)+.25*sin(c.t*.9),dt,5);pose(h)
  if(!c.up)return
  let {q,body:B,scale:k}=h,r=h.yaw??h.r,s=sin(r),e=cos(r),up=ease(c.up),nod=.012*sin(c.t*5)
  let arm=(j,side,out,y,on_,bend)=>{hand.set(q[1].x+(side*out*e+s*on_)*k,q[1].y+(y+nod)*k,q[1].z+(-side*out*s+e*on_)*k).lerp(q[j+2],1-up);elbow.set(side*bend[0]*e+s*bend[2],bend[1],-side*bend[0]*s+e*bend[2]);fight.reach(q,j,hand.clone(),elbow.clone(),B?B.upper*k:.28,B?B.fore*k:.25)}
@@ -59,4 +65,4 @@ const phones=[0,1].map(()=>{
 const phone={bones(h){h.fists=.6*(h.caller?.up||0)},hold(h){
  let c=h.caller,o=c&&c.up>.55&&phones.find(o=>!o.visible);if(!o)return
  let r=h.yaw??h.r,s=sin(r),e=cos(r);o.position.copy(h.q[11]);o.position.x+=(.03*e+.02*s)*h.scale;o.position.z+=(-.03*s+.02*e)*h.scale;o.position.y+=feet(h)+(h.lift||0)+.06*h.scale;o.rotation.set(-.45,r,0,'YXZ');o.visible=true}}
-return {call,step,calling:()=>calls.size>0,hush(){for(let h of calls){h.caller.told=true;end(h)}},state:()=>[...calls].map(h=>({x:h.x,z:h.z,t:h.caller.t,T:h.caller.T}))}})()
+return {call,ring,step,calling:()=>[...calls].some(h=>!h.caller?.own),hush(){for(let h of calls){h.caller.told=true;end(h)}},state:()=>[...calls].map(h=>({x:h.x,z:h.z,t:h.caller.t,T:h.caller.T}))}})()

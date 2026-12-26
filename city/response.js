@@ -1,6 +1,7 @@
 // Armed response. Beat up too many people and somebody calls it in: a marked bakkie comes by road and two guards get
 // out with batons. city/combat.js does the fighting and city/patrol.js the driving; this file counts the trouble and says
-// what the two of them do outside. Knock out more than one of them and it is a matter for city/police.js.
+// what the two of them do outside. Knock out one of them, or take their bakkie, and the other phones the police (city/police.js),
+// who come unless the player stops him. The police are the only help they call.
 //
 // The bakkie is the double cab of FLEET with a livery on top. Livery and uniforms are drawn here. The company's name
 // stands in COMPANY and nowhere else.
@@ -21,6 +22,9 @@ const LOST=20 // seconds without a guard on the same floor before the mall gives
 // How hard the two are to beat: the fewest blows it takes, with up to two more; how often one goes on with a swing when
 // punched; and how long they wait between swings, where 1 is as long as anybody else.
 const GRIT=9,STEADY=.7,PAUSE=.7
+// One is down, or the bakkie is gone: another one gets out of reach, OFF metres away or for BACKS seconds, and phones the police. SOON seconds
+// without a blow and he starts, and RETRY seconds after the last blow once he was stopped
+const SOON=1.2,RETRY=6,OFF=9,BACKS=2.4
 const AGAIN=4 // the blows it takes to beat one who was already knocked out and is provoked once more
 const V3=T.Vector3,fight=CITY.combat,climbers=CITY.climbers,{tell,corner}=CITY.patrol
 const me=()=>walk?person:pos
@@ -42,7 +46,7 @@ const p=CITY.patrol.make({id:'adt',name:'armed response bakkie',kind:'bakkie',pa
   let {x,z}=me(),gone=crew.every(h=>h.down)
   if(!gone&&!p.chase){if(hypot(p.car.x-x,p.car.z-z)>FAR_OUT)p.pursue();else gone=++p.vain>=VAIN}
   if(gone){heat=0;p.wanted=false}},
- words:{called:`Someone has called ${COMPANY}`,chase:`${COMPANY} is coming after you`,search:`${COMPANY} has lost sight of you and is searching the streets`,shaken:`You have shaken off ${COMPANY}`,hit:`You hit the wrong bakkie: ${COMPANY} is after you`,here:`${COMPANY} ${SERVICE.toLowerCase()} is here`,another:`${COMPANY} is sending another bakkie`}})
+ words:{called:`Someone has called ${COMPANY}`,chase:`${COMPANY} is coming after you`,search:`${COMPANY} has lost sight of you and is searching the streets`,shaken:`You have shaken off ${COMPANY}`,hit:`You hit the wrong bakkie: ${COMPANY} is after you`,here:`${COMPANY} ${SERVICE.toLowerCase()} is here`}})
 const {outOf,aboard,send,goHome,climbTo}=p
 
 // ---------------------------------------------------------------- how much trouble
@@ -52,7 +56,8 @@ function hit(h){
  if((h.police||h.gun)&&!mall?.on)CITY.police?.wounded(h)
  if(mall?.on)mall.struck?.(h) // city/mall-guards.js: security sees or hears it
  if(h.keeper){(h.site||CITY.stadiumGuards).struck(h);return} // guards with a place of their own look after themselves
- quiet=0;if(!mall?.on&&CITY.police?.struck(h)||h.police)return // no longer a matter for a private company
+ quiet=0;if(h.crew)h.calm=0
+ if(!mall?.on&&CITY.police?.struck(h)||h.police)return // no longer a matter for a private company
  if(h.jacker||h.robber)return // hitting a carjacker or a robber is self-defence
  if(h.crew){if(!mall?.on&&(!p.wanted||!h.brawl.fights))provoke();return} // they had given up
  let last=seen.get(h);seen.set(h,clock);if(clock-last<SAME)return
@@ -65,7 +70,7 @@ function provoke(){quiet=0;heat=Math.min(MOST,heat+1);p.rouse()}
 // The police have come, and ADT leave it to them
 function callOff(){heat=0;p.wanted=false;for(let h of crew)if(h.on&&h.brawl?.fights&&!h.brawl.out)send(h)}
 // The player drives off in the bakkie, see city/garage.js
-function steal(){p.stolen();provoke();heat=MOST;tell(`You have stolen the bakkie of ${COMPANY}`);CITY.police?.strike(true)}
+function steal(){p.stolen();provoke();heat=MOST;for(let h of crew){h.calm=0;h.tried=false}tell(`You have stolen the bakkie of ${COMPANY}`)}
 function forget(dt){clock+=dt;if((quiet+=dt)>QUIET)heat=Math.max(0,heat-dt/FORGET)}
 // Inside the mall its own guards deal with it, and nobody calls the bakkie. city/mall.js asks here in every frame
 // whether they should, and says if one of them is near enough to come. Going in also sends home a bakkie that is on
@@ -76,14 +81,39 @@ function inside_(dt,near){
  if(wild&&!fight.state().out){if(near){met=true;lost=0}else if(met&&(lost+=dt)>LOST){wild=false;heat=0}} // hidden from all of them, or none left standing
  return wild}
 
+// ---------------------------------------------------------------- the call to the police
+// h.calm: seconds since he was last hit. h.tried: he was stopped once. h.off: he is getting out of reach, for so many seconds now.
+// h.ringing: on the phone, which city/witnesses.js does. True while there is nothing else for him to do
+const standing_=h=>h.on&&h.brawl&&!h.brawl.out&&!h.rag&&!h.down
+function phones(h,d,dt){
+ let b=h.brawl;h.calm=(h.calm||0)+dt
+ if(h.ringing){
+  if(h.caller)return true
+  h.ringing=false;h.home=false;h.stuck=0;h.near=99;if(b.act==='still'){b.act='square';b.t=0}b.fights=true;return false}
+ if(h.off!==undefined){
+  if(b.act!=='go'){h.off=undefined;h.tried=true;return false} // hit on the way
+  if((h.off+=dt)<BACKS&&d<OFF&&hypot(b.goal[0]-h.x,b.goal[1]-h.z)>.5)return true
+  h.off=undefined;h.ringing=true;h.pull=0
+  CITY.witnesses.ring(h,{at:me,says:['dial',p.car.lost?'taken':'backup'],done:()=>CITY.police.summon(),cut(){
+   h.tried=true;h.calm=0;let b=h.brawl;if(b&&(b.out||h.rag))tell('He never got through to the police');else if(b?.act==='stun')tell('You cut him off, but he will try again')}})
+  tell('An '+COMPANY+' guard is phoning the police. Stop him!',true);return true}
+ if(!p.wanted||h.calm<(h.tried?RETRY:SOON)||h.in||h.scaling||h.climb||b.act!=='square'&&b.act!=='go')return false
+ if(!p.car.lost&&!crew.some(o=>o.down)||crew.some(o=>o!==h&&(o.ringing||o.off!==undefined))||CITY.police.state().wanted)return false
+ let goal=[h.x,h.z],{x,z}=me()
+ if(d<OFF&&h.up===undefined){ // straight away from the player, or as near to that as there is room
+  let from=Math.atan2(h.x-x,h.z-z),far=0
+  for(let turn of [0,.5,-.5,1,-1,1.5,-1.5]){let u=sin(from+turn),w=cos(from+turn),l=OFF*clearPath(h.x,h.z,h.x+u*OFF,h.z+w*OFF,.3)-.5;if(l>far+1){far=l;goal=[h.x+u*l,h.z+w*l]}}}
+ h.off=0;h.home=h.detour=false;h.pull=0;b.act='go';b.t=0;b.pace=5;b.eyes=false;b.goal=goal;return true}
+
 // ---------------------------------------------------------------- one of them, in every frame
 function tend(h,dt){
  let b=h.brawl;if(!b){aboard(h);return} // released: the player was knocked out, or is far away
  let {x,z}=me(),d=hypot(x-h.x,z-h.z),{car}=p
- if(b.out&&!h.down){h.down=true;CITY.police?.strike()} // knocked out, which is one too many before long
+ if(b.out&&!h.down){h.down=true;for(let o of crew)if(o!==h){o.calm=0;o.tried=false}} // knocked out: the other one phones the police
  if(h.thud&&b.act==='strike'){h.thud=false;impactSound('car',5,h)}
  if(p.chase&&!walk&&(h.rag||b.rise||h.scaling)&&CITY.patrol.hidden(h.x,h.z,40)){aboard(h);return} // the other one has helped him in
- if(h.rag||b.rise)return
+ if(h.rag||b.rise){h.off=undefined;return}
+ if(standing_(h)&&phones(h,d,dt))return
  if(b.act==='jack'&&measured<2.5)return // city/carjack.js: pulling the player out of the car
  if(h.scaling){p.climbing(h,d);return}
  if(b.act==='still'){p.through(h,dt);return}
@@ -140,5 +170,7 @@ crew.forEach((h,i)=>h.manner={
  bones:fight.grip,
  hold(h){names[i](h);if(h.baton)fight.held(h,batons[i])}})
 folkLoading?.then(()=>{if(folk.ready){folk[CREW]=uniform(folk[4]);for(let h of crew)h.look=CREW}})
-return {step,hit,report,corner,lay:p.lay,tell,inside:inside_,callOff,crew,mini:m=>p.mini(m,AMBER,'#fff9ea'),
+// are they after the player? 'search' while they have lost sight
+const after=()=>!p.wanted||p.phase==='idle'?'':p.search?'search':'on'
+return {step,after,hit,report,corner,lay:p.lay,tell,inside:inside_,callOff,crew,mini:m=>p.mini(m,AMBER,'#fff9ea'),
  state:()=>({...p.state(),heat,wild,quiet}),stir:n=>{heat=n;p.wanted=n>0;quiet=0}}})()
