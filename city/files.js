@@ -195,6 +195,8 @@ supercar
 v12
 stops-data
 stops
+// the player's own garage in Sea Point
+home-garage-row
 `,
 // After it, when the world stands. Here a file can use everything in index.html.
 then:`
@@ -323,6 +325,7 @@ carjack
 bailout
 breakin
 garage
+home-garage
 boarding
 seated
 passenger
