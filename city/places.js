@@ -31,7 +31,6 @@ for(let p of [
 // Landmarks: for directions only. Streets need no line, because the map's search finds them all.
 for(let p of [
  ['parade','City Hall','Darling Street',3640,1010],
- ['castle','Castle of Good Hope','Castle Street',3782,1000],
  ['campsbaybeach','Camps Bay Beach','Victoria Road',-690,4040],
  ['nek','Kloof Nek','Kloof Nek Road',1250,2380],
  ['mall','Victoria Wharf mall','Breakwater Boulevard',3166,-1416],
@@ -73,5 +72,5 @@ CITY.peaks=[[2310,5100,'Table Mountain']] // out of reach, so only a name
  CITY.mapFrom=pin=>big.has(pin[2])?0:off.has(pin[2])?Infinity:glides(pin)?.35:pin[5]?.13:mid.has(pin[2])?.2:.7
  CITY.mapFrom.closed=.3 // the signs where roads are closed
  CITY.fame=pin=>rank.get(pin[2])??999
- // a small suburb is only a name, without a dot. It can be picked all the same
+ // a small suburb is only a name, without a dot, and further out only a small dot. It can be picked all the same
  CITY.mapPlain=pin=>!!pin[5]&&!big.has(pin[2])&&!glides(pin)}

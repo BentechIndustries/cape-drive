@@ -184,6 +184,7 @@ cavendish
 warehouse
 // the start screen, the buttons of a phone and the pause menu. These stay last
 aerial
+map-photo
 chooser
 touch
 pause
