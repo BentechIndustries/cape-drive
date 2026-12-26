@@ -34,21 +34,23 @@ function frame(x,z,dx,dz){let l=hypot(dx,dz);dx/=l;dz/=l;return {x,z,dx,dz,at:(s
 const bins={},fresh=()=>({p:[],c:[],u:[],i:[]}),bin=k=>bins[k+(k==='shutter'?'':part)]??=fresh()
 // a large place is drawn in parts, so that what is out of sight can be left out: whatever is built goes to the part named last
 let part='';const inPart=(name,fn)=>{let was=part;part=name&&'|'+name;try{return fn()}finally{part=was}}
-let solidQuads=[],shutters=[]
+let solidQuads=[],shutters=[],middle=null // the middle of the box that is being built
 const tones=new Map(),tone=c=>{if(!tones.has(c)){let q=new T.Color(c);tones.set(c,[q.r,q.g,q.b])}return tones.get(c)}
 // The light in here is worked into the colours: k is how bright a face is, one number or one for each corner
 function quad(kind,q,colour,k=1,uv=null,hard=true){
  let b=bin(kind),n=b.p.length/3,[r,g,l]=tone(colour),lamp=kind==='glow'||kind==='exit'||kind==='day'||kind==='sign'
  for(let i=0;i<4;i++){let v=k.length?k[i]:k;if(!lamp)v*=v;b.p.push(...q[i]);b.c.push(r*v,g*v,l*v);uv?b.u.push(...uv[i]):b.u.push(0,0)}
- b.i.push(n,n+1,n+2,n,n+2,n+3);if(hard)solidQuads.push(q)}
+ b.i.push(n,n+1,n+2,n,n+2,n+3);place.traced?.(b,middle);if(hard)solidQuads.push(q)}
 const P3=(f,s,t,y)=>{let [x,z]=f.at(s,t);return [x,y,z]}
-// a box in a frame. Its sides darken a little towards the floor.
-function box(kind,f,s0,s1,t0,t1,y0,y1,colour,{k=1,hard=true,top=true,under=true,glow=false}={}){
+// a box in a frame. Its sides darken a little towards the floor. Two surfaces in one plane flicker, so a side that lies
+// against a wall is left out: name it in bare, as in 't1 s0'. What stands on a floor has no underside.
+function box(kind,f,s0,s1,t0,t1,y0,y1,colour,{k=1,hard=true,top=true,under=!levels().some(l=>Math.abs(l-y0)<.002),glow=false,bare=''}={}){
  let P=(s,t,y)=>P3(f,s,t,y),w=glow?[1,1,1,1,1,1]:[.86,.86,.74,.74,1,.55],low=glow?1:y1-y0>.5?.8:1
  let side=(a,b,c,d,m,u)=>quad(kind,[P(a,b,y0),P(c,d,y0),P(c,d,y1),P(a,b,y1)],colour,[k*m*low,k*m*low,k*m,k*m],[[0,y0/2],[u/2,y0/2],[u/2,y1/2],[0,y1/2]],hard)
- side(s0,t0,s1,t0,w[0],s1-s0);side(s0,t1,s1,t1,w[1],s1-s0);side(s0,t0,s0,t1,w[2],t1-t0);side(s1,t0,s1,t1,w[3],t1-t0)
+ middle=P((s0+s1)/2,(t0+t1)/2,(y0+y1)/2)
+ if(!bare.includes('t0'))side(s0,t0,s1,t0,w[0],s1-s0);if(!bare.includes('t1'))side(s0,t1,s1,t1,w[1],s1-s0);if(!bare.includes('s0'))side(s0,t0,s0,t1,w[2],t1-t0);if(!bare.includes('s1'))side(s1,t0,s1,t1,w[3],t1-t0)
  let lid=(y,m)=>quad(kind,[P(s0,t0,y),P(s1,t0,y),P(s1,t1,y),P(s0,t1,y)],colour,k*m,[[0,0],[(s1-s0)/2,0],[(s1-s0)/2,(t1-t0)/2],[0,(t1-t0)/2]],hard)
- if(top)lid(y1,w[4]);if(under)lid(y0,w[5])}
+ if(top)lid(y1,w[4]);if(under)lid(y0,w[5]);middle=null}
 // a thin steel member between two points
 const beamA=new T.Vector3(),beamB=new T.Vector3(),beamU=new T.Vector3(),beamV=new T.Vector3()
 function bar(a,b,w,colour,k=1,kind='paint'){
@@ -77,23 +79,31 @@ function lettering(name,f,s,t,y,h,side,w=99,colour=0xffffff,k=1.15){
  quad('sign',[P3(f,a,t,y-H/2),P3(f,b,t,y-H/2),P3(f,b,t,y+H/2),P3(f,a,t,y+H/2)],colour,k,[[c[0],c[1]],[c[2],c[1]],[c[2],c[3]],[c[0],c[3]]],false)}
 
 // ---------------------------------------------------------------- escalators. foot and top are places along the mall
-const stepsOf=[]
+const stepsOf=[],boxes=[] // each lane, and each pair that is closed in down to the floor
 function escalator({f,t,foot,top,from=0,slung=false}){
  let low=heightOf(from),UP=heightOf(from+1)-low
  let run=top-foot,dir=Math.sign(run),l=Math.abs(run),P=(q,u,y)=>P3(f,foot+dir*q,t+u,y),flat=1.3,rise=q=>low+UP*clamp((q-flat)/(l-2*flat),0,1)
+ // solid from side to side, also under the glass between the two, or a jump could end in there
+ for(let [a,b] of [[0,flat],[flat,l-flat],[l-flat,l+.1]])solidQuads.push([P(a,-1.14,rise(a)+.02),P(b,-1.14,rise(b)+.02),P(b,1.14,rise(b)+.02),P(a,1.14,rise(a)+.02)])
+ if(!slung)boxes.push({f,foot,dir,l,flat,rise,t})
  for(let m of [-1,1]){let mid=m*.58
-  for(let [a,b] of [[0,flat],[flat,l-flat],[l-flat,l+.1]])solidQuads.push([P(a,mid-.52,rise(a)+.02),P(b,mid-.52,rise(b)+.02),P(b,mid+.52,rise(b)+.02),P(a,mid+.52,rise(a)+.02)])
   stepsOf.push({low,f,foot,dir,l,flat,rise,t:t+mid,way:m*dir})}
  for(let u of [-1.12,0,1.12]){
   let w=.045
   for(let [a,b] of [[0,flat],[flat,l-flat],[l-flat,l]]){
    quad('glass',[P(a,u,rise(a)+.1),P(b,u,rise(b)+.1),P(b,u,rise(b)+.95),P(a,u,rise(a)+.95)],0xcfe0e2,1,null,true)
-   bar(P(a,u,rise(a)+.98),P(b,u,rise(b)+.98),.09,0x1c1e20);for(let e of [-w,w])bar(P(a,u+e,rise(a)+.09),P(b,u+e,rise(b)+.09),.16,0xb9bdbf)}}
+   bar(P(a,u,rise(a)+.98),P(b,u,rise(b)+.98),.09,0x1c1e20);for(let e of [-w,w])bar(P(a,u+e,rise(a)+.12),P(b,u+e,rise(b)+.12),.16,0xb9bdbf)}
+  // the handrail and the steel under the glass are closed at both ends
+  for(let q of [0,l])for(let [y,h,w,c] of [[.98,.06,.06,0x1c1e20],[.12,.095,.14,0xb9bdbf]])box('paint',f,foot+dir*q-.03,foot+dir*q+.03,t+u-w,t+u+w,Math.max(rise(q)+y-h,rise(q)+.036),rise(q)+y+h,c,{hard:false})}
+ // a steel plate at each end, where the steps come out of the floor and go back in
+ for(let [a,b] of [[-.5,.25],[l-.25,l+.5]])box('paint',f,Math.min(foot+dir*a,foot+dir*b),Math.max(foot+dir*a,foot+dir*b),t-1.09,t+1.09,rise(a),rise(a)+.035,0x8f9497,{hard:false,under:false})
  if(slung){ // hung between two floors over an opening, clad in steel on its sides and underneath
   let deep=.62,lip=[[0,low],[flat,low],[l-flat,low+UP],[l,low+UP]]
   for(let i=0;i<3;i++){let [a,p]=lip[i],[b,q]=lip[i+1];for(let u of [-1.15,1.15])quad('paint',[P(a,u,p-deep),P(b,u,q-deep),P(b,u,q+.1),P(a,u,p+.1)],0xb4b9bc,[.7,.7,.92,.92]);quad('paint',[P(a,-1.15,p-deep),P(b,-1.15,q-deep),P(b,1.15,q-deep),P(a,1.15,p-deep)],0xa9aeb1,.72)}return}
- for(let u of [-1.14,1.14])quad('paint',[P(flat,u,low),P(l,u,low),P(l,u,rise(l)),P(flat,u,rise(flat))],0xd9d6cf,.72)
- quad('paint',[P(flat,-1.14,low-.02),P(l,-1.14,low+UP-.5),P(l,1.14,low+UP-.5),P(flat,1.14,low-.02)],0xe4e1da,.6)}
+ // closed in down to the floor on both sides and at the back, right up to the steps, so that nobody gets in underneath
+ for(let u of [-1.14,1.14])for(let [a,b] of [[flat,l-flat],[l-flat,l]])quad('paint',[P(a,u,low),P(b,u,low),P(b,u,rise(b)+.1),P(a,u,rise(a)+.1)],0xd9d6cf,.72)
+ quad('paint',[P(l,-1.14,low),P(l,1.14,low),P(l,1.14,low+UP),P(l,-1.14,low+UP)],0xd9d6cf,.66)
+ for(let u of [-1.14,1.14])quad('paint',[P(l,u,low+UP-1.05),P(l,u*1.0964,low+UP-1.05),P(l,u*1.0964,low+UP),P(l,u,low+UP)],0xd9d6cf,.66)}
 
 // ---------------------------------------------------------------- shops
 const rooms=[],roomsOn=l=>rooms[l]??=[] // corners of every room so far, so that no two share a place
@@ -112,7 +122,8 @@ function shop_(o,side,level,a,b,name,depth){
  let head=y+3.2,q=signCell(name)===null
  // piers and the wall over the shopfront
  let nave=!!place.brick?.(o),pier=nave?'brick':'paint',pc=nave?0xffffff:0xf3efe7,top=place.top(level,o)
- for(let s of [a,b])box(pier,f,s-.28,s+.28,Math.min(t,t-side*.14),Math.max(t,t-side*.14),y,top,pc,{under:false,top:false,k:.92})
+ for(let s of [a,b]){let key=[...P3(f,s,t,y)].map(q=>Math.round(q*20)).join()+side;if(piers.has(key))continue;piers.add(key) // two shops share the one between them
+  box(pier,f,s-.28,s+.28,Math.min(t,t-side*.14),Math.max(t,t-side*.14),y,top,pc,{under:false,top:false,k:.92,bare:side>0?'t1':'t0'})}
  let band=(y0,y1,c,k,kind='paint')=>quad(kind,[P3(f,a,t,y0),P3(f,b,t,y0),P3(f,b,t,y1),P3(f,a,t,y1)],c,k,null,true)
  if(top>y+3.5)band(y+3.5,top,nave?0xefe9dc:0xf8f5ee,[.86,.86,.8,.8])
  // the space over the ceiling is filled up to the next floor, and so are the tops of the piers, so that there is nowhere to stand
@@ -129,9 +140,9 @@ function shop_(o,side,level,a,b,name,depth){
  let e=t+side*d,X=(s,u,h)=>P3(f,s,t+side*u,h),k0=1.02
  // the room itself, evenly lit
  quad('paint',[X(a,0,y+.01),X(b,0,y+.01),X(b,d,y+.01),X(a,d,y+.01)],look.floor,[.86,.86,.95,.95]);quad('paint',[X(a,.03,head),X(b,.03,head),X(b,d,head),X(a,d,head)],0xf7f4ee,.88)
- for(let s of [a+.02,b-.02])quad('paint',[X(s,.03,y),X(s,d,y),X(s,d,head),X(s,.03,head)],look.wall,[.8,.82,k0,.98]);quad('paint',[X(a,d,y),X(b,d,y),X(b,d,head),X(a,d,head)],look.wall,[.86,.86,1.05,1.05])
+ for(let s of [a+.035,b-.035])quad('paint',[X(s,.03,y),X(s,d,y),X(s,d,head),X(s,.03,head)],look.wall,[.8,.82,k0,.98]);quad('paint',[X(a,d-.02,y),X(b,d-.02,y),X(b,d-.02,head),X(a,d-.02,head)],look.wall,[.86,.86,1.05,1.05])
  // out of sight the walls go on up to the next floor, so that nobody can pull themselves over their tops
- {let up=closedTo(level);solidQuads.push([X(a,d,head-.1),X(b,d,head-.1),X(b,d,up),X(a,d,up)]);for(let s of [a+.02,b-.02])solidQuads.push([X(s,0,head-.1),X(s,d,head-.1),X(s,d,up),X(s,0,up)])}
+ {let up=closedTo(level);solidQuads.push([X(a,d-.02,head-.1),X(b,d-.02,head-.1),X(b,d-.02,up),X(a,d-.02,up)]);for(let s of [a+.035,b-.035])solidQuads.push([X(s,0,head-.1),X(s,d,head-.1),X(s,d,up),X(s,0,up)])}
  for(let u=1.4;u<d-.6;u+=2.4)for(let s=a+1.2;s<b-.8;s+=2.2)quad('glow',[X(s-.45,u-.09,head-.015),X(s+.45,u-.09,head-.015),X(s+.45,u+.09,head-.015),X(s-.45,u+.09,head-.015)],0xfff3dc,1.6,null,false)
  let stuff=(s0,s1,u0,u1,y0,y1,c,opt)=>box('paint',f,s0,s1,Math.min(t+side*u0,t+side*u1),Math.max(t+side*u0,t+side*u1),y0,y1,c,{under:false,...opt})
  if(counter){shutter(X,a+.2,b-.2,y,y+2.8) // food court: an open counter with the menu lit up over it
@@ -143,7 +154,7 @@ function shop_(o,side,level,a,b,name,depth){
  let gap=Math.min(2.6,w*.42),m=(a+b)/2+(w>6.5?(hash(b,a)-.5)*(w-gap-3):0),frame_=nave?0x24272a:0xc9ccce
  let left=m-gap/2,right=m+gap/2;if(w>13){left=m-2.4;right=m+2.4}
  for(let [p,r] of [[a+.28,left],[right,b-.28]]){if(r-p<.25)continue
-  quad('glass',[X(p,0,y+.12),X(r,0,y+.12),X(r,0,y+2.8),X(p,0,y+2.8)],0xd8e8ea,1,null,true)
+  quad('glass',[X(p,0,y+.15),X(r,0,y+.15),X(r,0,y+2.8),X(p,0,y+2.8)],0xd8e8ea,1,null,true)
   stuff(p,r,0,.09,y,y+.14,frame_);for(let n=Math.max(1,Math.round((r-p)/1.6)),i=0;i<=n;i++){let s=p+(r-p)*i/n;bar(X(s,0,y),X(s,0,y+2.8),.07,frame_)}
   // things on show behind the glass
   if(!food)for(let s=p+.55;s<r-.35;s+=.95){let c=look.goods[Math.floor(hash(s,b)*4)];if(hash(s,a)<.55)dummyFigure(X(s,.55,y),c);else{stuff(s-.24,s+.24,.35,.8,y,y+.55+hash(a,s)*.5,look.wall);stuff(s-.12,s+.12,.45,.7,y+1,y+1.3,c,{hard:false})}}}
@@ -159,7 +170,7 @@ function shop_(o,side,level,a,b,name,depth){
   if(hash(s,u)<.5){stuff(s-.55,s+.55,u-.35,u+.35,y,y+.78,look.wall===0x34363a?0xb9a58a:0x9a8468);for(let i of [-.35,0,.35])stuff(s+i-.13,s+i+.13,u-.2,u+.2,y+.78,y+.9+.1*hash(i,s),look.goods[Math.floor(hash(s+i,u)*4)],{hard:false})}
   else{bar(X(s-.6,u,y+1.35),X(s+.6,u,y+1.35),.04,0xaeb2b4);for(let i of [-.6,.6])bar(X(s+i,u,y),X(s+i,u,y+1.35),.04,0xaeb2b4);for(let i=-.52;i<.55;i+=.13)stuff(s+i,s+i+.08,u-.22,u+.22,y+.55,y+1.3,look.goods[Math.floor(hash(s+i,u)*4)],{hard:false});solidQuads.push([X(s-.6,u,y),X(s+.6,u,y),X(s+.6,u,y+1.35),X(s-.6,u,y+1.35)])}}
  if(d>4)stuff(m-.9,m+.9,d-1.5,d-.95,y,y+1.02,fas===0xfbfaf7?0x9a8468:fas)}
-const u_=v=>v*1.7
+const u_=v=>v*1.7,piers=new Set()
 // what comes down over a shopfront at closing time
 function shutter(X,a,b,y0,y1){let q=[X(a,-.05,y0),X(b,-.05,y0),X(b,-.05,y1),X(a,-.05,y1)];quad('shutter',q,0xffffff,.9,[[a,0],[b,0],[b,(y1-y0)*2],[a,(y1-y0)*2]],false);shutters.push(q)}
 const TABLES=[],PLANTS=[]
@@ -173,7 +184,7 @@ function kiosk({f},s,name,w=1.15,Y=0){
  for(let i of [-l+.1,l-.1])for(let j of [-w+.1,w-.1])bar(P3(f,s+i,j,Y),P3(f,s+i,j,Y+2.45),.08,0x5d6b76)
  box('paint',f,s-l-.35,s+l+.35,-w-.35,w+.35,Y+2.45,Y+2.72,c)
  for(let m of [-1,1]){quad('glow',[P3(f,s-l+.1,m*(w+.02),Y+.25),P3(f,s+l-.1,m*(w+.02),Y+.25),P3(f,s+l-.1,m*(w+.02),Y+.92),P3(f,s-l+.1,m*(w+.02),Y+.92)],0xfff0d0,.95,null,false);lettering(name,f,s,-m*(w+.37),Y+2.585,.26,m,3.6)}
- for(let i=-l+.6;i<l-.3;i+=.55)for(let m of [-1,1])box('paint',f,s+i,s+i+.3,m*(w-.25)-.12,m*(w-.25)+.12,Y+1.02,Y+1.2+.2*hash(i,s),[0xc58a7c,0x55757a,0xd9a94a,0x2b2d30][Math.floor(hash(s+i,m)*4)],{hard:false})}
+ for(let i=-l+.6;i<l-.3;i+=.55)for(let m of [-1,1])box('paint',f,s+i,s+i+.3,m*(w-.25)-.12,m*(w-.25)+.12,Y+1.02,Y+1.2+.2*hash(i,s),[0xc58a7c,0x55757a,0xd9a94a,0x2b2d30][Math.floor(hash(s+i,m)*4)],{hard:false,under:false})}
 function plant(x,z,y,h=2.3){drum('paint',x,z,y,y+.75,.26,0xf0ede6,1,10,.38,true);drum('paint',x,z,y+.75,y+h*.7,.04,0x6b4f38,1,5)
  for(let i=0;i<120;i++){let a=hash(i,x)*7,b=hash(z,i)*2-1,r=.62*Math.sqrt(1-b*b),c=[x+r*cos(a),y+h*.82+b*.55,z+r*sin(a)],u=hash(i,3)*3,w=.15;quad('paint',[[c[0]-w*cos(u),c[1],c[2]-w*sin(u)],[c[0]+.05*sin(u),c[1]-w*.45,c[2]],[c[0]+w*cos(u),c[1]-.05,c[2]+w*sin(u)],[c[0]-.05*sin(u),c[1]+w*.45,c[2]]],[0x48663a,0x5b7a45,0x3b5631][i%3],.7+.3*(b+1)/2,null,false)}}
 function table(x,z,y,r){let f=frame(x,z,sin(r),cos(r));drum('paint',x,z,y+.7,y+.75,.42,0xc9a77a,1,12,.42,true);drum('paint',x,z,y,y+.7,.045,0x3a3d40,1,6)
@@ -201,7 +212,10 @@ function build(){
  mats={paint:basic(),shutter:basic(slats()),exit:basic(),day:basic(sky()),glow:basic(),glass:basic(null,{transparent:true,opacity:.16,depthWrite:false}),sign:basic(signSheet(),{transparent:true,alphaTest:.25,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})}
  for(let k in place.mats)mats[k]=basic(place.mats[k][0]())
  scene=new T.Scene();scene.background=new T.Color(0x9fb4c0);scene.environment=env
- for(let key in bins){let b=bins[key],[k,name]=key.split('|'),g=new T.BufferGeometry(),put=(q,list,n)=>g.setAttribute(q,CITY.sentOnce(new T.Float32BufferAttribute(list,n)));put('position',b.p,3);put('color',b.c,3);if(mats[k].map)put('uv',b.u,2);g.setIndex(CITY.sentOnce(new T.BufferAttribute(new (b.p.length>196605?Uint32Array:Uint16Array)(b.i),1)));let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;m.userData.part=name;if(k==='shutter'){m.visible=false;shutterMesh=m}scene.add(m);delete bins[key]}
+ // Shapes are kept relative to the middle of the building. Thousands of metres from the origin of the map a corner is only
+ // good to half a millimetre, and on the graphics card to less, so surfaces close together would flicker as the player moves.
+ let [x0,z0,x1,z1]=place.bounds,X0=(x0+x1)/2,Z0=(z0+z1)/2
+ for(let key in bins){let b=bins[key],[k,name]=key.split('|'),g=new T.BufferGeometry(),p=new Float32Array(b.p.length),put=(q,list,n)=>g.setAttribute(q,CITY.sentOnce(new T.BufferAttribute(list,n)));for(let i=0;i<p.length;i+=3){p[i]=b.p[i]-X0;p[i+1]=b.p[i+1];p[i+2]=b.p[i+2]-Z0}put('position',p,3);put('color',new Float32Array(b.c),3);if(mats[k].map)put('uv',new Float32Array(b.u),2);g.setIndex(CITY.sentOnce(new T.BufferAttribute(new (b.p.length>196605?Uint32Array:Uint16Array)(b.i),1)));let m=new T.Mesh(g,mats[k]);m.renderOrder=k==='glass'?3:k==='sign'?2:0;m.position.set(X0,0,Z0);m.userData.part=name;m.userData.order=scene.children.length;if(k==='shutter'){m.visible=false;shutterMesh=m}scene.add(m);delete bins[key]}
  hemi=new T.HemisphereLight(0xfff6e8,0xc9b79c,2);lampSun=new T.DirectionalLight(0xfff2dc,1.5);lampSun.position.set(30,100,20);scene.add(hemi,lampSun)
  let g=new T.BoxGeometry(1,.2,.4,1,1,10),edge=g.attributes.position,shade=[];for(let i=0;i<edge.count;i++)shade.push(...tone(g.attributes.normal.getY(i)>.9&&Math.abs(edge.getZ(i))>.17?0xf2c230:0x4a4f54)) // yellow edges show the steps moving
  g.setAttribute('color',new T.Float32BufferAttribute(shade,3))
@@ -211,7 +225,7 @@ function build(){
 let phase=0
 function moveSteps(dt){
  phase=(phase+dt*.55)%.4;let n=0
- for(let e of stepsOf){let r=Math.atan2(e.f.dx,e.f.dz);for(let q=.2;q<e.l-.1;q+=.4){let u=e.way*e.dir>0?q+phase-.2:q-phase+.2,[x,z]=e.f.at(e.foot+e.dir*u,e.t);dummy.position.set(x,e.rise(u)-.1,z);dummy.rotation.set(0,r,0);dummy.scale.set(1,1,.98);dummy.updateMatrix();stepMesh.setMatrixAt(n++,dummy.matrix)}}
+ for(let e of stepsOf){let r=Math.atan2(e.f.dx,e.f.dz);for(let q=.2;q<e.l-.1;q+=.4){let u=e.way*e.dir>0?q+phase-.2:q-phase+.2,[x,z]=e.f.at(e.foot+e.dir*u,e.t);dummy.position.set(x,e.rise(u)-.08,z);dummy.rotation.set(0,r,0);dummy.scale.set(1,1,.98);dummy.updateMatrix();stepMesh.setMatrixAt(n++,dummy.matrix)}}
  stepMesh.count=n;stepMesh.instanceMatrix.needsUpdate=true}
 
 // ---------------------------------------------------------------- shoppers: the people of the city, on paths of their own
@@ -229,7 +243,7 @@ const PAST=1.9,LANE=.58
 function rideOn(h,dt){
  let {e}=h.ride,run=e.l+2*PAST,loop=2*(run+2*LANE),q=h.ride.p*loop,back=q>run+2*LANE,w=back?q-run-2*LANE:q,u=Math.min(w,run)-PAST,on=u>0&&u<e.l
  let across_=Math.max(0,w-run),side=(back?-1:1)*(LANE-across_),along=back?e.l-u:u
- let [x,z]=e.f.at(e.foot+e.dir*along,e.t+(side-LANE)*e.dir)
+ let [x,z]=e.f.at(e.foot+e.dir*along,e.t+side-LANE) // the lane going up is on the same side whichever way the pair faces
  let ahead_=people.some(o=>o.ride?.e===e&&o!==h&&((o.ride.p-h.ride.p+1)%1)*loop<.75)||hypot(x-person.x,z-person.z)<1.1&&Math.abs(h.up-onfoot.hero.y)<1.5&&!on
  if(!ahead_)h.ride.p=(h.ride.p+dt*(on?.55:1)/loop)%1
  h.idle=on;h.speed=1;h.up=e.rise(clamp(along,0,e.l))+(on?.02:0)
@@ -284,6 +298,9 @@ function astrayAt(x,y,z){
  return !onSteps(x,y,z)&&(up<-.15||up>3||!about(x,z,l,.8))} // a kiosk is the tallest thing to stand on, at 2.7 m
 function keepIn(dt){
  let {x,z}=person,l=levelOf(),y=onfoot.hero.y
+ // nobody belongs inside the box under an escalator: they are stood back on the steps above
+ if(onfoot.hero.mode==='foot')for(let e of boxes){let [s,t]=e.f.to(x,z),q=(s-e.foot)*e.dir;if(q<e.flat||q>e.l-.02||Math.abs(t-e.t)>1.12||y>e.rise(q)-.3||y<e.rise(0)-1)continue
+  vy=0;Object.assign(onfoot.hero,{y:e.rise(q)+.02,grounded:true,leap:false,air:0,run:0});onfoot.hero.top=onfoot.hero.took=onfoot.hero.y;return}
  if(onfoot.hero.grounded&&Math.abs(y-heightOf(l))<.06&&within_(x,z,l)){safe=[x,z,l];astray=0;return}
  astray=astrayAt(x,y,z)?astray+dt:0
  if(safe&&astray>.7){let [X,Z,k]=safe;astray=0;person.set(X,heightOf(k),Z);vx=vy=vz=0;onfoot.hero.x=NaN;onfoot.hero.y=heightOf(k);onfoot.clearCheckpoint()}}
@@ -292,6 +309,8 @@ const site={
  inside:(x,z)=>{let [a,b,c,d]=place.bounds;return x>a&&x<c&&z>b&&z<d},
  blocked:(x,z,r)=>!onfoot.solids.free(x,z,heightOf(levelOf()),r),
  refresh,
+ // for tools/check_inside.js
+ look(){if(!scene)build()},get materials(){return mats},get steps(){return stepMesh},moveSteps,
  // E: true when it was a door
  use(){
   if(pending)return true

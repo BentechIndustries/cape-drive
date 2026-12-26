@@ -88,22 +88,33 @@ const near=(v,a,b)=>v<a?a-v:v>b?v-b:0
 // how much daylight falls on a spot: full under an opening, less with the distance from it
 const lit=(o,s,t,level)=>{let d=9;for(let [a,b,c,e] of o.holes||[])d=Math.min(d,hypot(near(s,a,b),near(t,c,e)));if(o===FOOD)return .92;return level?.82+.14*Math.exp(-d/3):.70+.28*Math.exp(-d/2.4)}
 function cuts(a,b,extra,step=2.3){let list=[a,b,...extra.filter(v=>v>a&&v<b)].sort((p,q)=>p-q),out=[];for(let i=1;i<list.length;i++){let n=Math.max(1,Math.ceil((list[i]-list[i-1])/step));for(let k=0;k<n;k++)out.push(list[i-1]+(list[i]-list[i-1])*k/n)}out.push(b);return out}
+// Where two malls meet, their rectangles overlap. Only one of them gets the floor there, since two in one plane flicker:
+// what is left of a convex shape outside of others, as convex pieces
+function leftOver(piece,others){
+ let list=[piece],cut=(p,a,b,s)=>{let out=[],f=q=>s*((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]));p.forEach((q,i)=>{let r=p[(i+1)%p.length],u=f(q),w=f(r);if(u>=0)out.push(q);if(u>0&&w<0||u<0&&w>0)out.push([q[0]+(r[0]-q[0])*u/(u-w),q[1]+(r[1]-q[1])*u/(u-w)])});return out}
+ let area=p=>p.reduce((s,q,i)=>{let r=p[(i+1)%p.length];return s+q[0]*r[1]-r[0]*q[1]},0)/2
+ for(let o of others){let s=Math.sign(area(o)),next=[]
+  for(let p of list){let rest=p,out=[]
+   for(let i=0;i<o.length&&rest.length>2;i++){let a=o[i],b=o[(i+1)%o.length],off=cut(rest,a,b,-s);if(off.length>2&&Math.abs(area(off))>1e-4)out.push(off);rest=cut(rest,a,b,s)}
+   if(rest.length>2&&Math.abs(area(rest))>1e-4)next.push(...out);else next.push(p)}
+  list=next}
+ return list}
 function floors(o){
  let {f,s0,s1,t0,t1}=o,holes=o.holes||[],S_=cuts(s0,s1,holes.flatMap(h=>[h[0],h[1]])),T_=cuts(t0,t1,holes.flatMap(h=>[h[2],h[3]]))
  let kind=o.k==='nave'||o===HUB||o===D||o===FOOD?'tile':'star',u=kind==='tile'?2.4:1.5
- for(let level of o.level){let y=level*UP
+ for(let level of o.level){let y=level*UP,over=[ringEdge,...zones.slice(0,zones.indexOf(o)).filter(q=>q.level.includes(level)).map(shape)].map(p=>p.map(q=>f.to(...q)))
   for(let i=1;i<S_.length;i++)for(let j=1;j<T_.length;j++){
    let [a,b,c,d]=[S_[i-1],S_[i],T_[j-1],T_[j]],ms=(a+b)/2,mt=(c+d)/2,open=level&&holes.some(h=>ms>h[0]&&ms<h[1]&&mt>h[2]&&mt<h[3]);if(open)continue
-   let L=[[a,c],[b,c],[b,d],[a,d]]
-   quad(kind,L.map(([s,t])=>P3(f,s,t,y)),0xffffff,L.map(([s,t])=>lit(o,s,t,level)),L.map(([s,t])=>[s/u,t/u]),false)
-   if(level)quad('paint',L.map(([s,t])=>P3(f,s,t,y-SLAB)),0xf1ece2,.74,null,false)}
+   for(let L of leftOver([[a,c],[b,c],[b,d],[a,d]],over))for(let i=1;i<L.length-1;i+=2){let Q=[L[0],L[i],L[i+1],L[i+2]||L[i+1]]
+    quad(kind,Q.map(([s,t])=>P3(f,s,t,y)),0xffffff,Q.map(([s,t])=>lit(o,s,t,level)),Q.map(([s,t])=>[s/u,t/u]),false)
+    if(level)quad('paint',Q.map(([s,t])=>P3(f,s,t,y-SLAB)),0xf1ece2,.74,null,false)}}
   if(level){ // one solid piece per strip between the openings
    let s=s0;for(let h of [...holes,[s1,s1,0,0]]){if(h[0]>s)solid([P3(f,s,t0,y),P3(f,h[0],t0,y),P3(f,h[0],t1,y),P3(f,s,t1,y)],[P3(f,s,t0,y-SLAB),P3(f,h[0],t0,y-SLAB),P3(f,h[0],t1,y-SLAB),P3(f,s,t1,y-SLAB)])
     if(h[1]>h[0])for(let [a,b] of [[t0,h[2]],[h[3],t1]])solid([P3(f,h[0],a,y),P3(f,h[1],a,y),P3(f,h[1],b,y),P3(f,h[0],b,y)],[P3(f,h[0],a,y-SLAB),P3(f,h[1],a,y-SLAB),P3(f,h[1],b,y-SLAB),P3(f,h[0],b,y-SLAB)])
     s=Math.max(s,h[1])}
    for(let h of holes)rim(o,h,y)}
   // borders of mosaic across the floor
-  if(kind==='tile'&&o!==HUB){let strip=(a,b,c,d,long,lift=.006)=>quad('border',[P3(f,a,c,y+lift),P3(f,b,c,y+lift),P3(f,b,d,y+lift),P3(f,a,d,y+lift)],0xffffff,level?.88:.86,long?[[a,0],[b,0],[b,1],[a,1]]:[[c,0],[c,1],[d,1],[d,0]],false)
+  if(kind==='tile'&&o!==HUB){let strip=(a,b,c,d,long,lift=.013)=>quad('border',[P3(f,a,c,y+lift),P3(f,b,c,y+lift),P3(f,b,d,y+lift),P3(f,a,d,y+lift)],0xffffff,level?.88:.86,long?[[a,0],[b,0],[b,1],[a,1]]:[[c,0],[c,1],[d,1],[d,0]],false)
    if(o!==FOOD)for(let s=s0+4.2;s<s1-2;s+=o===A?10.6:12){let free=!level||!holes.some(h=>s+.9>h[0]&&s<h[1]);if(free)strip(s,s+.8,t0+.5,t1-.5,false);else for(let h of holes)if(s+.9>h[0]&&s<h[1])for(let [a,b] of [[t0+.4,h[2]-.2],[h[3]+.2,t1-.4]])strip(s,s+.8,a,b,false)}
    if(level&&o===A)for(let h of holes)for(let [a,b] of [[t0+.6,h[2]-.5],[h[3]+.5,t1-.6]])quad('carpet',[P3(f,h[0]+2.5,a,y+.005),P3(f,h[1]-2.5,a,y+.005),P3(f,h[1]-2.5,b,y+.005),P3(f,h[0]+2.5,b,y+.005)],0xffffff,.86,[[h[0],a],[h[1],a],[h[1],b],[h[0],b]],false)}}
  // small lamps in the ceiling under the galleries
@@ -131,6 +142,7 @@ function rim(o,[a,b,c,d],y){
 const ESCALATORS=[{zone:A,t:0,foot:98.5-23.5,top:88},{zone:COURT,t:0,foot:73,top:86},{zone:HUB,t:20,foot:63,top:50},{zone:D,t:0,foot:65,top:78},{zone:C2,t:0,foot:142-14,top:0}].slice(0,4)
 for(let e of ESCALATORS)e.f=e.zone.f
 
+const ringEdge=Array.from({length:32},(_,i)=>[RING[0]+(RING[2]+.3)*cos(i*PI/16),RING[1]+(RING[2]+.3)*sin(i*PI/16)])
 const shape=o=>corners(o.f,o.s0,o.s1,o.t0,o.t1),ringShape=Array.from({length:16},(_,i)=>[RING[0]+RING[2]*cos(i*PI/8),RING[1]+RING[2]*sin(i*PI/8)])
 // Shops on the end walls of the courts, in the order the walls are built
 const END_SHOPS=['Kenzo','Longchamp','Maje','Tory Burch','Marc Jacobs','Sandro','AMIRI','Montblanc','Africology','Vodacom','Nicci','Carlton Hair']
@@ -161,8 +173,8 @@ function nave(o){
   // brick over the shops with a white cornice under it, and an arched window in each bay
   let wall=(a,b,y0,y1,kind,c,k,off=0)=>quad(kind,[P(a,m*(h-off),y0),P(b,m*(h-off),y0),P(b,m*(h-off),y1),P(a,m*(h-off),y1)],c,k,[[a/2,y0/2],[b/2,y0/2],[b/2,y1/2],[a/2,y1/2]])
   for(let i=0;i<n;i++){let a=s0+i*bay,b=a+bay,s=(a+b)/2,r=Math.min(1.75,(eave-HEAD-.75));wall(a,b,HEAD,eave,'brick',0xffffff,[.84,.84,.98,.98]);lunette(null,(u,y)=>P(u,m*(h-.07),y),s,HEAD+.85,r)
-   box('paint',f,a-.22,a+.22,Math.min(m*h,m*(h-.8)),Math.max(m*h,m*(h-.8)),HEAD+.1,HEAD+.55,0xf6f3ec)}
-  box('paint',f,s0,s1,Math.min(m*h,m*(h-.32)),Math.max(m*h,m*(h-.32)),HEAD-.04,HEAD+.45,0xf8f5ee,{hard:true})
+   box('paint',f,a-.22,a+.22,Math.min(m*h,m*(h-.8)),Math.max(m*h,m*(h-.8)),HEAD+.1,HEAD+.55,0xf6f3ec,{bare:m>0?'t1':'t0'})}
+  box('paint',f,s0,s1,Math.min(m*h,m*(h-.32)),Math.max(m*h,m*(h-.32)),HEAD-.04,HEAD+.45,0xf8f5ee,{hard:true,bare:(m>0?'t1':'t0')+' s0 s1'})
   // boarded slope, then glass up to the ridge
   for(let i=0;i<n;i++){let a=s0+i*bay,b=a+bay;quad('board',[P(a,m*h,eave),P(b,m*h,eave),P(b,m*gap,slope(gap)),P(a,m*gap,slope(gap))],0xffffff,[.80,.80,.97,.97],[[a/2,0],[b/2,0],[b/2,2],[a/2,2]],false)
    quad('day',[P(a,m*gap,slope(gap)),P(b,m*gap,slope(gap)),P(b,0,ridge),P(a,0,ridge)],0xffffff,1,[[a/9,0],[b/9,0],[b/9,.4],[a/9,.4]],false)
@@ -170,7 +182,7 @@ function nave(o){
   for(let t of [gap,gap*.5])bar(P(s0,m*t,slope(t)-.06),P(s1,m*t,slope(t)-.06),.1,0xffffff)
   for(let q of [.55,.8])bar(P(s0,m*h*q,slope(h*q)-.08),P(s1,m*h*q,slope(h*q)-.08),.09,STEEL,.92)}
  // round lattice trusses, one to a bay
- for(let i=0;i<=n;i++){let s=clamp(s0+i*bay,s0+.15,s1-.15),N_=16,arch=(q,r)=>{let a=PI*q/N_;return P(s,-(h-.35-r)*cos(a),HEAD+.6+(ridge-HEAD-1.5-r)*Math.sin(a)**.92)}
+ for(let i=0;i<=n;i++){let s=clamp(s0+i*bay,s0+.24,s1-.24),N_=16,arch=(q,r)=>{let a=PI*q/N_;return P(s,-(h-.35-r)*cos(a),HEAD+.6+(ridge-HEAD-1.5-r)*Math.sin(a)**.92)}
   for(let k=0;k<N_;k++){bar(arch(k,0),arch(k+1,0),.11,STEEL);bar(arch(k,.55),arch(k+1,.55),.08,STEEL,.95);bar(k%2?arch(k,0):arch(k,.55),k%2?arch(k+1,.55):arch(k+1,0),.05,STEEL,.9)}
   for(let m of [-1,1]){bar(P(s,m*h,eave-.1),P(s,0,ridge-.15),.1,STEEL,.92)}}}
 // the end of a gabled mall above a height: brick beside a joining mall, a wall of glass where it meets the open air
@@ -234,7 +246,7 @@ function build(){
   if(o===A||o===C1&&out<0||o===N&&out>0)continue
   let y=level*UP,top=level||o===FOOD?HEAD:UP,brick=o.k==='nave'||o===HUB||o===D,from=null
   let wall=(a,b)=>{if(b-a>5&&o!==FOOD&&END_SHOPS.length)return shop({f:frame(...o.f.at(s,a),-o.f.dz,o.f.dx),t0:0,t1:0,k:o.k==='court'&&o!==HUB?'white':'nave'},-out,level,0,b-a,END_SHOPS.shift(),8)
-   if(b-a>.15)quad(brick?'brick':'paint',[P3(o.f,s,a,y),P3(o.f,s,b,y),P3(o.f,s,b,top),P3(o.f,s,a,top)],brick?0xffffff:0xf5f1ea,.86,[[a/2,0],[b/2,0],[b/2,2],[a/2,2]])}
+   if(b-a>.15)quad(brick?'brick':'paint',[[a,y],[b,y],[b,top],[a,top]].map(([t,y])=>P3(o.f,s+out*.03,t,y)),brick?0xffffff:0xf5f1ea,.86,[[a/2,0],[b/2,0],[b/2,2],[a/2,2]])}
   for(let t=o.t0;t<=o.t1;t+=.1){let [x,z]=o.f.at(s+out*.3,t),shut=!zones.some(q=>q!==o&&q.level.includes(level)&&inZone(q,x,z))&&!inRing(x,z,.2);if(shut&&from===null)from=t;if(!shut&&from!==null){wall(from,t);from=null}}
   if(from!==null)wall(from,o.t1)}
  nave(A);nave(B);gable(A,A.s0,2.9,true);gable(A,A.s1,2.9,true);doorway(FA,A.s0,A.h,1);doorway(FA,A.s1,A.h,-1);gable(B,B.s0+.1,HEAD,false);gable(B,B.s1-.1,HEAD,false)
@@ -249,9 +261,9 @@ function build(){
  for(let h of B.holes)for(let t of [-1.9,1.9])lampPair(FB,(h[0]+h[1])/2,t)
  // the big round information sign at the head of the main escalators, and a desk under the crossing
  {let [x,z]=FA.at(70.5,0),f=frame(x,z,-FA.dz,FA.dx);drum('paint',x,z,0,1.1,1.5,0x2b3f52,1,20,1.5,true);for(let i=0;i<20;i++){let a=i/20*2*PI,b=(i+1)/20*2*PI;for(let d of [-.06,.06])quad('paint',[P3(f,0,d,2.4),P3(f,0,d,2.4),P3(f,.75*cos(a),d,2.4+.75*sin(a)),P3(f,.75*cos(b),d,2.4+.75*sin(b))],0x1f3550,1,null,false)}
-  for(let m of [-1,1]){box('glow',f,-.09,.09,m*.07-.01,m*.07+.01,1.95,2.5,0xffffff,{hard:false,glow:true});box('glow',f,-.09,.09,m*.07-.01,m*.07+.01,2.62,2.8,0xffffff,{hard:false,glow:true})}bar([x,1.1,z],[x,1.8,z],.08,0x57646f)}
+  for(let m of [-1,1]){box('glow',f,-.09,.09,m*.08-.01,m*.08+.01,1.95,2.5,0xffffff,{hard:false,glow:true});box('glow',f,-.09,.09,m*.08-.01,m*.08+.01,2.62,2.8,0xffffff,{hard:false,glow:true})}bar([x,1.1,z],[x,1.8,z],.08,0x57646f)}
  for(let [o,s,t,level] of [[A,3.5,4.6,0],[A,3.5,-4.6,0],[A,48.5,-4.8,1],[A,69,5.2,1],[A,90.5,4.8,1],[A,111,-4.8,1],[HUB,67.5,9,0],[HUB,67,35,0],[COURT,60,11.5,0],[COURT,60,-11.5,0],[COURT,88,11.5,1],[COURT,88,-11.5,1],[D,60,3.4,0],[FOOD,57,9,0],[FOOD,89.5,11.5,0],[C1,21.5,0,1],[C2,110.5,0,1],[B,B.s0+24,0,1]])PLANTS.push([...o.f.at(s,t),level*UP])
- for(let [o,s,t,level] of [[A,27,-1.2,0],[A,27,1.2,0],[A,111.5,1.4,0],[HUB,54,20,0],[HUB,60,12,0],[C1,37.5,0,0],[C2,94,2,0],[D,41,0,0],[B,B.s0+21,0,0],[COURT,60,5,0]])bench(o.f,s,t,level*UP)
+ for(let [o,s,t,level] of [[A,27,-1.2,0],[A,27,1.2,0],[A,111.5,1.4,0],[HUB,60,12,0],[C1,37.5,0,0],[C2,94,2,0],[D,41,0,0],[B,B.s0+21,0,0],[COURT,60,5,0]])bench(o.f,s,t,level*UP)
  for(let t=-56;t<28;t+=3.1)for(let s of [87.6,90.2,92.8])if(Math.abs(t)>5||s<90)if(hash(s,t)<.86&&Math.abs(t)>2.5)TABLES.push([...FD.at(s,t),0,hash(t,s)*3])
 }
 const crowd=({walk_,person_})=>{
