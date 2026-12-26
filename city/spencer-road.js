@@ -24,23 +24,9 @@ const within=(u,v,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(
 const GREY=0x666d77,CREAM=0xe0cd9f,TAN=0xb99c66,PINK=0xd59d8a,STEEL=0x33373b,SHEET=0x68635b
 const up=(u,v,y)=>{let [x,z]=at(u,v);return [x,y,z]}
 const len=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])
-// Openings for the mission in city/warehouse.js, each [u0, u1, v0, v1, y0, y1]. A wall that runs through one gets a hole
-// there, in place of any window it touches. The city itself has none.
-let openings=[]
-function opened(a,b,y0,y1,holes){
- let L=len(a,b);for(let [u0,u1,v0,v1,l,h] of openings){
-  let t=[0,1];for(let [p,d,lo,hi] of [[a[0],b[0]-a[0],u0,u1],[a[1],b[1]-a[1],v0,v1]]){if(Math.abs(d)<1e-6){if(p<lo||p>hi)t[1]=-1}else{let q=[(lo-p)/d,(hi-p)/d].sort((m,n)=>m-n);t=[Math.max(t[0],q[0]),Math.min(t[1],q[1])]}}
-  let s=[t[0]*L,t[1]*L],y=[Math.max(l,y0),Math.min(h,y1)];if(s[1]-s[0]<.5||y[1]-y[0]<.2)continue
-  holes=[...holes.filter(q=>q.s[1]<=s[0]||q.s[0]>=s[1]||q.y[1]<=y[0]||q.y[0]>=y[1]),{s,y,fill:'open'}]}
- return holes}
-// Everything drawn that hands could hold by its upper edge: sills, copings, cornices. The mission asks for the list,
-// because there the walls that stop a body are flat. In the city the drawn shapes themselves are solid.
-let edges=null
-const block=(s,x,z,y,h,w,d,nx,nz,...look)=>{edges?.push([x,z,y+h,w,d,nx,nz]);window.block(s,x,z,y,h,w,d,nx,nz,...look)}
 // A wall from a to b with openings cut into it. Seen from outside, a is on the left.
 // holes: {s:[from,to] along the wall, y:[from,to], ...}; what fills them is set by `fill`.
 function wall(a,b,y0,y1,col,holes=[],{kind=8,brick=0,seed=.3}={}){
- if(openings.length)holes=opened(a,b,y0,y1,holes)
  let L=len(a,b),t=[(b[0]-a[0])/L,(b[1]-a[1])/L],[ax,az]=at(...a),[bx,bz]=at(...b),tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx,mid=at((a[0]+b[0])/2,(a[1]+b[1])/2)
  let shell=store('shell',...mid),trim=store('trim',...mid),paint=C3(col),K=[brick?0:kind,seed,0,brick?1:0]
  let P=(s,y,d=0)=>[ax+s*tx-d*nx,y,az+s*tz-d*nz]
@@ -51,7 +37,6 @@ function wall(a,b,y0,y1,col,holes=[],{kind=8,brick=0,seed=.3}={}){
   if(y<y1)face(s0,s1,y,y1)}
  for(let h of holes){
   let [s0,s1]=h.s,[l,e]=h.y,w=s1-s0,H=e-l,d=h.deep??.2,m=(s0+s1)/2,dark=C3(col).multiplyScalar(.8),plain=[13,seed,0,0],box4=[[0,5],[1,5],[1,6],[0,6]]
-  if(h.fill==='open')continue
   // the sides of the opening
   quad(shell,[P(s0,l),P(s0,l,d),P(s0,e,d),P(s0,e)],[tx,0,tz],dark,box4,NOWIN,plain);quad(shell,[P(s1,l,d),P(s1,l),P(s1,e),P(s1,e,d)],[-tx,0,-tz],dark,box4,NOWIN,plain)
   quad(shell,[P(s0,e,d),P(s1,e,d),P(s1,e),P(s0,e)],[0,-1,0],dark,box4,NOWIN,plain);if(l>.02)quad(shell,[P(s0,l),P(s1,l),P(s1,l,d),P(s0,l,d)],[0,1,0],dark,box4,NOWIN,plain) // where it goes down to the street, the street is its floor: a second one would flicker
@@ -491,11 +476,6 @@ CITY.carve=(ground,box,laid)=>{ // cuts each piece out of every surface and lays
   shapes.forEach(([layer,p,r],n)=>{if(layer===k)(left(p,r,n+1)||[p]).forEach(add)})
   return points===v&&out.length===index.length?null:[points,out]})
  made.forEach((m,k)=>{if(m)ground[k]=m})}
-
-// For city/warehouse.js, which plays in this building in a scene of its own. cut: the openings it needs, see above
-CITY.spencer={clear:CLEAR,laid:LAID,within,draw(cut,reach,hold){
- openings=cut;edges=hold;try{for(let [,,,draw] of HOMES)draw()}finally{openings=[];edges=null}
- for(let [u,v,,fn] of PARTS)if(reach(u,v))fn()}}
 
 // ---------------------------------------------------------------- called by city/city.js when a square has loaded
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{

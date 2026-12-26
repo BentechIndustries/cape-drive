@@ -267,7 +267,7 @@ function begin(){let at=[pos.x,pos.z,a,ride.y],[x,z,r]=CITY.homeGarage.free([]);
 function comeTo(){let p=roadside(person.x,person.z,hero.y,(ownCar()||ours).half||FLEET[SUPER].half,3.2);if(p)bring(p.x,p.z,p.r+PI,p.y);return p}
 const heightOfOwn=()=>{let o=ownCar();return !o?ride.y:o.golf?o.y:o.matrix[13]}
 function call(){
- if(paused||launching||mall?.mission||walk&&CITY.danger?.without('nothing to call your car with'))return
+ if(paused||launching||walk&&CITY.danger?.without('nothing to call your car with'))return
  if(mall?.on)return say('Your own car can’t come in here')
  if(!walk){
   if(isOwn())say('This is your own car')

@@ -262,9 +262,10 @@ CITY.part=(files,...box)=>{if(CITY.small)CITY.parts.push({files,box,state:'none'
 // The world is built in steps, and the page answers in between. Until it is ready keys, clicks and changes of the
 // window's size are held back, because what they act on may not exist yet.
 {
- // The pictures behind the logo on the loading screen, a different one each time, such as ['loading/1.jpg','loading/2.jpg'].
- // Without any it is plain green. 2560 by 1440, with nothing important in the bottom third: the logo, the place and the bar are there.
- CITY.pictures=[]
+ // The pictures behind the logo on the loading screen, a different one each time: its number, and the side the figure stands on.
+ // Each is two files, loading/1-back.webp and loading/1-front.webp with the figure alone, which drift past each other.
+ // Without any it is plain green. 2560 by 1440, with a calm bottom third: the logo, the place and the bar are there.
+ CITY.pictures=[[1,'left'],[2,'right'],[3,'left'],[4,'right'],[5,'left'],[6,'right'],[7,'left'],[8,'right'],[9,'left'],[10,'right'],[11,'left'],[12,'right']]
  const held=['keydown','keyup','mousedown','mouseup','mousemove','pointermove','click','wheel','focus','blur','resize'],hold=e=>e.stopImmediatePropagation()
  for(let k of held)addEventListener(k,hold,true)
  const times={}
@@ -276,16 +277,19 @@ CITY.part=(files,...box)=>{if(CITY.small)CITY.parts.push({files,box,state:'none'
  function slide(to,seconds,how='ease-out'){fill.style.transition=seconds?`transform ${seconds}s ${how}`:'none';fill.style.transform=`scaleX(${to})`;load9.setAttribute('aria-valuenow',Math.round(to*100))}
  function hang(){ // the next picture
   if(!CITY.pictures.length)return
-  let img=new Image,src=CITY.pictures[turn++%CITY.pictures.length]
-  waiting.classList.add('art');art9.classList.remove('there')
-  img.onload=()=>{art9.style.backgroundImage=`url("${src}")`;art9.classList.add('there')};img.src=src}
+  let [n,side]=CITY.pictures[turn++%CITY.pictures.length],mine=turn
+  waiting.classList.add('art');waiting.classList.toggle('left',side==='left');art9.classList.remove('there')
+  Promise.all(['back','front'].map((what,i)=>new Promise((done,no)=>{
+   let img=new Image,src=`loading/${n}-${what}.webp`;img.fetchPriority='high'
+   img.onload=()=>{if(mine===turn)art9.children[i].style.backgroundImage=`url("${src}")`;done()};img.onerror=no;img.src=src}))).then(()=>{if(mine===turn)art9.classList.add('there')},()=>{})}
+ const takeDown=()=>{for(let i of art9.children)i.style.backgroundImage=''} // an iPhone needs the memory while playing
  hang()
  let shown=true,own=0,since=0
  new MutationObserver(()=>{
   let on=journey.classList.contains('on');if(on===shown)return
   shown=on;waiting.classList.toggle('on',on)
-  if(on){since=0;slide(0,0);fill.getBoundingClientRect();slide(.85,6)}
-  else{slide(1,.2);setTimeout(()=>{if(!shown){waiting.classList.remove('first');hang()}},500)}
+  if(on){if(CITY.small&&!waiting.classList.contains('first'))hang();since=0;slide(0,0);fill.getBoundingClientRect();slide(.85,6)}
+  else{slide(1,.2);setTimeout(()=>{if(!shown){waiting.classList.remove('first');CITY.small?takeDown():hang()}},500)}
  }).observe(journey,{attributes:true,attributeFilter:['class']})
  // each frame after a jump, with how much is there. It creeps on a little when nothing new has come in.
  CITY.arrived=(part,dt)=>{
@@ -298,7 +302,7 @@ CITY.part=(files,...box)=>{if(CITY.small)CITY.parts.push({files,box,state:'none'
  if(CITY.stopped)load9.insertAdjacentHTML('afterend',`<small id="halt9">The last try stopped at ${+CITY.stopped}%</small>`)
  // Words and a button in place of the bar. Nothing more is loaded.
  const giveUp=(title,text)=>{
-  window.stop();waiting.classList.remove('art');waiting.classList.add('failed');journey.textContent=title;load9.hidden=true;document.getElementById('halt9')?.remove()
+  window.stop();turn=-1;art9.classList.remove('there');waiting.classList.remove('art');waiting.classList.add('failed');journey.textContent=title;load9.hidden=true;document.getElementById('halt9')?.remove()
   load9.insertAdjacentHTML('afterend','<div id="fail9" role="alert"><p></p><button>Try again</button></div>')
   fail9.firstChild.textContent=text;fail9.lastChild.onclick=()=>location.reload()
   for(let k of held)removeEventListener(k,hold,true)}
