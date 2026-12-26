@@ -142,13 +142,16 @@ function unstick(o,dt){
    let dx=c.x-o.x,dz=c.z-o.z,on=dx*u+dz*w,off=Math.abs(dx*w-dz*u);if((on>0&&on<24&&off<7||same.has(c)&&hypot(dx,dz)<40)&&(c.speed<.5||at(past))){c.going=1;parting.push(c)}}}
  if(at(past))o.push=6
  if(at(open)){o.let=LETS;o.stuck=0}}
+// How near the middle of a car is to the line the bus follows when it holds it up, as in avoid() of city/traffic.js. One that
+// stands at the kerb or in a parking bay beside the road is further off, and stays where the player left it
+const BLOCKS=2.4
 // The cars the player left in the way go to the nearest place where nobody has to pass, if possible with nothing in between.
 // far: how far ahead of the bus. hidden: only those that are out of the player's sight
 function clearRoad(o,far=50,hidden=false){
  let way=[],d=-o.s,u=sin(o.r),w=cos(o.r),eye=cam.position,look=hidden&&cam.getWorldDirection(new T.Vector3());for(let l of o.path){for(let p of l.lane||[])if(d+p.s>0&&d+p.s<far)way.push(p);d+=l.total}
  let mine={x:pos.x,z:pos.z,y:ride.y},all=[...CITY.garage.blocks,...CITY.carjack.state().phase==='idle'?[mine]:[]]
  for(let q of all){
-  let dx=q.x-o.x,dz=q.z-o.z,on=dx*u+dz*w;if(Math.abs(q.y-o.matrix[13])>3||!(on>0&&on<13&&Math.abs(dx*w-dz*u)<2.6)&&!way.some(p=>hypot(p.x-q.x,p.z-q.z)<3))continue
+  let dx=q.x-o.x,dz=q.z-o.z,on=dx*u+dz*w;if(Math.abs(q.y-o.matrix[13])>3||!(on>0&&on<13&&Math.abs(dx*w-dz*u)<BLOCKS)&&!way.some(p=>{let e=q.x-p.x,f=q.z-p.z,s=sin(p.h),c=cos(p.h);return Math.abs(e*c-f*s)<BLOCKS&&Math.abs(e*s+f*c)<3}))continue
   if(hidden&&(q.x-eye.x)*look.x+(q.z-eye.z)*look.z>.4*hypot(q.x-eye.x,q.z-eye.z))continue
   as(q.y,()=>CITY.garage.shift(q===mine?null:q,()=>roomBeside(q,all)))}}
 function roomBeside(q,all){
