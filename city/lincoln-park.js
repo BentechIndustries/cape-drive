@@ -118,7 +118,7 @@ const middle={K:KB,name:'Park Avenue, middle',length:74,zones:[[4,26,-34.6,0],[2
   [[8.2,23,...side],[8.2,13.6,...w(1.9)],[12.4,8.3,...w(2.5)],[20,8.3,...timber(0x9a8c7c,2.4)],[24.4,8.3,...w(2.5)],[27,8.6]],[[33.8,8.7,...w(1.2)],[38.6,8.3,...w(1.2)],[38.6,23]],[[8.2,23,...side],[38.6,23,...side],[72,23]],
   [[38.6,8.3,...w(1.2)],[41.4,8.2,...w(1.2)],[41.4,12.4,...timber(0x8d9293,1.8)],[45.9,12.4]],[[49.7,9.2,...w(1,{col:TAUPE,cap:0xc4bcab})],[49.7,6.6,...w(1,{col:TAUPE,cap:0xc4bcab})],[66.4,6.3,...w(1,{col:TAUPE,cap:0xc4bcab})],[70.4,9,...w(1.4,{col:TAUPE,cap:0xc4bcab})],[72,23]]],
  beside:[],
- pools:[[6.6,9,-15.8,-11.2],[28.8,32.4,17.2,20],[9.6,13.2,10.6,14.4],[57.4,61.6,-9.6,-6.4]],
+ pools:[[6.6,9,-15.8,-11.2],[28.8,32.4,17.2,20],[10.8,14,11.8,15.2],[57.4,61.6,-9.6,-6.4]],
  floors:[[9.5,17.8,-6,TAR],[17.8,24.6,-6.4,BRICKS],[24.6,46.9,-5.4,TAR],[46.9,55,-11,BRICKS],[55,66,-5.4,TAR],[10,27,8.4,COBBLE],[27,38.6,8.6,COBBLE],[38.6,41.4,8.2,TAR],[41.4,49.7,11.4,TILE],[49.7,64,6.4,TAR]],
  yards:[[34.4,38.2,9,14,TILE],[28,34,14.6,20.6,TILE],[66.8,70.4,10,22,TILE],[[[27,-19.6],[28.2,-20],[41.4,-9.6],[43.4,-6.8],[41.8,-6.6],[38.6,-10]],BRICKS],[[[31.4,-32],[33.4,-32],[39,-14],[37.4,-14]],TILE],[[[37.6,-13],[37.6,-14.6],[44.6,-17.6],[45,-15.8]],BRICKS],[54.6,68,-13,-6.6,TILE]],
  corners:[[[[11,-5.9],[5.6,-10.3],[5,-16]],[[11,-4.6],[5,-7.4],[3.8,-16]]],[[[12.4,8.3],[8.2,13.6],[8.2,22]],[[12.4,6.4],[6.2,8.6],[6.2,22]]],[[[62.6,-5.3],[67.4,-7.6],[69,-14],[68.4,-21]],[[62.6,-4.6],[70,-5.8],[72,-14],[71.6,-21]]],[[[64,6.3],[66.4,6.3],[70.4,9],[72,23]],[[64,5.6],[68,5.4],[72.4,8.4],[73.4,23]]]],
@@ -178,7 +178,8 @@ function church(y,F){
  let foot=KC.level(22.75,-7.4),n=Math.max(1,Math.ceil((y-foot)/.17));for(let i=0;i<n;i++)F.box(22.75,-13.4+i*.34+(i?.9:.45),foot-.4,y-i*.17-foot+.4,3.4,i?.36:1.6,0xb3aea4,{type:8})}
 
 // ---------------------------------------------------------------- putting it into the squares of the map
-const STREETS=[lincoln,upper,middle,lower]
+// CITY.sideStreets(name, streets) does it for any list of such stretches; city/argyle-fairway.js uses it as well
+CITY.sideStreets=(NAME,STREETS)=>{
 for(let s of STREETS){
  let {K}=s;s.F={...CITY.finish(K),bed:K.bed};s.kits=[[K,[...s.houses,...s.more||[]],s.F],...(s.angled||[]).map(([p,q,houses])=>{let k=turned(K,p,q);return [k,houses,{...CITY.finish(k),bed:k.bed}]})]
  for(let [,houses,F] of s.kits)for(let h of houses){h.fine=F.fine;if(h.more){let more=h.more;h.more=y=>more(y,F)}for(let v of h.wings)if(v.win===WIDE)v.dark=1}
@@ -206,20 +207,15 @@ for(let s of STREETS){
  CITY.plotted??={}
  CITY.plotted[s.name]={loose:()=>K.loose(s.lines,[...s.kits[0][1].map(h=>h.wings.filter(v=>!v.y)),(s.beside||[]).map(r=>({r}))]),at:(d,o)=>{d+=s.from||0;return at(d,o+(s.row?s.row(d):0))},lanes:[-1.6,1.6],length:s.length-(s.from||0)}}
 
-// the middle of the road goes where it lies between the real kerbs. The crossings stay where they are
-CITY.edits.push(()=>{let row=CITY.areas.find(a=>a.name==='camps').R.find(r=>r[0]==='Park Avenue')[2],put=(x,z,list)=>{let i=row.findIndex(q=>Math.hypot(q[0]-x,q[1]-z)<1);if(i>=0)row.splice(i,0,...list)}
- // the row runs up the avenue: what comes before a crossing is the stretch below it
- put(-418.9,3822,[144,84,72].map(d=>KC.at(d,lower.row(d))));put(-382.7,3753.6,[66,12].map(d=>KB.at(d,middle.row(d))))})
-
 const near=(s,d,o)=>d>-2&&d<s.length&&Math.abs(o)<7.4
 // long straight kerbs of the map get the points of the real ones between their ends
 function bend(l,s){if(s.snap){let [d,o,u,v]=s.snap;l=l.map(p=>{let q=s.K.back(...p);return Math.hypot(q[0]-d,q[1]-o)<.6?s.K.at(u,v):p})}let out=[l[0]];for(let i=1;i<l.length;i++){let a=s.K.back(...l[i-1]),b=s.K.back(...l[i]),lo=Math.min(a[0],b[0]),hi=Math.max(a[0],b[0]),e=Math.sign(a[1]),set=hi-lo>40&&e===Math.sign(b[1])&&Math.abs(a[1])<5.4&&Math.abs(b[1])<5.4&&s.sets.find(k=>k[e][0][0]>lo-6&&k[e].at(-1)[0]<hi+6)
   if(set){let p=set[e].filter(q=>q[0]>lo+.5&&q[0]<hi-.5).map(q=>s.K.at(...q));out.push(...a[0]<b[0]?p:p.reverse())}out.push(l[i])}return out}
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
- if(area!=='camps'||data.lincolnPark)return
+ if(area!=='camps'||data[NAME])return
  let x0=i*500,z0=j*500,mine=(x,z)=>x>=x0&&x<x0+500&&z>=z0&&z<z0+500
  if(!STREETS.some(s=>[0,s.length/2,s.length].some(d=>[-35,0,30].some(o=>mine(...s.K.at(d,o))))))return
- data.lincolnPark=true
+ data[NAME]=true
  let zoned=(x,z,m=0)=>STREETS.some(s=>{let [d,o]=s.K.back(x,z);return s.zones.some(r=>s.K.inRect(d,o,r,m))}),centre=p=>[p.reduce((s,q)=>s+q[0],0)/p.length,p.reduce((s,q)=>s+q[1],0)/p.length]
  data.B=data.B.filter(b=>b.draw||!zoned(...centre(b[2])))
  // the ground behind the walls is mapped as bare earth: here it is lawn
@@ -239,4 +235,12 @@ CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
   for(let [d,o,k] of s.trees){let q=K.at(d,o);if(k.h>4&&mine(...q))(data.woods??=[]).push([...q,0,k.h,k.w])} // how they look from further off
   data.local=[...(data.local||[]),...s.parts.map(([p,r,fn])=>[...K.at(...p),r+3,fn]).filter(r=>mine(r[0],r[1]))]}
  data.walls=(data.walls||[]).filter(r=>!zoned(r[0],r[1],2.5))})
+}
+CITY.sideStreets.words={garage,turned,w,side,leaf,bars,slats,timber}
+CITY.sideStreets('lincolnPark',[lincoln,upper,middle,lower])
+
+// the middle of the road goes where it lies between the real kerbs. The crossings stay where they are
+CITY.edits.push(()=>{let row=CITY.areas.find(a=>a.name==='camps').R.find(r=>r[0]==='Park Avenue')[2],put=(x,z,list)=>{let i=row.findIndex(q=>Math.hypot(q[0]-x,q[1]-z)<1);if(i>=0)row.splice(i,0,...list)}
+ // the row runs up the avenue: what comes before a crossing is the stretch below it
+ put(-418.9,3822,[144,84,72].map(d=>KC.at(d,lower.row(d))));put(-382.7,3753.6,[66,12].map(d=>KB.at(d,middle.row(d))))})
 }
