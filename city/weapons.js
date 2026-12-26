@@ -121,7 +121,7 @@ return {moves,swing,pose,next(){if(clock-last>1.1)turn=0;last=clock;return order
  fit(o){o.position.set(0,-.028,.082);o.quaternion.setFromUnitVectors(UP,sA.set(...ASKEW))}}}
 
 // ---------------------------------------------------------------- once a frame
-const busy=()=>hero.mode!=='foot'||!walk||arms[1].pin||hero.held||combat.state().toss||!!combat.state().parry||CITY.glide?.flying
+const busy=()=>hero.mode!=='foot'||!walk||arms[1].pin||hero.held||combat.state().toss||!!combat.state().parry||CITY.glide?.flying||CITY.breakin?.on
 function step(dt){
  clock+=dt
  for(let l of [...lying]){
