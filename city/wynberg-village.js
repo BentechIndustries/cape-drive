@@ -88,11 +88,11 @@ const WOLFE_PIECES=[
  T.pot(1258,7),T.pot(1262,7),T.pot(1289.6,6.2,0x3a3d3f),T.pot(1296.6,6.2,0x3a3d3f),T.pot(1391.8,5,0x2c2f30),T.pot(1394.6,5,0x2c2f30),T.pot(1399.6,5,0x2c2f30),
  // the red pillar box in front of the antiques
  T.box_(1318,1318.5,4.6,5.1,0,1.5,0xb3262a,13),
- ...[[1270.6,4.9],[1276.4,4.9]].map(([s,d])=>T.stall(s,d,'umbrella',0xe9e6de,2.4,1.4)),T.bin(1299.4,4.4),T.bin(1366,4.9)]
+ ...[[1270.6,4.9],[1276.4,4.9]].map(([s,d])=>T.stall(s,d,'umbrella',0xe9e6de,2.4,1.4)),T.bin(1299.4,4.4)]
 W.build({areas,fronts:flanks(WOLFE),gone:[[1137,7],[1310,4.4],[1322,4.6],[1318.6,3.8],[1325.4,3.8]],fences:WOLFE_FENCES,pieces:WOLFE_PIECES,
  paved:[[1000,1256,2,7.4,4,1],[1256,1326,2,9,1,1],[1360,1402,2,7,1,1],[1020,1052,5.8,16,2,1],[1000,1318,-6.2,-2,4,1],[1331,1540,-6,-2,4,1],[1402,1520,2,6,4,1],[1424,1436,-22,-5.4,2,1]],
  plain:[[996,1326,3.6,26],[1358,1532,3.6,24],[1330,1520,-24,-3.4],[1000,1300,-7.4,-3.4]],
- bays:[[1024,1150,-3.6,-1.6,6,'along',null],[1258,1298,-3.6,-1.6,6,'along',null],[1365,1398,1.6,3.6,6,'along',null]],
+ bays:[[1024,1150,-5.1,-3.3,6,'along',null],[1258,1298,-5.1,-3.3,6,'along',null],[1365,1388,3.3,5.1,6,'along',null]],
  lamps:[[1036,5],[1086,-5],[1140,-5],[1190,-5],[1240,-5],[1296,-5],[1368,-4.7],[1424,4.9],[1480,4.9]],
  trees:[[1045,8,6,5,DENSE],[1057,8.6,9,8,DENSE],[1159,9,8,7,DENSE],[1214,5,5,4,YOUNG],[1254,5.2,4,3,YOUNG],[1470,9,9,8,DENSE],[1500,8,9,8,DENSE]],
  colours:{'Artwenty':['#34332f','#efe9da'],'Fine Art':['#4a3426','#e7d8a8'],'Antiques':['#4a3426','#e7d8a8'],'In-Fin-Art':['#2f3538','#f1efe8'],'The Gatehouse':['#4a5a50','#f1ead8'],'Prima Cafe':['#3b3834','#f1ead8'],'Chelsea Village':['#4d5b53','#f1ead8'],'Healthy':['#2c3a34','#dfe9cf'],'Desray':['#2c3a34','#f1efe8']}})
@@ -137,7 +137,7 @@ D.build({areas,fronts:flanks(DURBAN),fences:DURBAN_FENCES,
  pieces:[...posts_,...[[1014,4.6],[1052,4.6],[1100,4.6],[1190,-4.4],[1236,4.6],[1262,-4.6],[1306,4.7]].map(([s,d])=>D.things.pole(s,d,8.4)),...[1249.6,1253,1268.2].map(s=>D.things.pot(s,4.9)),...[1260,1262.8,1265.8,1267.9,1271,1273.6].map(s=>D.things.pot(s,-5,0x26292a))],
  paved:[[1030,1110,3.4,6,4,1],[1000,1200,-5.4,-3.4,4,1],[1200,1233.8,-7.4,-3.4,2,1],[1234,1306,-5.8,-3.4,1,1],[1244,1334,3.4,5.6,1,1],[1366,1440,-5.4,-3.4,4,1],[1366,1440,3.4,5.2,4,1],[1004,1045,6,16,2,1]],
  plain:[[1000,1366,-14,-3.2],[1000,1356,3.2,14],[1366,1440,3.2,8],[1112,1240,3.2,24]],
- bays:[[1006,1021,3.6,8,2.7,'slant'],[1262,1300,-3.3,-1.4,6,'along',null]],
+ bays:[[1006,1021,3.6,8,2.7,'slant'],[1276,1300,-4.9,-3.1,6,'along',null]],
  lamps:[[1030,-4.6],[1078,4.6],[1126,-4.6],[1172,-4.6],[1222,4.8],[1276,4.6],[1312,-5]],
  trees:[[1120,12,14,11,DENSE],[1142,16,16,12,DENSE],[1165,11,12,10,DENSE],[1188,15,15,12,DENSE],[1214,-5.9,9,8,DENSE],[1306,8,12,8,DENSE]],
  colours:{'Village Shop':['#4b5a62','#f1ead8']}})
@@ -185,7 +185,7 @@ C.build({areas,fronts:CHURCH,gone:[[1060,20],[1268,8],[1370.6,16]],
   [[1246,30,'bars',CREAMS],[1246,8.4,'bars',CREAMS],[1262,8.4,'way',CREAMS],[1268,8.4,'bars',CREAMS],[1300,8.4,'way',CREAMS],[1306,8.4,'bars',CREAMS],[1376.4,8.4,'bars',CREAMS],[1376.4,30]]],
  pieces:[...[1272,1276,1280].map(s=>C.things.post(s,11.5,8,0xe4e6e6,.05)),...[1200,1204,1224,1228].map(s=>C.things.bollard(s,7.4,0xc9c6bb,.7,.2))],
  paved:[[1002,1168,2,15,2,1],[1184,1240,2,15,1,1],[1240,1376,2,8.2,4,1],[1248,1308,8.4,16,1,1],[1087.6,1123.6,8.2,12.4,14,1]],plain:[[1000,1380,3,16],[1090,1392,-7.4,-3]],
- bays:[[1010,1062,4.6,6.6,5.6,'along',null],[1250,1366,4.4,6.2,6,'along',null],[1196,1360,-6,-4.4,6,'along',null]],
+ bays:[[1010,1062,3.8,5.6,5.6,'along',null],[1250,1366,3.8,5.6,6,'along',null],[1196,1360,-5.6,-3.8,6,'along',null]],
  trees:[[1128,7.2,4,3,YOUNG],[1187,9,6,5,DENSE],[1243,10,7,6,DENSE]],
  colours:{'Avbob':['#5a665c','#f1efe8'],'Fresh Food':['#c0392f','#ffffff']}})
 
@@ -237,6 +237,8 @@ const WALLS=[WHITE,0xf4f1e8,WHITE,CREAMY,0xf1efe9,0xe6e2d6,0xd9d8d2,WHITE,0xddd0
 CITY.local.push((area,i,j,data)=>{
  if(area!=='wynberg'||data.village||i<14||i>15||j<19||j>21)return
  data.village=true
+ // cars on Wolfe Street park with two wheels on the pavement, or there is no room to drive past them
+ data.cars=(data.cars||[]).filter(([x,z])=>{let [s,d]=W.along(x,z);return abs(d)>3.2||s<1005||s>1530})
  for(let b of data.B){
   if(b.front||b.draw||b.paint||b[3]||b[0]>2||b[1]>330||b[5]&&b[5]!=='yes'&&b[5]!=='house'&&b[5]!=='residential')continue
   let x=b[2].reduce((s,q)=>s+q[0],0)/b[2].length,z=b[2].reduce((s,q)=>s+q[1],0)/b[2].length;if(!inside_(x,z))continue
