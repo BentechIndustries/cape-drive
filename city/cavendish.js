@@ -504,6 +504,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  data.curbs=(data.curbs||[]).flatMap(c=>{let runs=[[]],put=q=>{let r=runs.at(-1);if(open(q)){if(r.length)runs.push([]);return}if(r.length>1&&r.at(-1).mid)r.pop();r.push(q)}
   c.forEach((q,k)=>{if(k){let p=c[k-1],n=Math.ceil(hypot(q[0]-p[0],q[1]-p[1])/.3),some=Array.from({length:n-1},(_,m)=>Object.assign(p.map((v,o)=>v+(q[o]-v)*(m+1)/n),{mid:true}));if(some.some(open))some.forEach(put)}put(q)})
   return runs.filter(r=>r.length>1)})
+ {let [x,z]=at(-95.7,-14);if(data.marks)data.marks=data.marks.filter(r=>hypot(r[0]-x,r[1]-z)>.2)} // the map has one stripe of the crossing by the main entrance twice
  for(let r of data.lamps||[])if(open(r))[r[0],r[1]]=at(60.4,75.8)
  data.cars=data.cars.filter(r=>{let [e,s]=back(r[0],r[1]);return !(e>44.2&&e<62&&s>74&&s<86)})
  for(let [e,s,h,w] of [[40.2,-94.8,9,3.6],[43.6,-90.6,8,3.2],[49,-94.7,9.4,3.7],[53,-92.6,9.8,4],[43.2,-81.6,7.2,3.4],[43.2,-74.6,7,3.2],[49.6,-74.8,7.2,3.4]])data.trees?.push([...at(e,s).map(v=>Math.round(v*10)/10),0,h,w])
