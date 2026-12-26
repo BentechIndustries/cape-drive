@@ -98,26 +98,14 @@ const close=(R,t,q,out,col=WHITE)=>{let s=shop(R,t,q[0][0]);end(s,R,t,q,col,out)
 
 // ---------------------------------------------------------------- the four stands
 function west(){
- const a=-13,b=135.4,L=34.4;tier(TIERS.westLow);tier(TIERS.westMid);tier(TIERS.westTop);roof(W,a-.4,b+.4,[10.5,28.4],[36,31.6],ROOF)
+ const a=-13,b=135.4,L=34.4;tier(TIERS.westLow);tier(TIERS.westMid);tier(TIERS.westTop);roof(W,a-.4,b+.4,[13.2,31.7],[35.3,33],ROOF,1.1);roof(W,a-.4,b+.4,[35.3,33],[40.1,29.45],0xe3dccb,.3)
  for(let t=a;t<b-1;t+=13.49){let q=t+13.49,s=shop(W,t+6.7,24)
   glass(s,W,t,q,12.6,4.4,9.0,W.front,2.4,DARK,433);glass(s,W,t,q,21,13.4,19.2,W.front,2.4,DARK,433);wall(s,W,t,q,12.6,-3,4.4,CONCRETE,null)
   // back rows of the top: suites under the roof
   glass(s,W,t,q,23.6,20.7,26.4,W.front,1.9,0x26323f,455);wall(s,W,t,q,23.6,26.4,29.4,WHITE,W.front)
   bar(s,W,t+.05,t+.5,20.6,21,13.4,17.4,CREAM);bar(s,W,t+.05,t+.45,23.1,23.55,20.7,29.2,CREAM)}
- // Boundary Road: plain rooms at street level, a band of glass, panels between tall piers, and two white floors on top
- for(let k=0;k<22;k++){let t=a+k*(b-a)/22,q=a+(k+1)*(b-a)/22,s=shop(W,(t+q)/2,L),g=1.3,low=gnd(...W.at((t+q)/2,36.4))-Y,m=(t+q)/2,o=W.out
-  wall(s,W,t,q,L+.6,-4,g+3.7,TAN,o);bar(s,W,t,q,L-.1,L+1.5,g+3.7,g+4.1,WHITE)
-  glass(s,W,t,q,L-.2,g+4.1,g+7,o,.95,0x55656c,999);wall(s,W,t,q,L-.2,g+7,20.4,CREAM,o)
-  for(let y of [11.6,14.8,18])if(y>g+7.6)wall(s,W,t+.5,q,L-.17,y,y+.55,0x3b4042,o)
-  // the pier leans out towards the bottom
-  let u=t+.25;for(let [p,w] of [[u-.25,W.less],[u+.25,W.along]])end(s,W,p,[[L-.2,g+4.1],[L+1,g+4.1],[L+.5,20.4],[L-.2,20.4]],CREAM,w)
-  face(s,[place(W,u-.25,L+1,g+4.1),place(W,u+.25,L+1,g+4.1),place(W,u+.25,L+.5,20.4),place(W,u-.25,L+.5,20.4)],CREAM,o)
-  bar(s,W,t,q,L-.2,L+1.6,20.4,20.9,WHITE);windows(s,W,t,q,L-.6,20.9,24.4,0x9b9c98,[3.37,.32,1,2.3],3.5,o,.6);flat(s,W,t,q,L-.6,L+1.1,24.4,24.4,GREY,down);windows(s,W,t,q,L+1.1,24.4,31.2,WHITE,[3.37,.3,1.4,2.9],6.8,o,.2)
-  if(k%4===1){let d=L+.64;wall(s,W,m-.9,m+.9,d,low-.2,low+2.2,0x6d3f28,o)}
-  if(k===8){wall(s,W,m-1.9,m+1.9,L+.63,low-.2,low+3.4,0xb23a34,o);glass(s,W,m-1.5,m+1.5,L+.68,low-.1,low+2.6,o,1.5,DARK,333)}}
- // stair towers
- for(let [p,q] of [[56,61.5],[-13.15,-9.5]]){let s=shop(W,p,L),d=L+1.18;bar(s,W,p,q,L-1,d,-4,32.2,CREAM);for(let y=5;y<29;y+=3.4)wall(s,W,(p+q)/2-.5,(p+q)/2+.5,d+.03,y,y+1.2,0x39424a,W.out)}
- for(let [t,o] of [[a,W.less],[b,W.along]]){close(W,t,[[12.6,-3],[L,-3],[L,30.7],[23,29.3],[21,16],[21,13],[12.6,8.5]],o,CREAM);let s=shop(W,t,30);end(s,W,t,[[L-.2,-4],[L+.6,-4],[L+.6,5.1],[L-.2,5.1]],TAN,o);end(s,W,t,[[L,20.4],[L+1.1,20.4],[L+1.1,31.2],[L,31.2]],WHITE,o)}
+ for(let [t,o] of [[a,W.less],[b,W.along]])close(W,t,[[12.6,-3],[34.1,-3],[34.1,21.4],[38.7,21.4],[38.7,29],[40.1,29.15],[40.1,29.45],[35.3,33],[13.2,31.7],[13.2,30.6],[23,29.3],[21,16],[21,13],[12.6,8.5]],o,CREAM)
+ CITY.rugby.outside.street();CITY.rugby.outside.front()
  lights(W,a+8,b-8,10,10.4,28.6)}
 function south(){
  const lip=shop(S,36,19);wall(lip,S,-7,WIDE,19.6,12.2,12.86,WHITE,S.front)
@@ -219,7 +207,7 @@ const r1=v=>Math.round(v*10)/10,ringOf=q=>q.map(p=>P(...p).map(r1))
 const row=(floors,uv,draw,paint,carWalls)=>{let p=ringOf(uv),a=0;p.forEach((q,i)=>{let r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1]});let b=[floors,Math.round(Math.abs(a/2)),p,'Newlands Stadium',999,'local'];b.paint=paint;b.draw=draw;if(carWalls)b.carWalls=carWalls.flatMap(r=>{let w=ringOf(r);return w.map((q,i)=>[q,w[(i+1)%w.length]])});return b}
 const OUTLINE={west:[[-13,-35],[135.4,-35],[135.4,-9],[LONG,-.9],[0,-.9],[0,-12.6],[-13,-12.6]],south:[[-.9,6.5],[-.9,WIDE],[-49.6,WIDE],[-49.6,-7],[-20.5,-7],[-20.5,6.5]],east:[[0,WIDE+.9],[LONG,WIDE+.9],[140,WIDE+17],[140,WIDE+45.6],[-14,WIDE+45.6],[-14,WIDE+23.4],[0,WIDE+23.4]],north:[[LONG+.9,5],[LONG+.9,74],[LONG+12,77.3],[LONG+37.6,77.3],[LONG+37.6,-5.5],[LONG+12,-5.5]]}
 const all=()=>[row(9,OUTLINE.west,west,ROOF),row(9,OUTLINE.south,south,ROOF),row(9,OUTLINE.east,east,ROOF2,[[...OUTLINE.east.slice(0,3),[140,WIDE+RAIL.d0],[-14,WIDE+RAIL.d0],...OUTLINE.east.slice(5)],[[-14,WIDE+RAIL.d1],[140,WIDE+RAIL.d1],[140,WIDE+45.6],[-14,WIDE+45.6]]]),row(5,OUTLINE.north,north,ROOF2),...Object.entries(CORNERS).map(([k,[q,h]])=>row(Math.round(h/3.4),q,corner(k),k[0]==='n'?ROOF2:ROOF))]
-CITY.rugby={Y,P,TIERS,OUTLINE,CORNERS,W,S,E,N,UPS,blocks}
+CITY.rugby={Y,P,TIERS,OUTLINE,CORNERS,W,S,E,N,UPS,blocks,place,shop,wall,flat,end,bar,strut,glass,windows,roof,prism,close,sign} // the rest is for city/newlands-rugby-outside.js
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{
  if(area!=='south'||data.rugby)return
  data.rugby=true
