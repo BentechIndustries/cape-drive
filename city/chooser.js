@@ -111,6 +111,7 @@ function close(){if(on&&!going){show();splash.hidden=false;startDrive.focus({foc
 function go(s){
  if(going)return
  let at=s?startIn(s.name):home;if(!at)return
+ if(goesOn){elsewhere9(s&&at);at=home}
  closeUp(at.name);going=true;if(at!==home)beginAt(at)
  clearTimeout(waiting);box.classList.remove('moving')
  CITY.hurry?.();dots.querySelector(':focus')?.blur()

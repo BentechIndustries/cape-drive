@@ -234,10 +234,22 @@ function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
 const LAYER=[0x6e6f71,0x9c9184,0xa88a7a,0x9c9184,0x858585,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a,0x6e3f38,0x64754a,0x33513f,0x4aa0ae,0x8a6254,0x86888a,0x957d6f,0xb39f83,0x8f745c,0x74726f,0xa8705f,0x8c7462,0x96846c,0x9c9b98,0x8b8078,0x9c968c]
-const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
+// Open ground (an alpha of 0 in the colour) looks as city/terrain.js draws it, or a hillside in a square would be one shade
+// with a hard edge to the mountain above it. The slope is worked out at the corners, which are 42 m apart at most.
+const flatMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,envMapIntensity:.55})
+flatMat.onBeforeCompile=s=>{
+ s.uniforms.groundPhoto=groundPhoto;s.uniforms.peakPhoto={value:peakPhoto};Object.assign(s.uniforms,NEARBY)
+ s.vertexShader='varying vec3 vUp;\n'+PIN+s.vertexShader.replace('#include <begin_vertex>',PINV+`
+  vAt.y=gnd(vAt.xz);vUp=vec3(gnd(vAt.xz-vec2(14.,0.))-gnd(vAt.xz+vec2(14.,0.)),28.,gnd(vAt.xz-vec2(0.,14.))-gnd(vAt.xz+vec2(0.,14.)));`)
+ s.fragmentShader='varying vec3 vUp;\n'+PIN+NOISE+HILLSIDE+ROCK+OPEN+s.fragmentShader.replace('#include <color_fragment>',`
+  vec3 nu=normalize(vUp);
+  if(vColor.a<.5){float far=length(cameraPosition-vAt);diffuseColor.rgb=openGround(vAt,nu,far,rockAt(vAt,nu));}
+  else diffuseColor.rgb*=vColor.rgb;`)
+ .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(nu,0.)).xyz);')}
+onLand(flatMat)
 function* flatGround(sq){
  let pos=[],tones=[]
- for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&(sq.area==='signal'||sq.area==='victoria'||sq.area==='llandudno'||sq.area==='tafelberg'||sq.area==='newlandsforest'||sq.area==='peak')?0x50513a:LAYER[k]),tone=(255<<24|Math.round(c.b*255)<<16|Math.round(c.g*255)<<8|Math.round(c.r*255))>>>0;for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)tones.push(tone);yield}}
+ for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(LAYER[k]),tone=((k===8?0:255)<<24|Math.round(c.b*255)<<16|Math.round(c.g*255)<<8|Math.round(c.r*255))>>>0;for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)tones.push(tone);yield}}
  let o=flatMesh(pos,0,flatMat,tones);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);o.position.y=-.06
  o.userData.solid=false;sq.flat=o;S.add(o);if(sq.ground)o.visible=false}
 // height and colours of a building as a plain block, or nothing for sheds and roofs on posts. tools/skyline.js asks too.
@@ -483,6 +495,7 @@ function fill(o,wanted){ // all of them, or those that `wanted` picks by their p
 // given here, so that nothing jumps while driving. SIMPLE has to end before CLOSE() begins.
 const CAST=140,DETAIL={low:[64,84],standard:[92,116],high:[150,185]},SIMPLE={low:[98,122],standard:[148,180],high:[255,300]}
 const SPARE=15 // both shapes are there this many metres before and after, because arrange() comes round only now and then
+// Trees that stand together change over in a third of that way, some groups early and some late, so that few are speckled at a time.
 const RINGS={detail:{value:new T.Vector2()},simple:{value:new T.Vector2()}}
 // near: goes where the plain shape comes. far: comes there and goes where the single crown comes. only: a near shape that
 // has no plain one. crown: the single crown. A negative red in the instance's colour says that no crown takes over from it.
@@ -498,7 +511,7 @@ function fading(m,role){
 #ifdef USE_INSTANCING_COLOR
  own=step(0.,instanceColor.r);vColor.r=abs(vColor.r);
 #endif
- float d=distance(cameraPosition.xz,instanceMatrix[3].xz),detail_=smoothstep(ringD.x,ringD.y,d),simple_=smoothstep(ringS.x,ringS.y,d);vGrain=vec2(${comes==='0.'?'1.':comes},${goes});}`)
+ float d=distance(cameraPosition.xz,instanceMatrix[3].xz),own_=.35+.35*sin(dot(instanceMatrix[3].xz,vec2(.05,.037))),detail_=smoothstep(own_,own_+.3,(d-ringD.x)/(ringD.y-ringD.x)),simple_=smoothstep(own_,own_+.3,(d-ringS.x)/(ringS.y-ringS.x));vGrain=vec2(${comes==='0.'?'1.':comes},${goes});}`)
   s.fragmentShader='varying vec2 vGrain;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  {float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(grain>=vGrain.x&&vGrain.x<1.||grain<vGrain.y)discard;}`)}
  o.customProgramCacheKey=()=>m.customProgramCacheKey()+role

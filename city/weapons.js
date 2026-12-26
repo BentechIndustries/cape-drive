@@ -214,7 +214,14 @@ function step(dt){
 function frame(){
  if(!mine?.userData.belt)return
  let q=onfoot.body.q,k=sA.subVectors(q[3],q[6]).setY(0).normalize();mine.visible=walk;of(mine).belt(mine,q,k)}
-const api={hint:'',button:null,give,takeBack,kind,swings,make,fit:o=>of(o).fit(o),loose,take,drop,lose,seize,pick,toggle,windUp,letFly,press,next,swing,pose,step,frame,
+// For the saved game: what the player carries, how much is left in it and whether it is on the belt, and the same thing back again
+const note=()=>mine?{kind:mine.userData.kind,rounds:mine.userData.rounds,left:mine.userData.left,put}:null
+function hold(q){
+ if(!q||mine||!Object.hasOwn(kinds,q.kind))return
+ let more={};for(let k of ['rounds','left'])if(Number.isFinite(q[k]))more[k]=q[k]
+ take(make(q.kind,more));Object.assign(mine.userData,more);told=0;if(q.put){put=true;stow(true)}}
+function empty(){taking=wind=null;mine?.parent?.remove(mine);mine=null;put=false;for(let l of [...lying])gone(l)}
+const api={note,hold,empty,hint:'',button:null,give,takeBack,kind,swings,make,fit:o=>of(o).fit(o),loose,take,drop,lose,seize,pick,toggle,windUp,letFly,press,next,swing,pose,step,frame,
  get held(){return mine?mine.userData.kind:''},get inHand(){return grip()?mine.userData.kind:''},get mine(){return mine},get lying(){return lying},get aiming(){return !!wind?.w},
  get reach(){return grip()&&of(mine).reach||0},get use(){return mine&&!put&&of(mine).use||''},get click(){return mine&&!put&&of(mine).click||''}}
 return api})()
