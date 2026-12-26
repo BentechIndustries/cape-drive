@@ -158,8 +158,10 @@ main-road
 main-road-wynberg
 wynberg-village
 main-road-diep-river
+main-road-plumstead
 wynberg-station
 diep-river-stations
+plumstead-stations
 by-hand
 sunclare
 dreyer-houses
