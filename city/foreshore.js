@@ -63,7 +63,9 @@ function lobby(p,h,look,col=0x3a3e41,shops=true){
  walls(p,-2,h,look);let n=0
  for(let e of edges(p)){if(e.l<8)continue;let gap=99;for(let d=2;d<18;d+=1.5)if(roadAt(e.m[0]+e.n[0]*d,e.m[1]+e.n[1]*d)[0]<.5){gap=d;break}
   if(gap>17)continue
-  let s=store('trim',...e.m),out=Math.min(2.4,gap-1.4),w=Math.min(e.l*.62,16);if(out<1)continue
+  let s=store('trim',...e.m),out=Math.min(2.4,gap-1.4),w=Math.min(e.l*.62,16)
+  while(out>=1&&[-.5,.5].some(k=>roadAt(e.m[0]+e.n[0]*out+e.t[0]*k*w,e.m[1]+e.n[1]*out+e.t[1]*k*w)[0]<.3))out-=.2 // a street that runs past at a slant
+  if(out<1)continue
   block(s,e.m[0]+e.n[0]*out/2,e.m[1]+e.n[1]*out/2,h-.75,.28,w,out,...e.n,C3(col),13)
   if(look.type===5)panel(s,e.m[0]+e.n[0]*.02,e.m[1]+e.n[1]*.02,0,h-.75,Math.min(e.l,5.6),...e.n,C3(look.c),NOWIN,[8,.3,0,0],3) // plain wall round the entrance, so that its doors don't cut through a shop
   for(let i of [-1,0,1])panel(s,e.m[0]+e.n[0]*.04+e.t[0]*i*1.12,e.m[1]+e.n[1]*.04+e.t[1]*i*1.12,.02,2.5,1.06,...e.n,C3(0x39454a),[1.06,.03,.03,0],[22,.2,code(0xb8bcbc),0],2.5)
@@ -144,8 +146,9 @@ site('bowl',3866,-29,g=>{
   let inner=R(151,184.5,-4,71.5);walls(inner,-2,7.5,glass(0x263138,0x4c5458,{w:2.6,m:.06,fh:7.5}));lid(p,7.45,0xb9bdbd,13,'shell',true);mass(p,7.4,42,blue,{roof:0xdfe0dc,edge:.6});walls(inset(p,.8),42,46,glass(0x7d98a4,0xbfcbd0,{w:3,m:.05,fh:4}));lid(inset(p,.8),46,0xd9dad6)
   slab(g,160,176,8,60,46,2.6,0xc4c8c7,21,'shell');slab(g,147.8,188,-7,-5.8,7.4,39,0x9fb0b8,13,'shell');slab(g,147.8,188,73.4,74.4,7.4,39,0x3f5b56,13,'shell')
   for(let v=-5;v<=74;v+=7.2)for(let u of [150,186])slab(g,u-.4,u+.4,v-.4,v+.4,-1,8.6,0xd5d6d2,8,'shell')}],
- [R(147,176,-49,-14.5),15,0xe2e2dc,p=>{walls(p,-2,14.4,glass(0x455860,0xdcdedb,{w:2.4,m:.05,l:.06,fh:4.8}));lid(p,14.4,0xe7e7e2,13);slab(g,145,181,-52,-13,14.4,.76,0xf0f0ec,13,'shell');for(let v of [-50,-38,-26,-15])post(g,180,v,0,14.4,.5,0xe4e5e1)
-  sign(g,176.2,-32,11.6,16,2.2,[1,0],'CTICC','#2a5b73')
+ [R(147,165,-49,-14.5),15,0xe2e2dc,p=>{ // the glass hall at the roundabout. Its roof ends before the pavement
+  walls(p,-2,14.4,glass(0x455860,0xdcdedb,{w:2.4,m:.05,l:.06,fh:4.8}));lid(p,14.4,0xe7e7e2,13);slab(g,145,169.4,-50.6,-13,14.4,.76,0xf0f0ec,13,'shell');for(let v of [-48.6,-38,-26,-15])post(g,168.6,v,0,14.4,.5,0xe4e5e1)
+  sign(g,165.2,-32,11.6,16,2.2,[1,0],'CTICC','#2a5b73')
   // the footbridge over the Heerengracht to the second building
   let way=[[176,-12],[190,-19],[212,-22],[236,-18]];for(let i=1;i<way.length;i++){let [a,b]=[way[i-1],way[i]],[x,z]=g.at((a[0]+b[0])/2,(a[1]+b[1])/2),[X,Z]=g.at(...a),[U,V]=g.at(...b),l=Math.hypot(U-X,V-Z),n=[-(V-Z)/l,(U-X)/l],s=store('shell',x,z)
    block(s,x,z,5.6,.5,l+.6,4.2,...n,C3(0xd7d9d6),13);block(s,x,z,9.2,.35,l+.6,4.8,...n,C3(0xeeeeea),13);for(let k of [-1,1])for(let f of [1,-1])panel(s,x+n[0]*k*2,z+n[1]*k*2,6.1,9.2,l,n[0]*f,n[1]*f,C3(0x6b8790),[1.6,.04,.05,0],[22,.3,code(0xe2e4e2),0],3.1)}
@@ -200,9 +203,10 @@ site('bowl',4104,603,g=>[[box4(g,-8.6,10.4,-55,119),99,0x8d8a82,p=>{
  let R=(...q)=>box4(g,...q),dark=glass(0x414d57,0x6e6a62,{w:1.24,m:.05,l:.16,solid:.2,fh:3.3}),PALE=0xc9c2b3
  // Hertzog Boulevard and the bus lanes run underneath between v = 28 and v = 92
  let low=[[-55,28],[92,119]];for(let [a,b] of low)walls(R(-7,8.8,a,b),-2,9,glass(0x2a3033,0xb2ab9c,{w:3,m:.3,solid:.2,fh:4.5}))
- lid(p,9,0x9d978a,8,'shell',true);walls(p,9,94,dark);lid(p,94,0xbdb8ac);rim(p,94,1.2,PALE)
- // Each long side has six bays of windows between stone piers, with a dark floor of machines half way up. The stair and
- // lift towers fill the wide gaps. Tutu and Mandela (city/murals.js) hang in the third and the fifth bay
+ lid(p,9,0x9d978a,8,'shell',true);for(let [a,b] of [[9,42.6],[48,94]])walls(p,a,b,dark);lid(p,94,0xbdb8ac);rim(p,94,1.2,PALE)
+ // Each long side has six bays of windows between stone piers, with a dark floor of machines half way up. There is no glass
+ // behind that: so close to the dark wall it would flicker from far away. The stair and lift towers fill the wide gaps.
+ // Tutu and Mandela (city/murals.js) hang in the third and the fifth bay
  let bays=CIVIC.bays,W=CIVIC.wide,gaps=[-55.5,...bays.flatMap(v=>[v,v+W]),119.5]
  for(let s of [-1,1]){let side=(a,b,from,to,y,h,col,type=8)=>{let u=s<0?-8.6:10.4;slab(g,Math.min(u+s*from,u+s*to),Math.max(u+s*from,u+s*to),a,b,y,h,col,type,'shell')}
   for(let i=0;i<gaps.length;i+=2){let a=gaps[i],b=gaps[i+1],y=low.some(q=>b>q[0]&&a<q[1])?-1:9
@@ -210,7 +214,7 @@ site('bowl',4104,603,g=>[[box4(g,-8.6,10.4,-55,119),99,0x8d8a82,p=>{
     // the doorways in the piers on the city side
     let holes=s<0?(c>-26&&c<0?[[42.6,2.4]]:c===38.2?[[60,2.4],[78,2.4]]:[]):[],from=y;for(let [h,k] of holes){side(c,d,1.2,2.2,from,h-from,PALE);from=h+k}side(c,d,1.2,2.2,from,96.6-from,PALE)}
    if(y<0){let u=s<0?-9.7:11.5;furniture.push([...g.at(u,a+1),...g.at(u,b-1),1,false])}}
-  for(let v of bays){side(v,v+W,0,1.6,87.5,8.4,PALE);side(v,v+W,0,.2,42.6,5.4,0x2b2a27,21)}}
+  for(let v of bays){side(v,v+W,0,1.6,87.5,8.4,PALE);side(v,v+W,-.02,.2,42.6,5.4,0x2b2a27,21)}}
  for(let v of [-55.6,119])slab(g,-8.66,10.46,v-.6,v+.6,8.95,88.05,PALE,8,'shell')
  for(let v=-48;v<115;v+=17.3)slab(g,-6,8,v,v+9,94,2.6,0xc4beb1,21,'shell');slab(g,10.4,16,4,17,-1,103,PALE,8,'shell');slab(g,-13.5,-8.6,3,22,-1,101,PALE,8,'shell');slab(g,-6,12,2,19,94,8,PALE,8,'shell')
  for(let [u,a,b] of [[14,6,15],[-11.5,5,20]])furniture.push([...g.at(u,a),...g.at(u,b),2,false])
