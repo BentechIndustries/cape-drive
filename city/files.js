@@ -85,7 +85,6 @@ plumstead-land
 houtbay-land
 tafelberg-land
 houtbay-harbour-data
-kirstenbosch-land
 ground
 // names, places, shops and how the buildings of the tables look
 rails
