@@ -336,6 +336,10 @@ function measured(area){
  let two=CITY.areas.find(a=>a.name===area)?.two,list=two&&byArea.get(area)?.filter(Boolean)||[];freeways.set(area,set=list.filter(o=>o.way&&two[o.name]))
  for(let s of set)for(let o of list)if(o.way&&!o.name&&!set.includes(o)&&[o.p[0],o.p.at(-1)].some(e=>s.p.some(q=>hypot(q[0]-e[0],q[1]-e[1])<1)))set.push(o)
  return set}
+// Is a line beside one that was placed by hand along the road? Then that one is the measured one, and there is no room for this one.
+function byHand9(marks){
+ let exact=marks.filter(m=>m[6]&&m[3]>1.4&&!across(m))
+ return l=>exact.some(m=>{let dx=l[0]-m[0],dz=l[1]-m[1],s=sin(m[2]),c=cos(m[2]);return abs(dx*s+dz*c)<(l[3]+m[3])/2+10&&abs(dx*c-dz*s)<3.6&&abs(sin(l[2]-m[2]))<.35})}
 // paint across the road: zebras, the two lines of a crossing, stop lines
 const across=m=>m[5]===0&&(m[4]===.3||m[4]===.32||m[4]===.12&&m[3]>2||m[4]>.4&&m[4]<.7)
 // How much of a stop line lies on the left of the solid line down the middle, from where to where along it. Its rotation is the heading
@@ -400,7 +404,7 @@ CITY.lanes={
   let kept=measured(area).filter(o=>o.p.some((q,k)=>k&&max(q[0],o.p[k-1][0])>x0-9&&min(q[0],o.p[k-1][0])<x0+509&&max(q[1],o.p[k-1][1])>z0-9&&min(q[1],o.p[k-1][1])<z0+509))
   if(kept.length)for(let m of data.marks)if(!across(m)&&kept.some(o=>{let [d,,r]=beside(o,m[0],m[1]);return d<o.w/2+2&&abs(sin(r-m[2]))<.35}))m[6]=1
   // where the file itself has lines measured by hand, as on Main Road in Claremont (tools/main_road.py), none are added
-  let exact=data.marks.filter(m=>m[6]&&m[3]>1.4&&!across(m)),there=l=>exact.some(m=>{let dx=l[0]-m[0],dz=l[1]-m[1],s=sin(m[2]),c=cos(m[2]);return abs(dx*s+dz*c)<(l[3]+m[3])/2+10&&abs(dx*c-dz*s)<3.6&&abs(sin(l[2]-m[2]))<.35})
+  let there=byHand9(data.marks)
   let old=data.marks.filter(m=>!m[6]&&ours(m)),has=new Map()
   let here=list.filter(o=>o.w>=7&&o.p.some((q,k)=>k&&max(q[0],o.p[k-1][0])>x0&&min(q[0],o.p[k-1][0])<x0+500&&max(q[1],o.p[k-1][1])>z0&&min(q[1],o.p[k-1][1])<z0+500))
   let boxes=here.map(o=>[min(...o.p.map(q=>q[0])),min(...o.p.map(q=>q[1])),max(...o.p.map(q=>q[0])),max(...o.p.map(q=>q[1]))])
@@ -430,6 +434,8 @@ CITY.lanes={
  clear(data,i,j){
   if(!data.marks)return
   let lane=m=>!m[6]&&(m[4]===.11&&!m[5]||m[5]===1&&m[4]<=.12),lines=data.marks.filter(lane),rest=data.marks.filter(m=>!lane(m))
+  // the streets modelled by hand have painted theirs by now
+  {let there=byHand9(rest);lines=lines.filter(l=>!laidHere.has(l)||!there(l))}
   let left=new Set(lines)
   if(data.ground?.[0])lines=[...lines.filter(l=>!laidHere.has(l)),...onTheTar(lines.filter(l=>laidHere.has(l)),data.ground[0],i*500,j*500)]
   // a stop line reaches to the middle line, wherever that is

@@ -198,8 +198,8 @@ CITY.layStops=(area,i,j,data,tar)=>{
   for(let n=0;n<12&&walked(crossings,q.x,q.z,q.r,q.w);n++)back(q,1) // the line and the lettering come before a crossing
   if(place(q)){q.post=null;post(q,tar);data.stops.push([q.x,q.z,q])}}
  if(marks.length)data.marks=[...marks.filter(m=>!lines.includes(m)),...tidy(lines.filter(m=>kept.has(m)||!other.has(m)&&!CITY.lightsAt(m[0],m[1],20)&&crossings.some(c=>{let dx=c[0]-m[0],dz=c[1]-m[1];return abs(dx*cos(m[2])-dz*sin(m[2]))<7&&abs(dx*sin(m[2])+dz*cos(m[2]))<m[3]/2+1&&(c[4]>.5||abs(cos(c[2]-m[2]))>.8)})),kept,crossings,data.stops,area)]
- // At a traffic light there is always one, right before the post, also where the map has none.
- for(let q of CITY.stops())if(q.light&&!q.stop&&!q.through&&q.area===area&&q.x>=x0&&q.x<x0+500&&q.z>=z0&&q.z<z0+500&&!byHand(q)&&!(data.marks??=[]).some(m=>m[4]>.28&&m[4]<.35&&!m[5]&&before(q,m))){
+ // At a traffic light there is always one, right before the post, also where the map has none. Where the paint round it was placed by hand, that is all there is.
+ for(let q of CITY.stops())if(q.light&&!q.stop&&!q.through&&q.area===area&&q.x>=x0&&q.x<x0+500&&q.z>=z0&&q.z<z0+500&&!byHand(q)&&!(data.marks??=[]).some(m=>m[6]&&hypot(m[0]-q.x,m[1]-q.z)<9||m[4]>.28&&m[4]<.35&&!m[5]&&before(q,m))){
   let on=max(-6,min(0,...(data.signals||[]).filter(o=>cos(o[2]-q.r)>.7&&hypot(o[0]-q.x,o[1]-q.z)<q.w/2+6).map(o=>(o[0]-q.x)*sin(q.r)+(o[1]-q.z)*cos(q.r)-.5)));if(on)back(q,-on)
   let busy=()=>walked(crossings,q.x,q.z,q.r,q.w);for(let n=0;n<12&&busy();n++)back(q,1)
   if(!busy()&&place(q))data.marks.push(bar(q))}}
