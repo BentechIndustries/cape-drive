@@ -84,7 +84,11 @@ def eased(H, R, origin, ring, step=3.5, speed=60):
     A = coo_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), (n, ni * nj)).tocsc()
     free = np.asarray(abs(A).sum(0)).ravel() > 0; at = np.flatnonzero(free); inside = ring.buffer(-50); shapely.prepare(inside)
     free[at] = shapely.contains(inside, shapely.points(origin[0] + HC * (at % ni), origin[1] + HC * (at // ni))); at = np.flatnonzero(free)
-    B = A[:, at]; move = lsqr(vstack([B, diags(np.full(len(at), 1 / .6))]).tocsr(), np.r_[-(A @ H.ravel()), np.zeros(len(at))], iter_lim=3000)[0]
+    B = A[:, at]; rest = -(A @ H.ravel()); weigh = np.ones(len(rest))
+    for _ in range(2):  # what is still a jolt after the first go counts for more in the next
+        W = diags(weigh)
+        move = lsqr(vstack([W @ B, diags(np.full(len(at), 1 / .6))]).tocsr(), np.r_[W @ rest, np.zeros(len(at))], iter_lim=3000)[0]
+        weigh *= np.clip(abs(B @ move - rest), 1, 2)
     out = H.ravel().copy(); out[at] += move; print('points moved to ease the streets', int((abs(move) > .05).sum()), 'most', round(float(abs(move).max()), 1), 'm')
     return out.reshape(H.shape)
 
