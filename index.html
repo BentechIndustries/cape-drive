@@ -1317,8 +1317,9 @@ const COURTS=[['soccer',682.37,-675.79,2.5283,32.1,18.4,0],['soccer',667.1,-686.
 {let draw=lampPost;lampPost=(x,z,...more)=>toppling('lamp',x,z,()=>draw(x,z,...more))} // every lamp can be knocked over
 paintLayer(0,.86)
 const lights9=[]
-function lampPost(x,z,r,h=8.4,reach=1.86,mast=false,both=false){ // mast: it hangs on a telephone pole. both: one arm each way, between two roads
+function lampPost(x,z,r,h=8.4,reach=1.86,mast=false,both=false,slim=false){ // mast: it hangs on a telephone pole. both: one arm each way, between two roads. slim: a square post with a flat arm
  if(![0,1,...both?[-1]:[]].every(k=>fitsUnder(x+k*reach*sin(r),z+k*reach*cos(r),h+.3)))return
+ if(slim){let dx=sin(r),dz=cos(r);lights9.push([x+reach*dx,z+reach*dz,h,{x,z,dx,dz,k:reach/2,mast}]);for(let [c,d,y,w,t,l] of [[0x98a1a6,0,h/2,.13,h,.13],[0x98a1a6,reach/2,h-.05,.13,.1,reach+.1],[0xebe4cc,reach*.62,h-.115,.08,.03,reach*.6]])shape(cube,c,x+d*dx,y,z+d*dz,w,t,l,0,r);return}
  let k=reach/1.86,head=(...a)=>shape(mast?airCube:cube,...a);pole(0x768185,x,h/2,z,.122,h,.122);pole(0x545c60,x,.49,z,.21,1,.21)
  for(let a of both?[1,-1]:[1]){let dx=a*sin(r),dz=a*cos(r);lights9.push([x+2*k*dx,z+2*k*dz,h,{x,z,dx,dz,k,mast,both}])
   beam(0x8b9698,x,h-.12,z,x+reach*dx,h+.15,z+reach*dz,.077,mast?airTube:tube)

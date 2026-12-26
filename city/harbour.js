@@ -197,24 +197,53 @@ let capstan=null;const capMat=new T.MeshStandardMaterial({color:0xb9862f,roughne
  bundle(spars);H.dockAt=at}
 
 // ---------------------------------------------------------------- the repair yard beside South Arm Road: slipways with
-// their cradles, winch houses, timber working floors, and boats laid up ashore. Places from aerial pictures.
+// their cradles, winch houses, timber working floors, and boats laid up ashore. Places from aerial pictures. It is closed
+// all round: by the water, the buildings at its edges, a white wall and a steel fence, with a gate towards the Silo District.
 {
- let spars=[],spar=(...q)=>spars.push(q),U=.457,V=.889,line=(x,z,u,v,w,y,h,c)=>{let l=hypot(u-x,v-z);block(bin('trim',(x+u)/2,(z+v)/2),(x+u)/2,(z+v)/2,y,h,w,l,(u-x)/l,(v-z)/l,C3(c),13)}
+ let spars=[],spar=(...q)=>spars.push(q),U=.4039,V=.9148
+ let line=(x,z,u,v,w,y,h,c,type=13)=>{let l=hypot(u-x,v-z);block(bin('trim',(x+u)/2,(z+v)/2),(x+u)/2,(z+v)/2,y,h,w,l,(u-x)/l,(v-z)/l,C3(c),type)}
+ // the ground is dark with oil and rust
+ {let edge=[[3341,-765.3],[3350.4,-760.6],[3411.4,-795.4],[3421.4,-785],[3436.4,-752.4],[3444.6,-729.6],[3451.6,-716.8],[3462.8,-692.6],[3476.6,-664.2],[3476.4,-550.4],[3459.4,-542],[3432.4,-564.6],[3384,-684],[3383.5,-696],[3362,-727]],o=horizontal(edge,0xb4aea4,.04),c=document.createElement('canvas'),w=c.width=c.height=512,g=c.getContext('2d');g.fillStyle='#7d7468';g.fillRect(0,0,w,w)
+  for(let i=0;i<9000;i++){let k=70+rand()*90;g.fillStyle=`rgba(${k},${k*.93},${k*.83},.3)`;g.fillRect(rand()*w,rand()*w,1+rand()*4,1+rand()*3)}
+  for(let i=0;i<46;i++){let r=12+rand()*46,x=r+rand()*(w-2*r),z=r+rand()*(w-2*r),t=g.createRadialGradient(x,z,0,x,z,r);t.addColorStop(0,i%3?'rgba(38,33,29,.34)':'rgba(120,72,44,.28)');t.addColorStop(1,'rgba(60,50,40,0)');g.fillStyle=t;g.fillRect(x-r,z-r,2*r,2*r)}
+  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;let P=o.geometry.attributes.position,uv=[];for(let i=0;i<P.count;i++)uv.push(P.getX(i)/22,(Math.abs(P.getZ(i))>1?P.getZ(i):P.getY(i))/22);o.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  Object.assign(o.material,{map:t,roughness:.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});o.userData.still=true;o.receiveShadow=true}
  // timber floors, a plank and a half to a piece
- for(let [x,z,u,v,L] of [[3433.8,-719,3402,-706.5,48],[3393.6,-705.3,3383.4,-701,48.5]]){let w=hypot(u-x,v-z),n=Math.round(L/1.5);for(let i=0;i<n;i++){let k=(i+.5)*L/n,X=(x+u)/2+U*k,Z=(z+v)/2+V*k;block(bin('trim',X,Z),X,Z,-.2,.42+(i%3)*.012,w,L/n-.09,U,V,C3([0x7d6a52,0x86735a,0x74624c,0x8a7a63][i*7%4]),13)}}
+ for(let [x,z,u,v,L] of [[3432.9,-711.3,3400.5,-697.2,55],[3394,-696,3382.8,-689.2,57]]){let w=hypot(u-x,v-z),n=Math.round(L/1.5);for(let i=0;i<n;i++){let k=(i+.5)*L/n,X=(x+u)/2+U*k,Z=(z+v)/2+V*k;block(bin('trim',X,Z),X,Z,-.2,.42+(i%3)*.012,w,L/n-.09,U,V,C3([0x6a5c4b,0x74664f,0x615444,0x7a6d5a][i*7%4]),13)}}
  // rails and the timber beds under them
- for(let [x,z,L,gauge] of [[3369.6,-761.8,55,5],[3407,-758.8,45,5.6],[3398,-707.6,52,3.2]])for(let e of [-1,1]){let X=x-V*e*gauge/2,Z=z+U*e*gauge/2;line(X,Z,X+U*L,Z+V*L,.9,-.1,.17,0x6f6253);line(X,Z,X+U*L,Z+V*L,.12,.07,.11,0x5a4033)}
+ for(let [x,z,L,gauge] of [[3367.5,-761.5,67,5],[3401.6,-762,55,5.6],[3397.6,-697,57,3.2]])for(let e of [-1,1]){let X=x-V*e*gauge/2,Z=z+U*e*gauge/2;line(X,Z,X+U*L,Z+V*L,.9,-.1,.17,0x6f6253);line(X,Z,X+U*L,Z+V*L,.12,.07,.11,0x5a4033)}
  // cradles on the slips
- for(let [x,z,g,n] of [[3388,-727,5,5],[3416,-741,5.6,8]])for(let i=0;i<n;i++){let X=x+U*i*2.6,Z=z+V*i*2.6;line(X-V*g*.7,Z+U*g*.7,X+V*g*.7,Z-U*g*.7,.4,.2,.45,0x4a3428);for(let e of [-1,1])block(bin('trim',X,Z),X+V*e*g*.6,Z-U*e*g*.6,.6,1.3,.35,.35,U,V,C3(0x5c3d2c),13)}
+ for(let [x,z,g,n] of [[3385,-721.9,5,7],[3404.2,-756.1,5.6,18]])for(let i=0;i<n;i++){let X=x+U*i*2.6,Z=z+V*i*2.6;line(X-V*g*.7,Z+U*g*.7,X+V*g*.7,Z-U*g*.7,.4,.2,.45,0x4a3428);for(let e of [-1,1])block(bin('trim',X,Z),X+V*e*g*.6,Z-U*e*g*.6,.6,1.3,.35,.35,U,V,C3(0x5c3d2c),13)}
  // winch houses in two rows
- for(let [x,z,u,v,n] of [[3379.2,-764.8,3404.4,-721,9],[3360,-758.2,3384.6,-713.8,9]])for(let i=0;i<n;i++){let X=x+(u-x)*i/(n-1),Z=z+(v-z)*i/(n-1);block(bin('trim',X,Z),X,Z,-.1,1.55,2,3.2,-V,U,C3(0xd7d6cd),13);block(bin('trim',X,Z),X,Z,1.45,.12,2.3,3.5,-V,U,C3(0xb9b8ae),13);solid(X-V*.7,Z+U*.7,X+V*.7,Z-U*.7,1,false)}
+ for(let [x,z,u,v,n] of [[3379.3,-766,3404.8,-713,9],[3362,-755.6,3385.3,-704.5,9]])for(let i=0;i<n;i++){let X=x+(u-x)*i/(n-1),Z=z+(v-z)*i/(n-1);block(bin('trim',X,Z),X,Z,-.1,1.55,2,3.2,-V,U,C3(0xd7d6cd),13);block(bin('trim',X,Z),X,Z,1.45,.12,2.3,3.5,-V,U,C3(0xb9b8ae),13);solid(X-V*.7,Z+U*.7,X+V*.7,Z-U*.7,1,false)}
  // boats ashore on blocks
- let laid=[[3435.6,-656.7,15,0xc8512e],[3445.5,-664,17,0x3f7a57],[3425.4,-645.5,24,0x4a5358],[3455,-644.5,23,0x2c5f96]].map(([x,z,l,c],i)=>[x,.9+l*.0855,z,Math.atan2(U,V)+(i%2?PI:0),l,l,l,c])
+ let laid=[[3434.6,-636.5,19,0xc8512e],[3445.3,-645.8,18,0x3f7a57],[3424,-624,21,0x4a5358],[3456,-627,23,0x2c5f96]].map(([x,z,l,c],i)=>[x,.9+l*.0855,z,Math.atan2(U,V)+(i%2?PI:0),l,l,l,c])
  scatter(hull(.25,.19,.07,.8,0xffffff,0x7c2f26),boatMat,laid,2);scatter(H.superstructure,boatMat,laid.map(q=>q.slice(0,7)),2)
  for(let [x,,z,,l] of laid){for(let i=-2;i<=2;i++){let X=x+U*i*l*.16,Z=z+V*i*l*.16;block(bin('trim',X,Z),X,Z,0,.95,1.5,.7,U,V,C3(0x6a5238),13);for(let e of [-1,1])spar(X+V*e*l*.17,0,Z-U*e*l*.17,X+V*e*l*.1,.9+l*.1,Z-U*e*l*.1,.16,0x7a6040)}let k=l*.4;solid(x-U*k,z-V*k,x+U*k,z+V*k,l*.12,false)}
- // sheds, containers and scrap along the road side
- for(let [x,z,w,l,h,c,roof] of [[3427.8,-773.7,4.6,16,3,0xc9c2b2,0x8a5a40],[3436,-749.5,5,4.6,2.8,0xd2ccbd,0xa06a45],[3417.5,-771,2.44,6.1,2.6,0x9c3f2c],[3422,-764,2.44,6.1,2.6,0x5b6b72],[3429,-749,2.44,4,1.5,0xb55335],[3446,-704,2.4,5.4,1.6,0xd07a2a],[3464,-683,2.4,4.6,1.2,0xd9d6cc]]){
+ // sheds, containers and scrap along the road side: middle, width, length, height, colour, roof
+ for(let [x,z,w,l,h,c,roof] of [[3428.4,-776.4,4.9,19.3,3,0xd2ccbd,0x7a5540],[3436.4,-747.7,4,7.5,2.9,0xd2ccbd,0x8a6248],[3429.4,-748.4,4.6,5.2,2.6,0xc4bdac,0xa06a45],[3418,-772,2.44,6.1,2.6,0x9c3f2c],[3423.6,-763,2.44,6.1,2.6,0x5b6b72],[3446,-695.8,2.4,7,1.8,0xd0622a],[3468.6,-675.2,2.4,5,1.6,0xd9d6cc]]){
   let q=l/2-w/2;block(bin('trim',x,z),x,z,-.1,h,w,l,U,V,C3(c),13);if(roof)block(bin('trim',x,z),x,z,h-.1,.25,w+.5,l+.5,U,V,C3(roof),13);solid(x-U*q,z-V*q,x+U*q,z+V*q,w/2,false)}
+ // the workshops along South Arm Road: from one gable to the other, width, height of the walls, colours. Their backs close the yard
+ for(let [x,z,u,v,w,h,c,roof] of [[3342.6,-756.8,3362.6,-726,10.4,5.2,0xd9d3c4,0x7d868b],[3365.6,-723.6,3379.6,-697.6,7.2,4.6,0xe4e0d4,0xc3c4be]]){
+  let l=hypot(u-x,v-z),a=(u-x)/l,b=(v-z)/l,P=(t,s,y)=>[x+a*t-b*s*w/2,y,z+b*t+a*s*w/2],top=h+w*.24,col=C3(c);for(let e of [-1,1]){let [X,,Z]=P(l/2,e,0);panel(bin('shell',X,Z),X,Z,-.1,h,l,-b*e,a*e,col,[3.6,.62,.35,.75],[2,.4,0,0],3.2)
+   let [p,q]=[P(e<0?0:l,0,0),0];panel(bin('shell',p[0],p[2]),p[0],p[2],-.1,h,w,a*e,b*e,col,NOWIN,[8,.4,0,0],h)}
+  let s={p:[],n:[],u:[],c:[]},tone=q=>{let k=C3(q);return Array(4).fill([k.r,k.g,k.b])},R=tone(roof),W=tone(c)
+  for(let e of [-1,1])face(s,[P(-.4,e*1.08,h-.1),P(l+.4,e*1.08,h-.1),P(l+.4,0,top),P(-.4,0,top)],[-b*e*.4,.9,a*e*.4],[[0,0],[l/4,0],[l/4,1],[0,1]],R)
+  for(let e of [0,l])face(s,[P(e,-1,h),P(e,1,h),P(e,0,top),P(e,0,top)],[e?a:-a,0,e?b:-b],[[0,0],[1,0],[.5,1],[.5,1]],W)
+  let g=new T.BufferGeometry();for(let [k,v,n] of [['position',s.p,3],['normal',s.n,3],['uv',s.u,2],['color',s.c,3]])g.setAttribute(k,list(v,n));still(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide})))
+  solid(...[P(w/2,0,0),P(l-w/2,0,0)].flatMap(q=>[q[0],q[2]]),w/2)}
+ // the white wall towards the square, and the steel fence on its low plinth along the road
+ let wall=p=>{for(let i=1;i<p.length;i++){let [x,z,u,v]=[...p[i-1],...p[i]];line(x,z,u,v,.22,-.1,2.2,0xdedace,8);line(x,z,u,v,.34,2.08,.1,0xc6c1b3);solid(x,z,u,v,.12,false)}}
+ let bars=(x,z,u,v,y,h,c=0x8f9796)=>{let l=hypot(u-x,v-z);panel(bin('rail',x,z),(x+u)/2,(z+v)/2,y,y+h,l,(v-z)/l,-(u-x)/l,C3(c),NOWIN,[17,0,0,0],h)}
+ let fence=p=>{for(let i=1;i<p.length;i++){let [x,z,u,v]=[...p[i-1],...p[i]],l=hypot(u-x,v-z),n=Math.max(1,Math.round(l/6)),k=Math.max(1,Math.round(l/3));line(x,z,u,v,.24,-.1,.5,0xc9c4b6);solid(x,z,u,v,.12,false)
+   for(let j=0;j<n;j++)bars(x+(u-x)*j/n,z+(v-z)*j/n,x+(u-x)*(j+1)/n,z+(v-z)*(j+1)/n,.4,2)
+   for(let j=0;j<=k;j++){let X=x+(u-x)*j/k,Z=z+(v-z)*j/k;block(bin('trim',X,Z),X,Z,0,2.5,.09,.09,U,V,C3(0x7f8786),13)}}}
+ wall([[3412.2,-796],[3421.9,-785.4]]);wall([[3432.5,-767.5],[3435,-751]]);wall([[3437.9,-744.1],[3440,-744.2]])
+ fence([[3445.4,-729.7],[3449.2,-722],[3452,-716.6],[3454,-716.6],[3457.2,-708.4],[3460.4,-700],[3463,-692.8],[3464.8,-692.3],[3466.2,-688.7],[3469.8,-680.1],[3472,-676],[3474.6,-667.6],[3476.6,-664.7],[3476.5,-640],[3476.4,-610],[3476.2,-580],[3476,-549.9],[3459.5,-542.5],[3431.6,-564.6]])
+ fence([[3340.4,-766],[3341.6,-757]]);fence([[3362.4,-726.4],[3364.8,-723.4]]);fence([[3379.8,-697.8],[3376,-684]])
+ // the gate slides behind the wall. It stands open, and anybody may drive in
+ for(let [x,z] of [[3440,-744.2],[3442.7,-735.6],[3445.4,-729.7]]){block(bin('trim',x,z),x,z,-.1,2.6,.3,.3,U,V,C3(0xdedace),8);solid(x,z,x,z,.18,false)}
+ bars(3440,-744.2,3442.7,-735.6,.12,2.1);line(3440,-744.2,3442.7,-735.6,.1,.05,.12,0x7f8786);line(3440,-744.2,3442.7,-735.6,.08,2.18,.08,0x7f8786);solid(3440,-744.2,3442.7,-735.6,.1,false)
  bundle(spars)}
 
 // ---------------------------------------------------------------- Clock Tower, 1882
