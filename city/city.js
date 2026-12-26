@@ -196,8 +196,17 @@ CITY.tile=(area,i,j,data)=>{
   for(let cell of [sq,q])cell.reach=Math.max(cell.reach,3+Math.max(cell.x-x0,x1-cell.x,cell.z-z0,z1-cell.z))
   q.B.push(b)}
  for(let kind of ['lamps','walks','cars','trees','marks','signs','signals','stops','things','local','woods','rest'])for(let r of data[kind]||[])(quarter(r[0],r[1]).things[kind]??=[]).push(r)
- // a kerb is cut where it leaves a quarter, or it would only be there for those who are near its first stone
- for(let c of data.curbs||[]){let from=0,was=quarter(...c[0]);for(let n=1;n<c.length;n++){let now=quarter(...c[n]);if(now!==was||n===c.length-1){(was.things.curbs??=[]).push(c.slice(from,n+1));from=n;was=now}}}
+ // A kerb runs on through several quarters, and each draws its own part. Left whole, it was drawn with the quarter it begins
+ // in, so that one half a kilometre long was missing beside the player and stopped dead at the edge of the square.
+ for(let path of data.curbs||[]){let run=null,own=null
+  for(let k=1;k<path.length;k++){
+   let [x,z]=path[k-1],[u,v]=path[k],cuts=[0,1]
+   for(let [a,b,m] of [[x,u,sq.x],[z,v,sq.z]])if((a-m)*(b-m)<0)cuts.push((m-a)/(b-a))
+   cuts.sort((a,b)=>a-b)
+   for(let i=1;i<cuts.length;i++){
+    let [s,e]=[cuts[i-1],cuts[i]],at=t=>t===0?path[k-1]:t===1?path[k]:[x+(u-x)*t,z+(v-z)*t],q=quarter(x+(u-x)*(s+e)/2,z+(v-z)*(s+e)/2)
+    if(q!==own){own=q;(q.things.curbs??=[]).push(run=[at(s)])}
+    run.push(at(e))}}}
  // a long building, such as the mall, reaches far out of the quarter that owns it
  sq.over=0
  for(let q of sq.quarters){q.over=0
@@ -292,24 +301,31 @@ function standIns(sq){
  o.instanceMatrix.needsUpdate=true}
 
 // ---------------------------------------------------------------- nearer: ground with its real surfaces, and whole facades
+// Two squares have to agree along their border, or paving stops there in a straight line. So the margin takes in all that is
+// blurred across it, and 500 m is a whole number of the 20 m that the blur works in. It is drawn again (`remap`) once every
+// square around is known.
 function townMap(sq){ // as in index.html: how close the nearest building is, for one square
- let n=512,edge=12,span=SIZE+2*edge,box_=new V(sq.x-HALF-edge,sq.z-HALF-edge,span),list=[...squares.values()].filter(o=>o.data&&Math.abs(o.x-sq.x)<=SIZE&&Math.abs(o.z-sq.z)<=SIZE).flatMap(o=>o.data.B)
+ let n=512,edge=70,span=SIZE+2*edge,box_=new V(sq.x-HALF-edge,sq.z-HALF-edge,span),list=[...squares.values()].filter(o=>o.data&&Math.abs(o.x-sq.x)<=SIZE&&Math.abs(o.z-sq.z)<=SIZE).flatMap(o=>o.data.B)
  let sheet=()=>{let c=document.createElement('canvas');c.width=c.height=n;return c}
  let one=(color,blur,wide)=>{let c=sheet(),g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,n,n);g.setTransform(n/span,0,0,n/span,-box_.x*n/span,-box_.y*n/span);g.fillStyle=g.strokeStyle=color;g.lineWidth=9
-  g.beginPath();for(let b of list){let p=b[2];if(p[0][0]<box_.x-60||p[0][0]>box_.x+span+60||p[0][1]<box_.y-60||p[0][1]>box_.y+span+60)continue;let q=area2(p)<0?[...p].reverse():p;q.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath()}
+  g.beginPath();for(let b of list){let p=b[2];if(!p.some(([x,z])=>x>box_.x-9&&x<box_.x+span+9&&z>box_.y-9&&z<box_.y+span+9))continue;let q=area2(p)<0?[...p].reverse():p;q.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath()}
   g.fill();if(wide)g.stroke()
   for(let k=1;k<blur;k*=2){let d=document.createElement('canvas');d.width=d.height=c.width/2;let q=d.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(c,0,0,d.width,d.width);c.width=c.height=1;c=d}
   return c}
  let c=sheet(),g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,n,n);g.globalCompositeOperation='lighter';g.imageSmoothingQuality='high'
  for(let o of [one('#800000',1.6),one('#7f0000',13,true)]){g.drawImage(o,0,0,n,n);o.width=o.height=1} // browsers are slow to give up canvases
- plantingBeds(g,box_.x,box_.y,n/span,sq.data.trees||[])
- let t=new T.CanvasTexture(c);t.flipY=false;t.anisotropy=2;renderer.initTexture(CITY.drawnOnce(t)) // now, not when somebody looks that way
- return [t,box_]}
+ plantingBeds(g,box_.x,box_.y,n/span,beside(sq).flatMap(o=>o.data?.trees||[]).filter(([x,z])=>Math.abs(x-sq.x)<HALF+3&&Math.abs(z-sq.z)<HALF+3))
+ let t=sq.town||new T.CanvasTexture(c);t.dispose();t.image=c;t.needsUpdate=true;t.flipY=false;t.anisotropy=2;renderer.initTexture(CITY.drawnOnce(t)) // now, not when somebody looks that way
+ sq.whole=bordered(sq);return [t,box_]}
+const bordered=sq=>beside(sq).every(o=>o.data||o.state==='failed')
+function* remap(sq){townMap(sq);sq.whole=true;yield}
 function* realGround(sq){
- let [town,box_]=townMap(sq),city={townMap:{value:town},townBox:{value:box_}},group=new T.Group();yield
+ let floor=seams(sq.x-HALF,sq.z-HALF,sq.x+HALF,sq.z+HALF),[town,box_]=townMap(sq),city={townMap:{value:town},townBox:{value:box_}},group=new T.Group();yield
  for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],flat=[];if(!layer[1].length)continue
-  for(let i=0;i<layer[1].length;i+=900){for(let q of drapeOnGrid(unpack(layer,i,Math.min(i+900,layer[1].length))))flat.push(q);yield}
+  for(let i=0;i<layer[1].length;i+=900){let part=drapeOnGrid(unpack(layer,i,Math.min(i+900,layer[1].length)));floor.add(k,part);for(let q of part)flat.push(q);yield}
   let m=onLand(groundMaterial(GROUND[k],'top',city,sq.area==='signal')),o=groundMesh(flat,GROUND[k].k,m);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);group.add(o);yield}
+ let [under,flat]=yield* floor.floor([...tablesAt(sq.x,sq.z).filter(d=>d!==sq.data),GP].map(d=>d.ground));if(under.length||flat.length){for(let i=0;i<under.length;i+=900){for(let q of drapeOnGrid(under.slice(i,i+900)))flat.push(q);yield}
+  let o=groundMesh(flat,GROUND[8].k,onLand(groundMaterial(GROUND[8],'top',city,sq.area==='signal')));o.position.y=-SEAM;o.renderOrder=1;o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);group.add(o);yield} // drawn last, so almost all of it is hidden and costs nothing
  group.userData.solid=false;sq.town=town;sq.ground=group;S.add(group);if(sq.flat)sq.flat.visible=false}
 toppling.boards=()=>plaques===S?[]:plaques.children
 // run something that writes into the shared lists of index.html, and hand back only what it added
@@ -647,6 +663,8 @@ CITY.buildingsNear=(x,z,r)=>{
 CITY.freeBays=(x,z,r)=>quarters().filter(q=>q.close&&q.things.cars&&away(x,z,q.x,q.z,HALF/2)<r).flatMap(q=>q.things.cars.filter(c=>c[4]===undefined&&hypot(c[0]-x,c[1]-z)<r&&hash(c[0]+5.3,c[1]-2.9)>=PARKED).map(([x,z,r])=>[x,z,r,q.sq.area==='signal']))
 // the garden walls that stand round a place, and what grows there (tools/check_walls.js)
 CITY.wallsNear=(x,z,r)=>[...squares.values()].flatMap(s=>(s.walls||[]).flat()).filter(w=>hypot(w.a[0]-x,w.a[1]-z)<r||hypot(w.b[0]-x,w.b[1]-z)<r)
+// the kerbs of every quarter that is loaded, as {x, z: its middle, reach, paths} (tools/check_ground.js)
+CITY.kerbs=()=>quarters().filter(q=>q.sq.data&&q.things.curbs).map(q=>({x:q.x,z:q.z,reach:HALF/2,paths:q.things.curbs}))
 // bus stops, benches, bins, street signs and traffic lights as they stand: {kind, x, z, from: where the map has them}
 CITY.thingsNear=(x,z,r)=>quarters().flatMap(q=>q.close&&q.placed||[]).filter(e=>hypot(e.x-x,e.z-z)<r)
 CITY.plantsNear=(x,z,r)=>quarters().flatMap(q=>q.close&&q.grown||[]).filter(p=>hypot(p[0]-x,p[1]-z)<r)
@@ -670,7 +688,7 @@ CITY.ready.share=(x,z)=>{
  let done=0,all=0
  for(let s of squares.values())if(s.state!=='failed'&&away(x,z,s.x,s.z,s.reach||HALF)<=90){all+=4;done+=(s.data?1:0)+(s.ground||s.core||away(x,z,s.x,s.z,HALF)>90?1:0);if(s.data){let near=s.quarters.filter(q=>q.B.length&&away(x,z,q.x,q.z,q.reach)<=90);done+=near.length?2*near.filter(q=>q.shell).length/near.length:2}}
  return all?done/all:1}
-CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
+CITY.status=()=>({data:[...squares.values()].filter(s=>s.data).length,ground:[...squares.values()].filter(s=>s.ground).length,waiting:[...squares.values()].filter(s=>s.ground&&!s.whole).length,shells:quarters().filter(q=>q.shell).length,close:quarters().filter(q=>q.close).length,jobs:jobs.length+(job?1:0)})
 // true once nothing more is on its way to a point either. For the tools, which would otherwise judge a street that is half built
 CITY.settled=(x,z)=>CITY.ready(x,z)&&![...jobs,job].some(j=>j?.owner&&away(x,z,j.owner.x,j.owner.z,j.owner.reach||HALF)<150)&&
  ![...squares.values()].some(s=>(s.state==='none'||s.state==='asked')&&away(x,z,s.x,s.z,HALF)<400)
@@ -693,7 +711,7 @@ function plan(x,z){
   if(sq.data&&d>DATA[1]&&job?.sq!==sq&&!sq.core){forget(sq);continue}
   if(!sq.data)continue
   if(d>near[1]&&sq.ground)dropGround(sq)
-  if(!sq.core)want(d+300,sq,'flat',()=>flatGround(sq));if(!sq.core&&d<near[0])want(d,sq,'ground',()=>realGround(sq))
+  if(!sq.core)want(d+300,sq,'flat',()=>flatGround(sq));if(!sq.core&&d<near[0])want(d,sq,'ground',()=>realGround(sq));if(sq.ground&&!sq.whole&&bordered(sq))want(d+60,sq,'whole',()=>remap(sq))
   for(let q of sq.quarters){
    let e=away(x,z,q.x,q.z,q.reach),running=job?.owner===q
    if(e>near[1]&&q.shell&&!running){dropShell(q);if(q.blocks)q.blocks.visible=true}
