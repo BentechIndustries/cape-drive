@@ -6024,7 +6024,8 @@ function lipAt(x,z,dx,dz,far,lo,hi,want=hi){
   let now=firstAt(cut,h)
   if(last&&last[0]<=far&&(!now||now[0]>last[0]+.045)&&(!prior||last[0]-prior[0]<.03)&&-(last[1]*dx+last[2]*dz)>.7){ // upright below, stepping back above
    let s=last[0],top=h-.05;for(let c of cut)for(let i of [0,2])if(Math.abs(c[i]-s)<.06&&c[i+1]>top&&c[i+1]<=h+.01)top=c[i+1]
-   if(top>=lo&&top<=hi&&wing.every(c=>{let q=firstAt(c,top-.03),p=firstAt(c,top+.05);return q&&Math.abs(q[0]-s)<.25&&(!p||p[0]>q[0]+.04)}))take(x+dx*s,top,z+dz*s,last[1],last[2])}
+   let X=x+dx*s,Z=z+dz*s // with a canopy over it there is nothing to hold
+   if(top>=lo&&top<=hi&&wing.every(c=>{let q=firstAt(c,top-.03),p=firstAt(c,top+.05);return q&&Math.abs(q[0]-s)<.25&&(!p||p[0]>q[0]+.04)})&&roomFor(X+last[1]*.14,Z+last[2]*.14,top-.18,top+.2,.06))take(X,top,Z,last[1],last[2])}
   prior=last;last=now}
  return best}
 // The edge of whatever stands here at height y, found by feeling for the floor from a point in the air outside it,
