@@ -67,6 +67,8 @@ function network(){
    if(len>.05){let e={o,p:line,len,way:abs(way)>.5*len?Math.sign(way):0,a:node(line[0]),b:node(q)};edges.push(e);e.a.ends.push(e);e.b.ends.push(e)}
    line=[q];len=way=0}
   if(total<130&&o.p.length>5&&hypot(o.p[0][0]-line[0][0],o.p[0][1]-line[0][1])<.5)for(let e of edges)if(e.o===o){e.ring=true;rings.push(e.p)} // a whole circle that is one street in the table
+  // or one of its halves
+  if(total<130&&o.p.length>5&&o.way.every(w=>w)){let bent=0;for(let i=2;i<o.p.length;i++)bent+=turn(head(o.p[i-2],o.p[i-1]),head(o.p[i-1],o.p[i]));if(abs(bent)>2.4&&total/abs(bent)<22)for(let e of edges)if(e.o===o){e.ring=true;rings.push(e.p)}}
   long.set(o.id,(long.get(o.id)||0)+total)}
  // the ring of a traffic circle: one way, short, and always bending the same way. Slip roads are like that too, and nobody stops there either, nor at the end of any other one-way street without a name.
  for(let e of edges)if(e.way&&e.len<130){let sum=0,bent=0;for(let i=2;i<e.p.length;i++){let t=turn(head(e.p[i-2],e.p[i-1]),head(e.p[i-1],e.p[i]));sum+=t;bent+=abs(t)}e.ring||=bent>.5&&abs(sum)>.8*bent&&e.len/bent<34}
@@ -161,6 +163,7 @@ const walked=(crossings,x,z,r,len)=>crossings.some(m=>{
 // The plain lines that stay. Some lie on the road that is crossed or on a crossing: these go back, against the traffic. Of two
 // behind each other only the first that is met stays. kept: those with lights or a yield sign; the others are for people who cross.
 const rings=[] // the lines of the traffic circles
+const inRing=(x,z)=>rings.some(p=>hypot(p[0][0]-x,p[0][1]-z)<90&&p.some((q,i)=>i&&gap(x,z,p[i-1],q)[0]<2))
 let placed=null // what is there already: neighbouring areas share some streets
 function tidy(lines,kept,crossings,stops,area){
  let list=[];placed??=bucket(20)
@@ -176,12 +179,12 @@ function tidy(lines,kept,crossings,stops,area){
    let {s,t,h}=best;return [s.X+t*(s.u-s.X)+on.side*cos(h),s.Z+t*(s.v-s.Z)-on.side*sin(h),h]}
   let steps=[...Array(21).keys()].map(k=>k/2).filter(s=>!crossed(...at(s),on.id,.3))
   if(!(steps[0]<=6))continue // it is in the middle of a junction
-  if(rings.some(p=>hypot(p[0][0]-x,p[0][1]-z)<90&&p.some((q,i)=>i&&gap(x,z,p[i-1],q)[0]<2)))continue // nobody stops in a traffic circle
+  if(inRing(x,z))continue // nobody stops in a traffic circle
   let s=steps.find(s=>!walked(crossings,...at(s),len))??(kept.has(m)?steps[0]:-1);if(s<0)continue
   let [X,Z,h]=at(s);list.push({m,x:X,z:Z,h,r:h+PI/2})}
  let ahead=(o,q)=>cos(o.h-q.h)>.7&&abs((o.x-q.x)*cos(q.h)-(o.z-q.z)*sin(q.h))<1.5?(o.x-q.x)*sin(q.h)+(o.z-q.z)*cos(q.h):1e9 // how far o lies ahead of q
  stops=stops.map(([x,z,q])=>{let mid=q.way?0:q.w/4;return {x:x+mid*cos(q.r),z:z-mid*sin(q.r),h:q.r}})
- return list.filter((o,i)=>o.h===undefined||!stops.some(q=>abs(ahead(o,q))<8)&&!list.some((q,j)=>{if(q===o||q.h===undefined)return false;let d=ahead(o,q);return d<6&&(d>.01||d>-.01&&j<i)})).map(({m,x,z,r})=>[x,z,r,...m.slice(3)]).filter(([x,z,r])=>{
+ return list.filter((o,i)=>!stops.some(q=>hypot(q.x-o.x,q.z-o.z)<1.5)&&(o.h===undefined||!stops.some(q=>abs(ahead(o,q))<8)&&!list.some((q,j)=>{if(q===o||q.h===undefined)return false;let d=ahead(o,q);return d<6&&(d>.01||d>-.01&&j<i)}))).map(({m,x,z,r})=>[x,z,r,...m.slice(3)]).filter(([x,z,r])=>{
   if(placed.at(x,z).some(o=>o.area!==area&&hypot(o.x-x,o.z-z)<1.5&&abs(sin(o.r-r))<.3))return false
   placed.add(x-2,z-2,x+2,z+2,{x,z,r,area});return true})}
 // Where two crossings share some of the road, a stripe that would lie on another one is left out. Says for one stripe after the other whether it is painted.
@@ -201,6 +204,7 @@ CITY.layStops=(area,i,j,data,tar)=>{
   if(q.stop&&q.light&&(data.signals||[]).some(o=>hypot(o[0]-q.x,o[1]-q.z)<q.w/2+3&&cos(o[2]-q.r)>.7))q.stop=false // the traffic light at that very line counts
   let inside=q.area===area&&q.x>=x0&&q.x<x0+500&&q.z>=z0&&q.z<z0+500
   if(!q.stop&&!q.through&&(q.light||q.yields))for(let m of lines)if(before(q,m))(q.light&&q.area===area&&!inside?other:kept).add(m) // the line at a traffic light comes with the square it is in
+  if(inside&&q.stop&&inRing(q.x,q.z))q.stop=false // it has no room before the circle
   if(!inside||!q.stop||byHand(q))continue
   for(let n=0;n<12&&walked(crossings,q.x,q.z,q.r,q.w);n++)back(q,1) // the line and the lettering come before a crossing
   if(place(q)){q.post=null;post(q,tar);data.stops.push([q.x,q.z,q])}}
