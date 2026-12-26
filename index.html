@@ -7707,9 +7707,9 @@ const shareParked=()=>Object.fromEntries(Object.entries(parkedHours).map(([k,v])
 function isParked(o,share=shareParked()){
  if(FLEET[o.kind].only){if(!o.own&&CITY.garage)o.paint=CITY.garage.paint;return !CITY.garage?.has(o.kind)} // the next one comes in another colour
  if(share.late+share.work+share.lots===3)return true
- if(!o.habits){let h=parkedHabits(o),all=0;for(let k in h)all+=h[k];for(let k in h)h[k]/=all;o.habits=h;o.rank=hash(o.x+1.7,o.z-4.1)}
+ if(!o.habits){let h=parkedHabits(o),all=0;for(let k in h)all+=h[k];for(let k in h)h[k]/=all;o.habits=h;o.chance=hash(o.x+1.7,o.z-4.1)}
  let sum=0;for(let k in o.habits)sum+=o.habits[k]*share[k]
- return o.rank<sum+1e-6}
+ return o.chance<sum+1e-6}
 function keepParked(jump,hidden){
  let share=shareParked(),reach=reachOf(),town=Math.min(reach,CITY.carReach?.()??reach)
  for(let o of standing){
