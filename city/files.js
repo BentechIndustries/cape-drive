@@ -111,6 +111,7 @@ quays
 bokaap
 camps-bay
 camps-bay-road
+beach-row
 camps-bay-corner
 victoria-road
 rondebosch
