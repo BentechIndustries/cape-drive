@@ -58,7 +58,7 @@ put(6038.5,3845.8,FAR,o=>{
 // the two old cannons on the terrace below it, looking over the city and the bay
 for(let [x,z] of [[6049,3829],[6054,3831.5]])put(x,z,300,o=>{
  let y=gnd(x,z),a=.35,dx=sin(a),dz=-cos(a),n=10,tube=[[-1.25,.2],[-1.15,.24],[-.2,.2],[.9,.15],[1.25,.17],[1.3,.13]],P=(k,[s,r])=>{let t=k*2*PI/n;return [x+dx*s-dz*r*cos(t),y+.85+s*.05+r*sin(t),z+dz*s+dx*r*cos(t)]}
- for(let i=1;i<tube.length;i++)for(let k=0;k<n;k++){let q=[P(k,tube[i-1]),P(k+1,tube[i-1]),P(k+1,tube[i]),P(k,tube[i])];quad4(o.solid,...q,[.07,.07,.075]);if(i<2)quad4(o.solid,P(k+1,tube[0]),P(k,tube[0]),[x-dx*1.3,y+.8,z-dz*1.3],[x-dx*1.3,y+.8,z-dz*1.3],DARK)}
+ for(let i=1;i<tube.length;i++)for(let k=0;k<n;k++){let q=[P(k,tube[i-1]),P(k+1,tube[i-1]),P(k+1,tube[i]),P(k,tube[i])];let ends=[[tube[0],-1.3],[tube.at(-1),1.3]].map(([e,m])=>{let c=[x+dx*m,y+.85+m*.05,z+dz*m];return [P(k+1,e),P(k,e),c,c]});for(let f of i<2?[q,...ends]:[q]){quad4(o.solid,...f,[.07,.07,.075]);quad4(o.solid,...[...f].reverse(),[.07,.07,.075])}}
  wall(o.rock,[x-dx*.9,z-dz*.9],[x+dx*.7,z+dz*.7],[y-.6,y-.6],[y+.68,y+.68],.8,STONE,.5)})
 
 // the ruins of the two lookouts from which the foresters watched for fires: walls without a roof, broken down on one side
