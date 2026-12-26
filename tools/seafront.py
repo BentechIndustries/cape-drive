@@ -28,16 +28,23 @@ from green_point import polys, pts
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'city'); DATA = os.path.join(OUT, 'seafront-data.js')
 
 # Whose front it is, by where it lies
-FRONTS = {'east': Polygon([(8606, -700), (12000, -700), (12000, 8128), (9400, 8128), (8900, 4300), (8300, 1500), (8300, 500), (8606, 100)]), **south_road.FRONTS}
+FRONTS = {'east': Polygon([(8606, -700), (12000, -700), (12000, 8128), (9400, 8128), (8900, 4300), (8300, 1500), (8300, 500), (8606, 100)]),
+          'kenilworth': Polygon([(9400, 8128), (12000, 8128), (12000, 9700), (9400, 9700)]), 'wynberg': box(8900, 9700, 12000, 10980), 'plumstead': box(8900, 10980, 12000, 13416), **south_road.FRONTS}
 SEA = [(11500, 3000)]  # a spot in the water off each stretch of coast
 # The country behind the coast road, roughly as far as its middle. What is open there is no sea
 LAND = Polygon([(7000, 0), (8520, -40), (8850, 100), (8843, 340), (8848, 380), (8832, 420), (8650, 580), (8540, 780), (8510, 860), (8499, 940), (8517, 1060), (8562, 1180), (8743, 1460), (8781, 1580), (8809, 1860), (8835, 1940), (9126, 2500), (9142, 2620), (9078, 2860), (9081, 2980),
-                (9383, 3740), (9446, 3860), (9511, 3940), (9957, 4340), (10080, 4500), (10141, 4660), (10261, 5260), (10252, 5500), (10004, 6620), (9954, 6780), (9849, 7020), (9819, 7140), (9766, 8100), (9765, 8158), (9772, 8289), (9838, 8984), (7000, 8984)])
+                (9383, 3740), (9446, 3860), (9511, 3940), (9957, 4340), (10080, 4500), (10141, 4660), (10261, 5260), (10252, 5500), (10004, 6620), (9954, 6780), (9849, 7020), (9819, 7140), (9766, 8100), (9765, 8158), (9772, 8289), (9838, 8984), (9839, 9031), (9837, 9083), (9819, 9180), (9802, 9237), (9780, 9289),
+                (9732, 9372), (9698, 9418), (9640, 9479), (9414, 9700), (9286, 9826), (9232, 9896), (9183, 9989), (9164, 10040), (9146, 10103), (9134, 10195), (9134, 10262), (9178, 10768), (9204, 10980), (9237, 11155), (9276, 11313), (9291, 11382),
+                (9314, 11458), (9465, 11871), (9676, 12404), (9697, 12490), (9720, 12645), (9732, 12692), (9771, 12781), (9822, 12878), (9848, 12935), (9868, 12994), (9882, 13050), (9891, 13108), (9896, 13177), (9895, 13224), (9891, 13272), (9882, 13334),
+                (9865, 13415), (7000, 13415)])
 # The coast road goes on past the last area that is built, as [half its width, line]. Without this the front would turn away from it there
-AHEAD = [(4, [(8520, -56), (8300, -30), (7900, 20)]), (6.1, [(9743, 8084), (9743, 8179), (9751, 8326), (9790, 8730), (9814, 8983)]), (6.1, [(9766, 8099), (9765, 8158), (9772, 8289), (9805, 8636), (9838, 8984)])]
+AHEAD = [(4, [(8520, -56), (8300, -30), (7900, 20)])]
+# What stands between the coast road and the sea on the map, a few houses and the piece of street in front of them, makes way for the front
+SWEPT = {'wynberg': [box(9204, 10855, 9245, 10895)], 'plumstead': [Polygon([(9668, 12290), (9705, 12290), (9780, 12480), (9780, 12540), (9716, 12536), (9716, 12500), (9704, 12440)])]}
 COAST_ROADS = ('Black River Parkway', 'Kromboom Parkway', 'Settlers Way')  # freeways, with a shoulder outside their yellow lines
-# Coasts that lie apart are worked out one by one: the areas along each, a spot in its water, the country behind it and the road ahead
-COASTS = {'m5': (('east',), SEA, LAND, AHEAD), 'south': (('beach',), south_road.SEA, south_road.LAND, south_road.AHEAD)}
+# Coasts that lie apart are worked out one by one: the areas along each, a spot in its water, the country behind it and the road ahead,
+# as lines like those of AHEAD or by the name of the area that has it
+COASTS = {'m5': (('east',), SEA, LAND, AHEAD + ['kenilworth']), 'prince': (('kenilworth', 'wynberg', 'plumstead'), [(11500, 10500)], LAND, ['east', 'beach']), 'south': (('beach',), south_road.SEA, south_road.LAND, south_road.AHEAD)}
 BRIDGE = 'Promenade'  # the name of the footbridges over the mouths of rivers
 
 LAWN, WALK, SAND = 6.5, 6.5, 58  # metres from the tar to the promenade, across it, and from its wall to the shore, where the ground lies 40 cm under water
@@ -150,13 +157,14 @@ def survey(whole, areas, ahead):
     """The roads the front follows, as [half the width of the tar, line], and the height of the ground at a place."""
     import area_land, coast_ends
     H = area_land.with_others(area_land.heights()); roads = []
-    for name in areas:
+    for name in [*areas, *(k for k in ahead if isinstance(k, str))]:
         if not os.path.exists(os.path.join(OUT, f'{name}-land.js')): continue
         land, area = table(f'{name}-land.js', 'CITY.ground('), table(f'{name}.js', 'CITY.area(')
         roads += [(r[1] / 2 + (area_land.city.shoulder(r[1]) if name in area_land.city.FREEWAYS and r[0] in COAST_ROADS else 0), LineString([q[:2] for q in r[2]])) for r in area['R'] if len(r[2]) > 1]
         roads += [(b[0] / 2, LineString([q[:2] for q in b[1]])) for b in land['decks'] if len(b) < 4 or b[3] != BRIDGE]
         roads += [(w / 2, LineString(p)) for _, w, p, _ in coast_ends.LINKS.get(name, [])]  # a new one is not in the tables yet
-    X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN)); return [(w, l) for w, l in roads + [(w, LineString(p)) for w, p in ahead] if l.intersects(whole.buffer(900))], lambda x, z: _at(H, X, Z, x, z)
+    away = shapely.union_all([g for v in SWEPT.values() for g in v]); roads = [q for q in roads if not q[1].intersects(away)]
+    X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN)); return [(w, l) for w, l in roads + [(w, LineString(p)) for w, p in (q for q in ahead if not isinstance(q, str))] if l.intersects(whole.buffer(900))], lambda x, z: _at(H, X, Z, x, z)
 
 
 def smooth(v, step, wide):
@@ -203,6 +211,19 @@ def rnd(x, z, k=0):
     return (math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453) % 1
 
 
+def meets(g, whole, what, near, fade):
+    """The shape or line g, bent a little so that it goes on where another coast, worked out before, ends at the border of this one."""
+    ends = [Point(q[:2]) for l in data().get(what, []) if not whole.contains(Point(l[len(l) // 2][:2])) for q in (l[0], l[-1])]; edge = g.boundary if hasattr(g, 'exterior') or g.geom_type == 'MultiPolygon' else g; pulls = []
+    for e in ends:
+        if whole.distance(e) < 1 and edge.distance(e) < near: p = shapely.ops.nearest_points(edge, e)[0]; pulls.append((p.x, p.y, e.x - p.x, e.y - p.y))
+    if not pulls: return g
+    def bend(q):
+        q = np.array(q); out = q.copy()
+        for x, y, u, v in pulls: d = np.clip(1 - np.hypot(q[:, 0] - x, q[:, 1] - y) / fade, 0, 1); k = d * d * (3 - 2 * d); out[:, 0] += k * u; out[:, 1] += k * v
+        return out
+    print('goes on from', [[round(v, 1) for v in p] for p in pulls]); return shapely.transform(shapely.segmentize(g, 5), bend)
+
+
 def front(areas, spots, land_, ahead):
     """Everything about one coast, as it goes into the file."""
     import coast_ends
@@ -212,12 +233,13 @@ def front(areas, spots, land_, ahead):
         n = max(1, math.ceil(l.length / 15)); q = [l.interpolate(i / n, normalized=True) for i in range(n + 1)]; h = smooth(np.array([high(a.x, a.y) for a in q]), l.length / n or 1, 40)
         near += [LineString([a, b]).buffer(w + LAWN + WALK + BANK * max(0, max(s, t) - FLAT), quad_segs=12) for a, b, s, t in zip(q, q[1:], h, h[1:]) if a.distance(b) > .01]
     near = shapely.union_all(near).buffer(30, quad_segs=12).buffer(-30, quad_segs=12)
-    sea = seaward(opened(wide.difference(near), BEND), spots); wall = rim(sea, wide); land = wide.difference(sea)
+    sea = seaward(opened(wide.difference(near), BEND), spots); sea = meets(sea, whole, 'wall', 6, 90); wall = rim(sea, wide); land = wide.difference(sea)
     coast = rim(seaward(opened(wide.difference(land.buffer(SAND, quad_segs=12)), BAY), spots), wide)
     # the shore is never a straight line
     s = np.arange(0, coast.length, 12); wave = 5 * np.sin(s / 330 * 2 * np.pi + 1) + 3 * np.sin(s / 141 * 2 * np.pi + 2) + 1.6 * np.sin(s / 62 * 2 * np.pi)
     at, to = [coast.interpolate(t) for t in s], [coast.interpolate(min(t + 1, coast.length)) for t in s]
     coast = LineString([(p.x + (q.y - p.y) * k, p.y - (q.x - p.x) * k) for p, q, k in zip(at, to, wave) if q.distance(p) > .5])
+    coast = meets(coast, whole, 'shore', 25, 160)
     surf = seaward(shapely.ops.split(wide, LineString([beyond(coast, 0), *coast.coords, beyond(coast, -1)])), spots)
     # the promenade and its height: that of the road beside it, or the foot of the bank
     inner = land.buffer(-WALK, quad_segs=12); walk = shapely.union_all([p for p in polys(land.difference(inner)) if p.distance(wall) < 1]); sand = sea.difference(surf)

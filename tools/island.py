@@ -6,7 +6,7 @@ begins where the map ends, behind the last streets that are part of it.
 Sources: Overture Maps (OpenStreetMap contributors, ODbL) for the coast, Copernicus GLO-30 for the heights.
 World axes are metres east and south of 18.385 E, 33.916 S, as in tools/city.py.
 """
-import base64, json, os
+import base64, json, os, sys
 import numpy as np, shapely
 from shapely import Polygon
 from shapely.geometry import shape
@@ -105,13 +105,13 @@ def ground():
 
 def settled(H, main):
     """Where the coast has moved since the last time, the new ground, and elsewhere the one that is there: the areas are built on that to the
-    centimetre, and only one with a sea front is built again after this."""
+    centimetre, and only one with a sea front is built again after this. `island.py kenilworth wynberg` names the ones that will be, and spares the rest."""
     path = os.path.join(city.OUT, 'island.js')
     if not os.path.exists(path): return H
     import area_land
     old = json.loads(open(path).read()[len('CITY.island='):]); X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN)); P = shapely.points(X, Z)
     moved = Polygon(old['ring']).buffer(0).symmetric_difference(main).buffer(-3).buffer(300)
-    others = shapely.union_all([city.ring_of(k).buffer(40) for k in city.AREAS if k not in seafront.FRONTS and k not in city.SOUTH])
+    others = shapely.union_all([city.ring_of(k).buffer(40) for k in city.AREAS if k not in (sys.argv[1:] or [*seafront.FRONTS, *city.SOUTH])])
     new = moved.difference(others); shapely.prepare(new); new = shapely.contains(new, P); was = area_land.unsqueezed(old['h'])
     share = np.zeros(H.shape); share[new] = np.clip(shapely.distance(others, P[new]) / 80, 0, 1); H = np.where(new, was + (H - was) * share * share * (3 - 2 * share), H)  # no step where the two meet
     print('ground changed at', int((new & (np.abs(H - was) > .05)).sum()), 'points of the grid')

@@ -44,7 +44,10 @@ The sea begins at `CUT` in `tools/island.py`. No street may run into the beach o
   sets all of it out from the edge of the tar, so it follows every bend, and `city/seafront.js` draws it. To give another road a front, add its area
   to `FRONTS` there with the part of the map in which the front is its own, and move `LAND` and `AHEAD` on: they stand in for the country behind and
   the road ahead that nobody has built yet. The order is: `city.py` and `area_land.py` once for the area, `seafront.py`, `island.py` for the new shore,
-  and then all the steps below again. A wide river gets a gap with a footbridge by itself. `CITY.seafront.kit` has the pieces one by one, for a beach
+  and then all the steps below again. `COASTS` lists the coasts that are worked out apart: `seafront.py prince` does the one along Kenilworth, Wynberg
+  and Plumstead, joins its wall and shore to those next to it and leaves the rest. After it comes `island.py kenilworth wynberg plumstead`, with the
+  names of the areas that will be built again, and `area_land.py beach` once more after Plumstead. Houses and stubs of streets on the sea side are in
+  `SWEPT`. Only the squares by the coast need the new tables: keep those further inland as they are, with their lines in `city/tree-sites.js`. A wide river gets a gap with a footbridge by itself. `CITY.seafront.kit` has the pieces one by one, for a beach
   set out by hand.
 * South of the last streets the edge has a road of its own, from the corner of the M5 at (9868, 13400) to Chapman's Peak Drive: `tools/south_road.py`.
   Streets that reach the edge end on it (`JOINS`), the M3 too.
