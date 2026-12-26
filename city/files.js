@@ -121,6 +121,7 @@ victoria-road
 rondebosch
 rondebosch-main
 rondebosch-road
+rondebosch-sides
 riverside-mall
 rosendale-road
 claremont-blocks

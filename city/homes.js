@@ -22,6 +22,8 @@ const LIMBED=9,grown=new Map()
 CITY.limbTree=(x,z,grow)=>{grown.set(x+','+z,{x,z,grow});return LIMBED};CITY.growing=CITY.limbTree
 // CITY.clearPosts may have moved one away from a sign
 CITY.limbed=(x,z)=>{let g=grown.get(x+','+z),best=9;if(!g)for(let q of grown.values()){let d=(q.x-x)**2+(q.z-z)**2;if(d<=best+.1){best=d;g=q}}g?.grow(x,z)}
+const FLATS={look:'flats',brick:false,bay:3.2,frac:.5,trim:0xefece4,dark:0,rails:false,whole:false,shops:false,top:.5} // in the words of city/fronts.js
+const within=(x,z,p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){let [u,v]=p[i],[a,b]=p[k];if((v>z)!==(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
 const made=new Map() // blocks that reach into several squares are prepared once
 // The roads of the map are here and there wider than the plan a block was drawn on: walls, masts and garages step back to the kerb.
 const kept=(x,z,room=.12)=>roadAt(x,z)[0]<room&&CITY.offRoad(x,z,room,1.6)||[x,z]
@@ -72,6 +74,9 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  let find=(x,z,test)=>blocks.some(({b,K})=>{let [d,o]=K.back(x,z);return d>-20&&d<b.length+20&&Math.abs(o)<60&&test(d,o,b,K)}),zone=(x,z,m=0)=>find(x,z,(d,o,b,K)=>b.zones.some(r=>K.inRect(d,o,r,m)))
  let gone=blocks.flatMap(k=>k.b.gone)
  data.B=data.B.filter(b=>{let [x,z]=middle(b[2]);return !gone.some(p=>Math.abs(p[0]-x)<.4&&Math.abs(p[1]-z)<.4)})
+ // the blocks of flats and other large buildings among them that somebody has looked at keep the outline of the map
+ for(let {b} of blocks)for(let [x,z,look] of b.flats||[]){let i=data.B.findIndex(q=>!q.draw&&!q.front&&q[5]!=='roof'&&within(x,z,q[2]));if(i<0)continue
+  let q=data.B[i]=[look.floors,...data.B[i].slice(1,6)],[u,w]=look.move||[0,0];q[2]=q[2].map(([a,c])=>[a+u,c+w]);q.front={...FLATS,...look,flat:look.roof===undefined};q.wall=q.paint=look.wall;if(look.roof!==undefined)q.roof=look.roof}
  for(let {rows} of blocks)for(let b of rows){let xs=b[2].map(q=>q[0]),zs=b[2].map(q=>q[1]);if(mine((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2))data.B.push(Object.assign([...b],{paint:b.paint,draw:b.draw}))}
  data.walls=(data.walls||[]).filter(r=>!zone(r[0],r[1],2.5))
  // bare earth in the gardens is lawn here
