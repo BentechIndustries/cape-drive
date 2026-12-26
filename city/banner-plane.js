@@ -117,7 +117,7 @@ const aim=new T.Frustum(),m_=new T.Matrix4(),ball=new T.Sphere()
 const seen=(x,y,z,r=45)=>{aim.setFromProjectionMatrix(m_.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));ball.center.set(x,y,z);ball.radius=r;return aim.intersectsSphere(ball)}
 // It turns up some 550 m off on the sea side, behind the player's back if there is a way, with nothing in between.
 function come(){
- if(!walk||!CITY.glide.flying||riding)return false
+ if(!walk||!CITY.glide.paragliding||riding)return false
  let {x,z}=person,y=Math.max(LOW,hero.y+5),best=null
  for(let r of [560,700])for(let a of [PI*.12,PI*.88,PI*.3,PI*.7,PI*.5]){ // from north to south, by way of the west
   let X=x-sin(a)*r,Z=z-cos(a)*r,high=-1e9;for(let k=0;k<=10;k++)high=Math.max(high,gnd(X+(x-X)*k/10*.85,Z+(z-Z)*k/10*.85))
@@ -125,7 +125,7 @@ function come(){
  y=Math.max(y,best.high+CLEAR);start(best.X,y,best.Z,Math.atan2(best.X-x,best.Z-z));return true}
 function leave(){if(riding)CITY.glide.release();on=null;plane.visible=cloth.visible=ropes.visible=false}
 function advance(dt){
- let o=on,{x,z}=person,far=hypot(o.x-x,o.z-z),flying=CITY.glide.flying,tx,tz,want
+ let o=on,{x,z}=person,far=hypot(o.x-x,o.z-z),flying=CITY.glide.paragliding,tx,tz,want
  clock_+=dt;o.t+=dt;load=near(load,riding?1:0,riding?3:1.2,dt)
  if(o.phase==='meet'){ // past the player, on the side of the sea
   let fx=-sin(o.heading),fz=-cos(o.heading),ahead=(x-o.x)*fx+(z-o.z)*fz
@@ -218,7 +218,7 @@ function draw_(){
  c_.copy(hook);for(let i=1;i<=SAG;i++){let k=i/SAG;half.lerpVectors(hook,knot,k).y-=4.4*k*(1-k);line(i-1,c_,half,w);c_.copy(half)}
  line(SAG,knot,low,w*.8);line(SAG+1,knot,high,w*.8);line(SAG+2,knot,point(0,.5,c_),w*.8);line(SAG+3,low,high,Math.max(.05,w));ropes.instanceMatrix.needsUpdate=true}
 function frame(dt){
- let flying=CITY.glide.flying
+ let flying=CITY.glide.paragliding
  if(flying&&!flight){let due=Math.random()<EVERY||without>=LATEST-1;flight={t:0,at:due?SOON[0]+Math.random()*(SOON[1]-SOON[0]):Infinity};without=due?without:without+1}
  else if(!flying&&flight&&!CITY.glide.falling)flight=null
  if(flight&&!on&&(flight.t+=dt)>flight.at&&hour>7.5&&hour<18){if(closest(person.x,person.z)[1]<1500){flight.at=Infinity;without=0;come()}else flight.t=flight.at-3}
