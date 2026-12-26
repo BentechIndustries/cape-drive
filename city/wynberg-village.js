@@ -66,8 +66,8 @@ const WOLFE=[
  [1398,1407.6,-6,{...old,high:3,wall:WHITE,trim:WHITE,top:.25,shops:false,draw(k){if(k.road)k.slab(1399.4,1404,0,2.35,.06,0x6a4a34,6)}}],
  [1408.4,1421,-3.9,{...thatched,wall:WHITE,kind:0,draw(k){if(k.road)for(let s of [1411,1416])k.slab(s-1.3,s+1.3,0,2.2,.06,0x5b4030,6)}}],
  // the long thatched cottage with green shutters, and the one with buttresses over Victoria Road
- [1436.4,1446.4,-3.5,{...thatched,kind:0,draw(k){if(!k.road)return;sashes(k,[1438.4,1443.8],.8,1,1.35,0xf6f4ee,0x3f6a50)}}],
- [1447,1463.8,-3.2,{...thatched,kind:0,draw(k){if(!k.road)return;sashes(k,[1449,1452.4,1458.4,1461.8],.8,1,1.35,0xf6f4ee,0x3f6a50);panel(k,1455.4,0x3f6a50)}}],
+ [1436.4,1446.4,-4.2,{...thatched,kind:0,draw(k){if(!k.road)return;sashes(k,[1438.4,1443.8],.8,1,1.35,0xf6f4ee,0x3f6a50)}}],
+ [1447,1463.8,-4,{...thatched,kind:0,draw(k){if(!k.road)return;sashes(k,[1449,1452.4,1458.4,1461.8],.8,1,1.35,0xf6f4ee,0x3f6a50);panel(k,1455.4,0x3f6a50)}}],
  [1507,1519.6,-5.6,{...thatched,wall:0xdcdcd6,kind:0,draw(k){if(!k.road)return;sashes(k,[1509.4,1513,1517.4],.8,1,1.3,0xf6f4ee,0x7c3a2c);for(let s of [1507.3,1511.2,1515.2,1519.3])k.slab(s-.25,s+.25,0,2.1,.35,0xdcdcd6,8)}}],
 ]
 const PALE_={h:1.1,col:WHITE},HIGH_={h:2,col:WHITE},HEDGE={h:1.6},BARS={h:1.7,foot:.7,wall:WHITE,col:IRON,piers:3},BLACKS={h:1.9,col:IRON,piers:2.6},PARK={h:2,col:0x26332b,post:0x26332b,piers:2.8},gate=k=>({h:k.h,col:IRON})
@@ -146,7 +146,7 @@ D.build({areas,fronts:flanks(DURBAN),fences:DURBAN_FENCES,
 {
  const {things:t}=W,corner=[[7197.6,10130],[7210.6,10129.3],[7205.4,10146]],mid=[7204.4,10133.6]
  const [s,d]=W.along(...mid),pieces=[]
- for(let i=0;i<3;i++){let [a,b]=[corner[i],corner[(i+1)%3]],n=round(hypot(b[0]-a[0],b[1]-a[1])/2.4);for(let j=0;j<n;j++){let q=j/n,x=a[0]+(b[0]-a[0])*q,z=a[1]+(b[1]-a[1])*q,[u,v]=W.along(x+(mid[0]-x)*.09,z+(mid[1]-z)*.09);pieces.push(t.bollard(u,v,0xf4f3ee,.85,.08))}}
+ for(let i=0;i<3;i++){let [a,b]=[corner[i],corner[(i+1)%3]],n=round(hypot(b[0]-a[0],b[1]-a[1])/2.4);for(let j=0;j<n;j++){let q=j/n,x=a[0]+(b[0]-a[0])*q,z=a[1]+(b[1]-a[1])*q,[u,v]=W.along(x+(mid[0]-x)*.12,z+(mid[1]-z)*.12),[X,Z,r,draw]=t.bollard(u,v,0xf4f3ee,.85,.08);pieces.push([X,Z,r,()=>{if(roadAt(X,Z)[0]>.1)draw()}])}}
  let [bs,bd]=W.along(7204.8,10141);pieces.push(t.pylon(bs,bd,2.3,1.7,0x2c4a38,[['WYNBERG',1.9,.26,1.3,0xf1ead8],['VILLAGE',1.5,.26,1.2,0xf1ead8]],{thick:.12,foot:1.1,post:0x2c4a38}))
  let flat=(x,z)=>W.along(x,z)
  W.build({areas,pieces,paved:[[s-14,s+20,-7.4+d+1,d+9,2,0]],plain:[[s-14,s+20,d-9,d+9]],trees:[[...flat(7200.5,10131),10,9,DENSE],[...flat(7207.5,10131),11,9,DENSE],[...flat(7205,10137),9,8,DENSE]]})

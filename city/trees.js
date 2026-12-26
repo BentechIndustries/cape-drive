@@ -49,6 +49,21 @@ CITY.common=(area,list)=>{
   let at=spot(x,z);if(!grown.has(at))grown.set(at,[]);grown.get(at).push([x,z,w]);all.push(street?t:commonKind(area,t))}
  return all}
 
+// The map can have the same tree twice, a step apart. One of them goes
+CITY.oneByOne=trees=>{
+ let cells=new Map(),name=(i,j)=>i*65536+j
+ return trees.filter(([x,z,kind])=>{if(kind===BUSH)return true
+  let i=Math.floor(x),j=Math.floor(z);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if((cells.get(name(i+a,j+b))||[]).some(q=>hypot(q[0]-x,q[1]-z)<.8))return false
+  let k=name(i,j);cells.has(k)?cells.get(k).push([x,z]):cells.set(k,[[x,z]]);return true})}
+
+// The map puts a tree here and there right in the line of a garden wall, or so close to a block of flats that it would grow up
+// through the balconies. Those step aside to the nearest free spot. walled, gateway: as CITY.gateways gives them
+CITY.offWalls=(trees,walled,gateway)=>{
+ let flats=(x,z)=>{for(let a=0;a<8;a++){let b=houseAt(x+1.7*cos(a*PI/4),z+1.7*sin(a*PI/4))?.o;if(b&&b[0]>2)return true}return false}
+ for(let t of trees)if(t[2]!==BUSH){let [x,z]=t,wall=walled(x,z,.35),flat=!t[5]&&flats(x,z);if(!wall&&!flat)continue
+  search:for(let far of [.6,.9,1.3,1.8])for(let a=0;a<12;a++){let X=x+far*cos(a*PI/6),Z=z+far*sin(a*PI/6)
+   if(roadAt(X,Z)[0]>.6&&!houseAt(X,Z)&&!walled(X,Z,.5)&&!gateway(X,Z,.3)&&!flats(X,Z)){t[0]=X;t[1]=Z;break search}}}}
+
 // ---------------------------------------------------------------- trees and the signs, lights and stops beside them
 // how far from the trunk leaves hang lower than the top of a signpost, about 3 m. Read off the drawn trees.
 function lowLeaves(x,z,kind=0,h=6.5,w=h*.9){
