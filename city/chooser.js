@@ -8,7 +8,7 @@ const {city:[BOX,WIDE],sharp:[SHARP,FINE],near:CLOSEUPS}=CITY.aerial // where th
 const CREDIT='© OpenStreetMap contributors. Contains modified Copernicus Sentinel data' // the map the city is built from, and the colours of the ground
 const CLOSE=1900,DEEP=11,DROP=3.4 // milliseconds of closing in, how far, and seconds of coming down
 document.head.insertAdjacentHTML('beforeend',`<style>
-#chooser{position:fixed;inset:0;z-index:21;overflow:hidden;background:#0a1c33;color:#fffcf4;font-family:Arial;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity .55s}
+#chooser{position:fixed;inset:0;z-index:21;overflow:hidden;background:#296f80;color:#fffcf4;font-family:Arial;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity .55s}
 #chooser[hidden]{display:none}#chooser.gone{opacity:0;pointer-events:none}
 #chooser.behind{z-index:14;cursor:default}#chooser.behind :is(#dots9,.edge9){opacity:0;visibility:hidden}#credit9{display:none}.sky9 #credit9{display:block;position:absolute;left:0;right:0;bottom:0;padding:0 7vw 16px;letter-spacing:0;font:11px Arial;color:#dbe7e4;pointer-events:none}#chooser img{transition:opacity .4s}#chooser.moving img{transition:transform 1.1s cubic-bezier(.3,0,.2,1),opacity .4s}
 #fromSky img{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;display:block}#fromSky img:not([src]){display:none}
@@ -23,8 +23,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #dots9 .bare span{visibility:hidden}#dots9 .small i{transform:scale(.62);opacity:.8}#dots9 .near{z-index:2}#dots9 .near i{transform:scale(1.6);opacity:1}#dots9 .near span{visibility:visible;background:#007749}
 #dots9 button:focus-visible{outline:2px solid #fff}
 .edge9{position:absolute;z-index:3;left:0;right:0;transition:opacity .3s}#ask9{top:0;padding:22px 70px 0 24px;pointer-events:none}#ask9 h2{margin:0;font-size:24px}#ask9 p{margin:5px 0 0;font-size:14px;color:#dbe7e4}
-#go9{bottom:0;padding:0 24px 24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#go9 button,#back7{width:auto;height:44px;padding:0 20px;border:0;border-radius:9px;font:bold 15px Arial;color:#fff9ea}
-#go9 #lucky9{background:#007749}#go9 button{background:#213b42}#go9 small{margin-left:8px;letter-spacing:0;font-size:11px;color:#dbe7e4}
+#go9{bottom:0;pointer-events:none;padding:0 24px 24px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#go9 button,#back7{width:auto;height:44px;padding:0 20px;border:0;border-radius:9px;font:bold 15px Arial;color:#fff9ea}
+#go9 #lucky9{background:#007749}#go9 button{background:#213b42;pointer-events:auto}#go9 small{margin-left:auto;letter-spacing:0;font-size:11px;color:#dbe7e4}
 #shut9{position:absolute;z-index:4;right:20px;top:18px}
 @media(max-width:680px){#ask9{padding:16px 62px 0 16px}#ask9 h2{font-size:20px}#go9{padding:0 16px 14px}#shut9{right:14px;top:12px}#dots9 button{font-size:12px}#go9 small{margin:0;width:100%}}
 </style>`)

@@ -67,7 +67,7 @@ function tick(dt){
  if(m?.kind==='vault'&&m.hand!==undefined&&m!==vault?.m){ // it comes off the wall at 2 m/s, see reach() in city/flow.js
   let deep=clamp(m.to[1]-onfoot.floor(m.to[0]+m.dx*.8,m.to[2]+m.dz*.8,m.to[1]+.2),.3,1.4);vault={m,t:0,T:m.T+(Math.sqrt(4+2*PULL*deep)-2)/PULL,k:m.hand?-1:1,dx:m.dx,dz:m.dz,top:m.to[1],q:0}}
  if(vault){vault.t+=dt;vault.q=vault.t/vault.T;if(vault.q>=1||m!==vault.m&&!air)vault=null;else roll=vault.k*.21*hump(vault.q,.3,.42,1)}
- if(m?.kind==='pull'){let q=m.t/m.T,a=m.first?-1:1;roll=a*(.08*hump(q,.25,.25,.55)-.13*hump(q-.42,.25,.3,.58))} // towards the hand that is first, and the other way as the knee comes over
+ if(m?.kind==='pull'&&!m.path){let q=m.t/m.T,a=m.first?-1:1;roll=a*(.08*hump(q,.25,.25,.55)-.13*hump(q-.42,.25,.3,.58))} // towards the hand that is first, and the other way as the knee comes over
  if(h.tuck&&!h.tuck.flail&&!h.tuck.wild)roll=-.17*sin(PI*clamp(h.tuck.t/h.tuck.T,0,1)) // over the shoulder
  if(landing&&(landing.t+=dt)>=landing.T)landing=null
  down=landing?hump(landing.t,.07,.10+.1*landing.power,landing.T):0
