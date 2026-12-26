@@ -158,6 +158,7 @@ function fire(from,to,by=null,gun=null){
  if(best.kind==='person')best.n=[-u.x,-u.y,-u.z]
  if(past){vC.copy(p).addScaledVector(u,past.d);play('whip',vC,1.1/(1+past.off*.5),{room:.03});best.past=past.off}
  effects[best.kind]?.(at,best.n)
+ if(!by&&best.kind==='car'&&best.on){let {rules}=CITY.patrol?.of(best.on)||{};(rules?.shot||rules?.provoke)?.()} // those it belongs to mind
  return best}
 // a car that stands parked is part of the solid town: which one it is
 const parkedAt=k=>inside()||k===undefined?null:standing.find(o=>o.hard&&k>=o.hard[0]&&k<o.hard[1])||null
