@@ -3083,7 +3083,7 @@ const namePosts=[]
 CITY.older={lamps:posts.map(p=>[...p]),signs:namePosts,posts:[...posts,...CITY.coreStops().map(CITY.stopPost),...locations.filter(q=>q[0]!=='tree'&&q[0]!=='median').map(q=>[q[1],q[2]])].map(([x,z])=>({x,z}))}
 for(let q of namePosts){[q[0],q[1]]=CITY.aside(q[0],q[1],CITY.older.posts)||q;CITY.older.posts.push({x:q[0],z:q[1]})}
 // these would stick through the roof of a stoep, a wall or a lamppost: x, z, and where CITY.boardSpot (city/pavement.js) finds room
-for(let [x,z,X,Z] of [[1801.8,-784,1801.78,-784.28],[1395.25,-525.07,1395.35,-523.87],[1257.83,-368.45,1258.01,-368.22],[1928.5,-737.66,1928.48,-738.06],[1924.11,-791.05,1924.18,-790.25],[1714.91,-795.51,1714.61,-795.49],[1950.2,-504.6,1949.4,-504.6],[2038.58,-722.53,2038.61,-722.13]]){let p=namePosts.find(p=>hypot(p[0]-x,p[1]-z)<.1);if(p){p[0]=X;p[1]=Z}}
+for(let [x,z,X,Z] of [[884.34,-407.57,884.58,-407.4],[1801.36,-792.97,1801.37,-792.67],[1936.92,-788.51,1936.95,-788.21],[2020.67,-795.07,2020.69,-794.77],[1943.03,-711.81,1943.05,-711.51],[2315.36,-719.27,2315.24,-719],[2050.03,-639.8,2050.06,-639.5],[1743.71,-834.04,1743.73,-833.74],[1950.2,-504.6,1950.2,-504.3],[2038.58,-722.53,2038.28,-722.5]]){let p=namePosts.find(p=>hypot(p[0]-x,p[1]-z)<.1);if(p){p[0]=X;p[1]=Z}}
 const coreSite=treeFilter('core'),coreBeds=[],coreTrunks=bucket(20)
 const leaves=new Map(),leavesAt=(x,z)=>Math.floor(x/250)*1000+Math.floor(z/250) // square metres of tree crown
 const plant={w:fanPalm,p:tree,g:bluegum,d:coastTree,b(x,z,h,w,kind){kind===2?bluegum(x,z,h,w):kind>3?fitsUnder(x,z,h,w*.45)&&CITY.plants[kind](x,z,h,w):streetTree(x,z,h,w)}}
