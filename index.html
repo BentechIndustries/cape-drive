@@ -2131,7 +2131,8 @@ function raise(item){ // one building, from its row in the table
      // under a balcony it only carries the slab on, further over the pavement
      let from=0;if(lid&&bal)under=ground-.185,from=reach-.02;else if(lid&&head>ground-lid-.2)under=ground+.025
      if(out-from>.25)block(trim,X+nx*(from+out)/2,Z+nz*(from+out)/2,under,.15,w,out-from,nx,nz,C3(known.slab??(posts_?0x7f8c86:0xe6e0d3)),13)
-     if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);block(trim,X,Z,gnd(X,Z)-.1,under+.02-gnd(X,Z)+.1,.09,.09,nx,nz,C3(0x33463f),13,0,false);furniture.push([X,Z,X,Z,.05,false])}}}
+     // none right in front of the wall next door, where two shops meet in a corner: that one carries the roof
+     if(posts_)for(let i=0,k=Math.ceil(w/4);i<=k;i++){let b=a+(i/k-.5)*(w-.3),X=x+b*tx+nx*(out-.12),Z=z+b*tz+nz*(out-.12);if([-.55,.55].some(m=>houseAt(X+m*tx,Z+m*tz)||houseAt(X+m*nx,Z+m*nz)))continue;block(trim,X,Z,gnd(X,Z)-.1,under+.02-gnd(X,Z)+.1,.09,.09,nx,nz,C3(0x33463f),13,0,false);furniture.push([X,Z,X,Z,.05,false])}}}
   }else if(shed&&e===door&&l>2.4){
    panel(shell,x,z,y0,ground,l,nx,nz,paint,NOWIN,[8,seed,0,brk],fh)
    panel(trim,x+nx*.03,z+nz*.03,y0,y0+2.2,Math.min(l-.5,2.6),nx,nz,C3([0xe8e4da,0x4a4d4d,0x7b5a3e][Math.floor(rnd()*3)]),NOWIN,[6,seed,0,0],2.2)

@@ -116,7 +116,7 @@ function podium(k){
  // some of the shops have a front of their own
  k.slab(7208.5,7233,2.85,1,.3,0x2a5fae);k.slab(7214,7223,2.95,.8,.36,0xf0c22e);k.words('THE CRAZY STORE',7218.5,3.36,.55,7.6,0x2a5fae,{out:.4})
  for(let x of [7208.6,7214.6,7220.6,7226.6,7232.9])k.slab(x-.18,x+.18,-1.6,4.45,.26,0x2a5fae)
- for(let x of [7152.2,7157.8,7163.6,7176.2,7182.4,7189,7195.2,7201.6,7239.4,7245.4])k.slab(x-.2,x+.2,-1.8,5.6,.24,x>7180&&x<7200?0x2b2d30:0x8b8478)
+ for(let x of [7152.2,7158.9,7165.1,7177.5,7183.7,7189.9,7196,7202.2,7239.4,7245.4])k.slab(x-.2,x+.2,-1.8,5.6,.24,x>7180&&x<7200?0x2b2d30:0x8b8478)
  }
 
 // Eight storeys of flats on that block, round three sides of a court: balconies towards the court, small windows in the ends

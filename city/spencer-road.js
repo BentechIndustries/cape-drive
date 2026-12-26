@@ -384,7 +384,7 @@ const PARTS=[ // [u, v, reach, draw]
  ...POLES.map(([u,v,h,l])=>[u,v,3,()=>woodPole(u,v,h,l)]),...POLES.slice(1).map((p,i)=>[(p[0]+POLES[i][0])/2,p[1],20,()=>wires(POLES[i],p)]),
  [94.6,-6,8,()=>wires([94.6,-9.4,8.8],[94.8,0,8.9])],[121,-1,3,()=>{post(0x7d8184,119.6,-.3,7,.2);stop([119.6,-.3],[119.6,-.3],.12);post(0x7d8184,102.9,-.6,2.6,.06);sign(102.95,-.6,2.3,.6,.6,[1,0],words('▬','#c0392b','#fff'))}],
  [44.8,3,8,()=>{ // gates of the driveway at number 6
-  fence([[46.8,1.2],[46.8,5.4]],2.7,0x9ca1a5,{posts:2.1});fence([[42.75,6.2],[44.3,6.2]],2.7,0x9ca1a5,{posts:1.2});sign(46.9,.75,2.5,1.1,1,[-1,0],(g,w,h)=>{g.fillStyle='#e6e6e2';g.fillRect(0,0,w,h);g.fillStyle='#c8553f';g.fillRect(0,0,w*.5,h);g.fillStyle='#fff';g.font=`bold ${h*.34}px Arial`;g.textAlign='center';g.fillText('TOG',w*.25,h*.6,w*.44);g.fillStyle='#444';g.font=`${h*.13}px Arial`;g.fillText('Touch of Glass',w*.75,h*.4,w*.44)})}],
+  fence([[46.8,1.2],[46.8,5.4]],2.7,0x9ca1a5,{posts:2.1});fence([[42.75,6.2],[44.3,6.2]],2.7,0x9ca1a5,{posts:1.2});sign(46.74,1.78,2.1,1.1,1,[-1,0],(g,w,h)=>{g.fillStyle='#e6e6e2';g.fillRect(0,0,w,h);g.fillStyle='#c8553f';g.fillRect(0,0,w*.5,h);g.fillStyle='#fff';g.font=`bold ${h*.34}px Arial`;g.textAlign='center';g.fillText('TOG',w*.25,h*.6,w*.44);g.fillStyle='#444';g.font=`${h*.13}px Arial`;g.fillText('Touch of Glass',w*.75,h*.4,w*.44)})}],
  [48,-.7,2,()=>planter(47.6,-.75,1)],[40,-.7,2,()=>planter(39.6,-.75)],[25,-.7,2,()=>planter(24.5,-.75)],
  [112,2,12,()=>{ // undertaker's yard: rolling gate, low wall, shade sail and the dead tree
   fence([[119.9,-.1],[113.4,-.1]],2.2,0xa4a9ab,{posts:3.2});fence([[113.4,-.1],[109.6,-.1]],2.1,0x2c3032,{foot:1,plinth:0xd8cba6});fence([[109,-.1],[103,-.1]],2.1,0x2c3032,{posts:2});bareTree(112.4,1.1)
