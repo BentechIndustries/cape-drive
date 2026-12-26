@@ -95,7 +95,6 @@ tafelberg-land
 karbonkelberg-land
 houtbay-harbour-data
 newlandsforest-land
-kirstenbosch-land
 constantiaberg-land
 ground
 // names, places, shops and how the buildings of the tables look
