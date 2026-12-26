@@ -219,6 +219,7 @@ near 2600 700 3500 1800: garden-ground garden parliament garden-statues
 newlands-avenue
 near 3300 7200 6900 9100: kirstenbosch-garden kirstenbosch-gate bishopscourt
 place-kit
+near 7780 5360 8060 5580: rouwkoop-churches
 near 8330 5630 9200 6560: rondebosch-boys
 near 2470 13490 2760 13850: klein-constantia
 constantia-streets
