@@ -326,5 +326,7 @@ function frame(dt){
  scrape=Math.max(0,scrape-dt*7);fly(dt);drift(dt)
  if(kickT<.8){kickT+=dt
   if(!walk){let k=kick*Math.exp(-kickT*6.5);cam.position.y+=k*.8*sin(kickT*47);cam.position.x+=k*.5*sin(kickT*39);cam.position.z+=k*.5*cos(kickT*35);cam.rotateZ(kickRoll*k*.16*cos(kickT*24))}}}
-CITY.crash={dent,held,jolt,dentOther,pushedIn,lost:broken,follow,depth:()=>worst(pos.x,pos.z,a)?.depth||0,slide,turning,frame,repair,get spin(){return spin},get dented(){return dented},get broken(){return {windows:windows.filter(w=>w.out).length,mirrors:mirrors.filter(m=>m.off).length,lamps:headlamps.filter(m=>m.off).length,wheels:wheels.filter(w=>w.askew).length}}}
+// the middle of the glass of lamp i of the Golf, also when it is pushed in, or null once it is broken: for city/headlights.js
+const lampAt=i=>headlamps[i].off?null:[0,1,2].map(k=>lens.p.array[3*headlamps[i].list[0]+k])
+CITY.crash={lampAt,dent,held,jolt,dentOther,pushedIn,lost:broken,follow,depth:()=>worst(pos.x,pos.z,a)?.depth||0,slide,turning,frame,repair,get spin(){return spin},get dented(){return dented},get broken(){return {windows:windows.filter(w=>w.out).length,mirrors:mirrors.filter(m=>m.off).length,lamps:headlamps.filter(m=>m.off).length,wheels:wheels.filter(w=>w.askew).length}}}
 }

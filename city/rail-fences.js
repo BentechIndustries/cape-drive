@@ -2,12 +2,13 @@
 // The fences along the railway. Where they run is in city/rail-fences-data.js, which tools/rail_fences.py works out from the
 // tracks, streets and houses. They look as they do from the street: grey steel palisade most of the way, dark railings along
 // Newmarket Street, wire netting in Rondebosch, agaves along White Road, walls and hedges in Newlands and Claremont, and dark
-// netting at Harfield Road.
+// netting at Harfield Road, and further south grey walls of concrete panels by turns with palisade.
 if(CITY.railFences){
 const kit=CITY.kit([0,0],[1,0],{sparse:1}),PART=24,EDGE=1.1
 const LOOK={palisade:['bars',{h:2.1,col:0x8f989c,piers:3}],dark:['bars',{h:2.3,col:0x23282a,piers:3}],mesh:['mesh',{h:1.8,col:0x7d8580}],
  planted:['hedge',{h:1.05,t:.9,col:0x6c8a58}],wall:['wall',{h:2.6,col:0x9a9b98,cap:0x8b8c89}],hedge:['hedge',{h:2,t:1}],
- plaster:['wall',{h:1.9,col:0x7f574b,piers:7}],darkmesh:['mesh',{h:2,col:0x2f3b34,post:0x23282a}],low:['mesh',{h:1.25,col:0x5d6660,post:0x4d463c}]}
+ plaster:['wall',{h:1.9,col:0x7f574b,piers:7}],darkmesh:['mesh',{h:2,col:0x2f3b34,post:0x23282a}],
+ precast:['panel',{h:1.85,col:0xb3b1a8}],low:['mesh',{h:1.25,col:0x5d6660,post:0x4d463c}]}
 // does the ground bend so much that pieces of 2.5 m would hang over it? So it does where the line comes to the N2
 const steep=([a,b],[c,d])=>{let l=hypot(c-a,d-b),at=t=>gnd(a+(c-a)*t/l,b+(d-b)*t/l);for(let t=1.25;t<l-1.25;t+=.6)if(Math.abs(at(t-1.25)+at(t+1.25)-2*at(t))>.16)return true;return false}
 const parts=[],cells=new Map(),name=(x,z)=>Math.floor(x/20)+','+Math.floor(z/20)
