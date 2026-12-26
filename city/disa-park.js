@@ -160,7 +160,7 @@ function deck(K,L,s){
  const gap=s>0?[40.8,48]:[44.2,51.4];wall(K,[0,W],[L,W],LOW-.6,TOP-.05,.3,0xb5ae9f);for(let [a,b] of [[0,gap[0]],[gap[1],L]])wall(K,[a,W],[b,W],TOP-.3,TOP+1,.24,PARAPET)
  // the ends: a gap in each for the bridge beside the tower
  for(let d of [far,home]){wall(K,[d,-W],[d,5],TOP-DEEP,TOP+1,.24,PARAPET);if(d===far)wall(K,[d,-W],[d,W],LOW-1.6,TOP-DEEP+.02,.3,0xb5ae9f);else wall(K,[d,-W],[d,-4.1],LOW-1.6,TOP-DEEP+.02,.3,0xb5ae9f)}
- {let k=s>0?1:-1;floorAt(K,[far,6.9],[far+5.2*k,6.9],3.8,TOP-.01);for(let o of [5,8.8]){slab(K,'trim',[far,o],[far+4.6*k,o],TOP-.5,TOP+1,.2,PARAPET);hold(K,[far,o],[far+4.6*k,o],TOP-.5,TOP+1)}}
+ {let k=s>0?1:-1;floorAt(K,[far,6.9],[far+5.2*k,6.9],3.8,TOP-.01);{let g=K.level(far+2.4*k,6.9);pillar(K,far+2.4*k,6.9,g-.4,TOP-.45,.4,0xbdb6a6)}for(let o of [5,8.8]){slab(K,'trim',[far,o],[far+4.6*k,o],TOP-.5,TOP+1,.2,PARAPET);hold(K,[far,o],[far+4.6*k,o],TOP-.5,TOP+1)}}
  // columns and lamps below, bays above and below, and the yellow circle where nobody parks
  for(let i=0;i<=11;i++){let d=.6+(L-1.2)*i/11;for(let o of [-W+.5,-2.9,2.9])if(!(i===(s>0?0:11)&&o>-W+1))pillar(K,d,o,LOW-.2,TOP-DEEP,.24,0xbdb6a6);if(i<11)for(let o of [0,-6])lampAt(K,d+L/22,o,TOP-DEEP)}
  const line=(p,q,y,col=LINE,w=.1)=>{let l=hypot(q[0]-p[0],q[1]-p[1]),n=[-(q[1]-p[1])/l*w/2,(q[0]-p[0])/l*w/2];M.face('trim',[[p[0]+n[0],p[1]+n[1]],[q[0]+n[0],q[1]+n[1]],[q[0]-n[0],q[1]-n[1]],[p[0]-n[0],p[1]-n[1]]].map(v=>at(K,v,y+.02)),[0,1,0],col)}
