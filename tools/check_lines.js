@@ -69,7 +69,7 @@ function prepare(){
    if(!roads.length){if(l.wid===.11&&l.off>.25)tell('not on tar',l,l.x,l.z,round(l.off*100)+'%');continue} // on the island between two halves
    l.roads=roads
    let wide=l.wid===.12&&l.len>3&&!l.yellow&&!roads.some(s=>abs(sin(s.r-l.r))<.3) // across the road, as at a crossing. By hand, lines along it are as wide
-   if(l.wid>=(l.yellow?.095:.105)&&l.wid<.125&&!wide&&l.len>=.3&&roads.some(s=>abs(sin(s.r-l.r))<.3)){lane.push(l);l.solid=![1.5,2,2.8,3].includes(l.len)&&!l.dash}
+   if(l.wid>=(l.yellow||l.hand?.095:.105)&&l.wid<.125&&!wide&&l.len>=.3&&roads.some(s=>abs(sin(s.r-l.r))<.3)){lane.push(l);l.solid=![1.5,2,2.8,3].includes(l.len)&&!(l.hand&&l.len<1.6)&&!l.dash}
    else if((l.wid>=.25&&l.wid<.7||wide))bars.push(l)
    else if(l.wid>=.125&&l.wid<.2)put(thick,[l.x,l.z,l])}
   const longest=max(0,...lane.map(l=>l.len));if(longest>20)for(let l of [...lane])if(l.len>10){ // in short pieces, so that neighbours are found
@@ -85,14 +85,16 @@ function prepare(){
    for(let o of around(grid,l.x,l.z)){if(o===l||o.x<l.x||o.x===l.x&&o.z<=l.z)continue
     let turn=abs(sin(o.r-l.r)),m=meet(l,o),dx=o.x-l.x,dz=o.z-l.z
     let u=dx*l.s+dz*l.c,v=dx*l.c-dz*l.s,gap=abs(u)-(l.len+o.len)/2 // along and beside
-    if(turn<.2&&gap<-.3&&abs(v)<(l.hand&&o.hand&&l.solid&&o.solid?.2:.3)&&l.yellow===o.yellow){tell('painted twice',l,(l.x+o.x)/2,(l.z+o.z)/2);continue}
-    if(m&&turn>.04&&abs(m[0])<l.len/2-.12&&abs(m[1])<o.len/2-.12){tell('cross',l,l.x+m[0]*l.s,l.z+m[0]*l.c);continue}
+    let drawn=l.hand&&o.hand&&!l.yellow&&!o.yellow&&(l.solid&&o.solid||min(l.wid,o.wid)<.105) // the sides of a painted island, which meet in a point, and double lines
+    if(turn<.2&&gap<(drawn?-.6:-.3)&&abs(v)<(drawn?l.solid===o.solid?.08:.03:l.hand&&o.hand&&l.solid&&o.solid?.2:.3)&&l.yellow===o.yellow){tell('painted twice',l,(l.x+o.x)/2,(l.z+o.z)/2);continue}
+    if(m&&!drawn&&turn>.04&&abs(m[0])<l.len/2-.12&&abs(m[1])<o.len/2-.12){tell('cross',l,l.x+m[0]*l.s,l.z+m[0]*l.c);continue}
     // end to end: how far the ends are apart, sideways
     let w=u>0?1:-1,e=cos(o.r-l.r)>0?1:-1,X=l.x+w*l.len/2*l.s-o.x+w*e*o.len/2*o.s,Z=l.z+w*l.len/2*l.c-o.z+w*e*o.len/2*o.c,side=abs(X*l.c-Z*l.s),apart=gap>-.6?side:abs(v)
-    let double=apart<.42&&twin(l)&&twin(o)
+    let double=drawn||apart<.42&&twin(l)&&twin(o)
     if(!double&&turn<.5&&gap<1&&apart>.3&&apart<1.9&&l.yellow===o.yellow&&min(l.len,o.len)>1)tell('too close',l,(l.x+o.x)/2,(l.z+o.z)/2,apart.toFixed(1)+' m apart')
     if(!double&&l.solid&&o.solid&&turn<.5&&l.yellow===o.yellow&&gap<.35&&gap>-.6&&abs(v)<.9&&side>.045)tell('jump',l,l.x+w*l.len/2*l.s,l.z+w*l.len/2*l.c,round(side*100)+' cm')}
    for(let b of around(barGrid,l.x,l.z)){let m=meet(l,b)
+    if(b.yellow)continue // the bars of a painted island
     if(b.wid>.25?abs((l.x-b.x)*b.s+(l.z-b.z)*b.c)<b.len/2+l.len/2&&[-.48,-.24,0,.24,.48].some(t=>{let X=l.x+t*l.len*l.s-b.x,Z=l.z+t*l.len*l.c-b.z;return abs(X*b.s+Z*b.c)<b.len/2-.05&&abs(X*b.c-Z*b.s)<b.wid/2}):m&&abs(m[0])<l.len/2-.05&&abs(m[1])<b.len/2-.05)tell('over a crossing or stop line',l,b.x,b.z)}
    // a solid white line that stops: at a crossing, at paint across, at an island or where the street itself ends is fine, and so is one between two lanes
    if(l.solid&&!l.yellow&&!l.lane)for(let w of [-1,1]){
@@ -105,7 +107,8 @@ function prepare(){
     let paint=around(barGrid,x,z).some(b=>abs((x-b.x)*b.s+(z-b.z)*b.c)<b.len/2+4&&abs((x-b.x)*b.c-(z-b.z)*b.s)<b.wid/2+4)
     let kerb=kerbNear(x+w*2*l.s,z+w*2*l.c,4.5),narrower=!far.every(([a,b])=>roadCells.at(a,b).some(s=>s.w>=10&&abs(sin(s.r-l.r))<.5&&toRoad(s,a,b)<s.w/2))
     let taken=far.slice(0,3).some(([a,b])=>around(grid,a,b).some(o=>{let dx=a-o.x,dz=b-o.z,v=abs(dx*o.c-dz*o.s);return v>.7&&v<2&&abs(dx*o.s+dz*o.c)<o.len/2+3&&abs(sin(o.r-l.r))<.5})) // the lines of another street go on here
-    if(!crossing&&!ended&&!paint&&!kerb&&!narrower&&!taken)tell('stops',l,x,z)}}
+    let point=l.hand&&around(grid,x,z).some(o=>o.hand&&o.solid&&!o.yellow&&hypot(o.x-l.x,o.z-l.z)>.05&&[-.5,0,.5].some(t=>hypot(o.x+t*o.len*o.s-x,o.z+t*o.len*o.c-z)<1)&&abs((o.x-l.x)*l.c-(o.z-l.z)*l.s)>.05) // the tip of a painted island
+    if(!point&&!crossing&&!ended&&!paint&&!kerb&&!narrower&&!taken)tell('stops',l,x,z)}}
   // stop lines: not on the road that is crossed, not two behind each other, and not on the crossing itself
   const stopping=b=>b.wid>.28&&b.wid<.35&&b.len>1.5&&!b.yellow
   const onto=(a,b)=>[a.r,a.r+PI/2,b.r,b.r+PI/2].every(u=>abs((b.x-a.x)*sin(u)+(b.z-a.z)*cos(u))<(a.len*abs(cos(u-a.r))+a.wid*abs(sin(u-a.r))+b.len*abs(cos(u-b.r))+b.wid*abs(sin(u-b.r)))/2-.08)
