@@ -846,7 +846,9 @@ def build(name):
         if k == name: break
         scene = scene.difference(ring_of(k).buffer(MARGIN).difference(ring))
     if name in coast_ends.TURNS: keep = coast_ends.land(name, ring); scene = scene.difference(coast_ends.beyond(name, ring))
-    shore_ = seafront.shapes(name); strand = shore_['all'].union(shore_['sea']) if shore_ else Polygon(); beach = strand.difference(shore_['lawn']) if shore_ else strand; shapely.prepare(strand); shapely.prepare(beach)
+    shore_ = seafront.shapes(name); strand = shore_['all'].union(shore_['sea']) if shore_ else Polygon(); beach = strand.difference(shore_['lawn']) if shore_ else strand
+    if name == 'beach': beach = beach.difference(LineString(south_road.FLAT).buffer(south_road.WIDE / 2, cap_style='flat'))  # the front begins at the middle of the road, which has its line there
+    shapely.prepare(strand); shapely.prepare(beach)
     strip, there = Polygon(), []
     if name in BESIDE:
         first = [json.loads(open(f'{OUT}/{k}.js', encoding='utf8').read()[10:-2]) for k in BESIDE[name]]

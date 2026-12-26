@@ -99,10 +99,11 @@ SHELF, ROCK, FOOT = 12, 1.5, .22  # half the width of the level ground, how stee
 
 
 
-def foot(H, X, Z):
+def foot(H, X, Z, ring):
     """The ground of the beach road below the mountain: the flank begins behind the road, not under it."""
     d = shapely.distance(LineString([q for q in FLAT if q[0] < 3600]), shapely.points(X, Z))
-    return np.where(d < 100, np.minimum(H, 1.6 + 1.2 * np.maximum(0, d - 16)), H)
+    H = np.where(d < 100, np.minimum(H, 1.6 + 1.2 * np.maximum(0, d - 16)), H); dry = ring.difference(SEAWARD); shapely.prepare(dry)
+    return np.where(shapely.contains(dry, shapely.points(X, Z)), np.maximum(H, 1.2), H)  # what was sea until now lies higher than the beach
 
 
 def cliffs(H, X, Z):

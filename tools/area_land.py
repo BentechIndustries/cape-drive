@@ -278,7 +278,7 @@ def still(H, ponds, terraces, X, Z):
     H = H.copy(); P = shapely.points(X, Z)
     for p in ponds:
         if not 150 < p.area < 60000: continue
-        far = shapely.distance(p, P); near = far < 40
+        far = shapely.distance(p, P); far = np.where(H < -3.6, 1e9, far); near = far < 40  # one that reaches into the sea of the game does not pull the streets round it down there
         if (far < HC).sum() < 3: continue
         level = np.percentile(H[far < HC / 2] if (far < HC / 2).any() else H[far < HC], 25)
         H[near] = level + (H[near] - level) * np.clip((far[near] - HC) / 20, 0, 1)
@@ -297,7 +297,7 @@ def build(name, base):
     X, Z = np.meshgrid(HX + HC * np.arange(i0, i1), HZ + HC * np.arange(j0, j1)); was = base[j0:j1, i0:i1]; origin = HX + HC * i0, HZ + HC * j0
     ways = streets(rows, ring.buffer(BEYOND)); row = lambda l: ['', 0, l.coords]
     level = without_halls(was, X, Z, rows, ring.buffer(BEYOND), HALLS[name]) if name in HALLS else was
-    if name == 'beach': level = south_road.foot(level, X, Z)
+    if name == 'beach': level = south_road.foot(level, X, Z, ring)
     H = city.benches(level, [row(l) for main, l, _ in ways if not main], X, Z, 3, origin) if name != 'peak' else level
     H = city.benches(H, [row(l) for main, l, _ in ways if main], X, Z, 10, origin)  # main roads climb evenly
     slopes = [l for _, l, n in ways if n in EVEN and l.length > 300]

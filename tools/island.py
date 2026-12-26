@@ -111,7 +111,7 @@ def settled(H, main):
     import area_land
     old = json.loads(open(path).read()[len('CITY.island='):]); X, Z = np.meshgrid(HX + HC * np.arange(HW), HZ + HC * np.arange(HN)); P = shapely.points(X, Z)
     moved = Polygon(old['ring']).buffer(0).symmetric_difference(main).buffer(-3).buffer(300)
-    others = shapely.union_all([city.ring_of(k).buffer(40) for k in city.AREAS if k not in seafront.FRONTS])
+    others = shapely.union_all([city.ring_of(k).buffer(40) for k in city.AREAS if k not in seafront.FRONTS and k not in city.SOUTH])
     new = moved.difference(others); shapely.prepare(new); new = shapely.contains(new, P); was = area_land.unsqueezed(old['h'])
     share = np.zeros(H.shape); share[new] = np.clip(shapely.distance(others, P[new]) / 80, 0, 1); H = np.where(new, was + (H - was) * share * share * (3 - 2 * share), H)  # no step where the two meet
     print('ground changed at', int((new & (np.abs(H - was) > .05)).sum()), 'points of the grid')
