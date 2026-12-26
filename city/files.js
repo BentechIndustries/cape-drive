@@ -30,6 +30,7 @@ houtbay
 newlands-cricket
 railway
 signal
+east
 kirstenbosch
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
@@ -69,6 +70,7 @@ map-view
 bakoven-land
 llandudno-land
 victoria-land
+east-land
 houtbay-land
 houtbay-harbour-data
 kirstenbosch-land
@@ -116,6 +118,8 @@ rosendale-road
 claremont-blocks
 claremont-main
 vineyard-road
+riverlands
+m5-places
 kerbs
 lanes
 by-hand

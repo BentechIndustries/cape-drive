@@ -2215,7 +2215,7 @@ function raise(item){ // one building, from its row in the table
   if(lit)wall(low-base,low,[bay,frac,.5,base-.4],[4,seed+.61,darkFrame,brk],base)
   let ground=y0+fh
   if(shop){
-   let units=Math.max(1,Math.round(l/6.2)),uw=l/units,rows=[];shopfronts.push([x,z,units])
+   let units=Math.max(1,Math.round(l/(known.unit||6.2))),uw=l/units,rows=[];shopfronts.push([x,z,units])
    // Each shop stands on the pavement in front of it, with its door at the higher end. Neighbours on nearly the
    // same level share the line of their signs and canopy, and the line steps down where the street falls away.
    for(let i=0;i<units;i++){
@@ -2223,7 +2223,7 @@ function raise(item){ // one building, from its row in the table
     let way=Math.abs(fall)>.08?Math.sign(fall):pick<.35?-1:pick<.7?1:0,floor=Math.min(at(way*reach),ground-2.85),row=rows.at(-1)
     if(!row||Math.max(row.hi,floor)-Math.min(row.lo,floor)>.3)rows.push(row={from:i,hi:floor,lo:floor,shops:[]})
     row.hi=Math.max(row.hi,floor);row.lo=Math.min(row.lo,floor);row.shops.push({X,Z,floor,pick,door:way*reach||.01})}
-   let out=e.cover=Math.min(2.6,e.gap-1.6,space(2.6)-.2),posts_=look==='main'&&rnd()<.55,named=0
+   let out=e.cover=Math.min(2.6,e.gap-1.6,space(2.6)-.2),posts_=look==='main'&&rnd()<.55,named=known.unit?item.named||0:0
    if(known.cover!==undefined)posts_=known.cover==='posts'
    if(known.cover===0||within>ground)out=e.cover=0
    // a balcony, a veranda or a cornice at the first floor hides what is behind it, so the signs end below it
@@ -2244,6 +2244,7 @@ function raise(item){ // one building, from its row in the table
      block(trim,X+nx*.08,Z+nz*.08,sign,deep,uw-.1,.16,nx,nz,C3(board),13)
      let fit=Math.min(1,(deep-.1)/(name?.74:.5))
      if(uw>2.6&&known.mute!==true&&!known.mute?.includes?.(name))shopSign(X+nx*.175,sign+deep/2,Z+nz*.175,Math.min(uw-.4,name?5.6:4.6)*fit,(name?.74:.5)*fit,nx,nz,sold,framed?null:[uw-.14,deep-.04,board])}
+    if(known.unit)item.named=named // in a shopping centre the names go on round the corner
     // covered pavement on posts, or a canopy hung from the wall
     if(out>1.1&&l>4){
      // a balcony or a cornice at the same height would fight with it
@@ -5189,7 +5190,7 @@ function atlasPaths(){
  let areas=list=>{let o=new Path2D();for(let p of list)trace(o,area2(p)<0?[...p].reverse():p,true);return o}
  let routes=list=>{let o=new Path2D();for(let p of list)trace(o,p);return o}
  let streets_=[...R,...CITY.allStreets(),...CITY.land.decks.filter(d=>!d[4]?.own).map(([w,p,,name])=>[name,w,p])],widths=new Map();for(let [,w,p] of streets_){if(!widths.has(w))widths.set(w,[]);widths.get(w).push(p)}
- let ground=()=>({land:areas(CITY.coast),green:areas([...G,...CITY.greens()]),sand:areas(beaches),paving:areas([poolGround,...gyms]),lots:areas(PARKING.map(p=>p[0])),water:areas([...pools,...CITY.ponds.map(p=>p.shape)]),harbour:areas(CITY.water||[]),houses:areas(blocks.map(b=>b[4])),
+ let ground=()=>({land:areas(CITY.coast),green:areas([...G,...CITY.greens()]),sand:areas(beaches),paving:areas([poolGround,...gyms]),lots:areas(PARKING.map(p=>p[0])),water:areas([...pools,...CITY.ponds.map(p=>p.shape)]),harbour:areas(CITY.water||[]),streams:(CITY.streams||[]).map(([w,p])=>[w,routes([p])]),houses:areas(blocks.map(b=>b[4])),
   paths:routes([...P.filter(p=>p[2]!==promenade),...CITY.trail].map(p=>p.at(-1))),prom:routes([promenade])})
  // the ground is only needed when there are no pictures of it
  return {get ground(){return this.drawn??=ground()},
@@ -5231,6 +5232,7 @@ function paintAtlas(){
  else{
   let B=A.ground
   fill(B.land,'#f1ece0');g.save();g.clip(B.land);CITY.relief?.(g);g.restore();fill(B.green,'#c4dca6');fill(B.sand,'#f3dfae');fill(B.paving,'#e3cdb6');fill(B.lots,'#cfd2d6')
+  for(let [w,p] of B.streams)line(p,'#8cc3da',Math.max(w,1.6/k))
   if(k>.55)line(B.paths,'#d9c7a6',Math.max(1.6,1/k))
   fill(B.houses,'#d6cbbb');if(k>1.1)line(B.houses,'#b8ab98',.7/k)
   for(let p of CITY.houses?.()||[]){fill(p,'#d6cbbb');if(k>1.1)line(p,'#b8ab98',.7/k)}

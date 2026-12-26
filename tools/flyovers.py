@@ -27,17 +27,20 @@ def walk(node, way, streets, tree):
     """Points along the ground road that carries on from a bridge end."""
     out, at, used = [node], node, set()
     while sum(math.dist(a, b) for a, b in zip(out, out[1:])) < REACH:
-        best = (.75, None, None)
-        for i in tree.query(Point(at).buffer(2)):
+        best = (.75, None, None); gap = 2 if used else 5  # the map leaves out pieces of a few metres between two bridges
+        for i in tree.query(Point(at).buffer(gap)):
             if i in used: continue
             c = streets[i][2]; near = LineString(c).project(Point(at)); line = LineString(c)
-            if line.distance(Point(at)) > 2: continue
+            off = line.distance(Point(at))
+            if off > gap or off > 2 and min(near, line.length - near) > .1: continue  # over a gap only from end to end
             for s in (1, -1):
                 if (line.length - near if s > 0 else near) < 4: continue
                 q = line.interpolate(near + 4 * s); d = heading(at, (q.x, q.y)); dot = d[0] * way[0] + d[1] * way[1]
                 if dot > best[0]: best = (dot, i, (near, s))
         if best[1] is None: break
-        i, (near, s) = best[1:]; used.add(i); line = LineString(streets[i][2])
+        i, (near, s) = best[1:]
+        if used and streets[i][1] > wide + 1.5 and sum(math.dist(a, b) for a, b in zip(out, out[1:])) > 60: break  # a slip road's ramp starts on the slip road, not on the freeway
+        used.add(i); wide = streets[i][1]; line = LineString(streets[i][2])
         ds = sorted((line.project(Point(q)) for q in streets[i][2]), reverse=s < 0)
         add = [q for d in ds if (d - near) * s > .5 for q in [line.interpolate(d)]]
         if not add: break
@@ -82,7 +85,39 @@ def solve(decks, stubs, streets, ground, level, tracks=()):
             met = [t for t in met if t[0] > 1]
             if not met: continue
             d, m, f, q = min(met); r['ramps'][e] = LineString([*substring(ramp, 0, d).coords[:-1], q])
-            roads[m]['ramps'][f] = None; joined.add((n, e)); ends.append(q)
+            if (m, f) not in joined: roads[m]['ramps'][f] = None  # unless that one runs on into a third bridge
+            joined.add((n, e)); ends.append(q)
+    # A road that joins such a ramp climbs with it from where the two come together, or it would end at the foot of a wall. A
+    # slip road does so at any angle and where it crosses the ramp, any other road only where it runs into it side by side.
+    raised = [(r, l) for r in roads for l in r['ramps'] if l]; ties = collections.defaultdict(list); joins = []
+    for r, ramp in raised:
+        foot = Point(ramp.coords[-1])
+        for i in tree.query(ramp.buffer(10)):
+            line = LineString(streets[i][2]); slip = not streets[i][0] and streets[i][3:4] == [1]; met = [(0, 1), (line.length, -1)]
+            if slip: x = line.intersection(ramp); met += [(line.project(q), 0) for q in getattr(x, 'geoms', [x]) if q.geom_type == 'Point']
+            met = [t for t in met if ramp.distance(line.interpolate(t[0])) < 2]; beside = line.project(foot)
+            # a slip road that left the freeway shortly before the ramp, and still runs on its tar
+            if slip and line.distance(foot) < (r['w'] + streets[i][1]) / 2 - 1 and all(abs(t - beside) > 12 for t, _ in met): met.append((beside, 1))
+            for t, way in met:
+                q = line.interpolate(t); d = ramp.project(q)
+                if line.length < 12: continue
+                a, b = (ramp.interpolate(min(max(d + k, 0), ramp.length)).coords[0] for k in (-6, 6)); u, v = heading(a, b), heading(q.coords[0], line.interpolate(t + 6 * way).coords[0])
+                if slip and ramp.distance(q) < 2 or abs(u[0] * v[0] + u[1] * v[1]) > .8: ties[i].append((t, r))
+    solid = [l for _, l in raised] + [r['line'] for r in roads]
+    for i, met in ties.items():
+        met.sort(key=lambda m: m[0]); met = [m for n, m in enumerate(met) if not n or m[0] - met[n - 1][0] > 6]; line = LineString(streets[i][2])
+        parts = [(met[0], None, met[0][0], 0), (met[-1], None, met[-1][0], line.length)]
+        for a, b in zip(met, met[1:]):  # a short way from one ramp to the next stays up
+            m = (a[0] + b[0]) / 2; parts += [(a, b, a[0], b[0])] if b[0] - a[0] < 140 else [(a, None, a[0], m), (b, None, b[0], m)]
+        for a, b, t, end in parts:
+            if abs(end - t) < 12: continue
+            end = t + max(-REACH, min(REACH, end - t)); l = substring(line, t, end)
+            if all(any(o.distance(l.interpolate(k)) < 1.5 for o in solid) for k in (10, 30, 60) if k < l.length): continue  # that is the ramp itself
+            joins.append(dict(w=streets[i][1] + .5, line=substring(l, 0, 2), ramps=[None, substring(l, 2, l.length)], used={i}, stub=False, ties=[(0, a[1])] + ([(-1, b[1])] if b else [])))
+            ends.extend([l.coords[0]] * 2)
+            for _, o in (a, b or a): o['used'].add(i)
+    for r in joins: r['used'] = r['used'].union(*[o['used'] for _, o in r['ties']])
+    roads += joins
     for p in stubs: roads.append(dict(w=UNFINISHED, line=LineString(p), ramps=[None, None], used=set(), stub=True))
     # samples
     X, seg, kind = [], [], []   # kind: 0 bridge, 1 ramp on a ground road
@@ -117,6 +152,7 @@ def solve(decks, stubs, streets, ground, level, tracks=()):
         for e, ramp in ((0, r['ramps'][0]), (-1, r['ramps'][1])):
             q = r['full'].coords[e]
             if (n, -e) in joined: continue
+            if any(k == e for k, _ in r.get('ties', ())): continue
             if ramp: equal([(I[e], 1)], G[I[e]], 1000)
             elif r['stub'] and min(o['line'].distance(Point(q)) for o in roads if o is not r) > 7 or not r['stub'] and sum(math.dist(q, x) < 2 for x in ends) < 2: free.add(I[e])
     # the same point on two roads has one height
@@ -135,6 +171,11 @@ def solve(decks, stubs, streets, ground, level, tracks=()):
             for b, o in enumerate(roads):
                 for e in (0, -1):
                     if b != a and o['ramps'][e] is None and not o['stub'] and math.dist(o['line'].coords[e], q) < 2: equal([(o['at'][e], 1), (r['at'][j], f - 1), (r['at'][j + 1], -f)], 0, 1000)
+    # a road that joins a ramp has its height where they meet
+    for r in joins:
+        for e, o in r['ties']:
+            f = o['full'].project(Point(r['full'].coords[e])) / o['full'].length * (len(o['at']) - 1); j = min(int(f), len(o['at']) - 2); f -= j
+            equal([(r['at'][e], 1), (o['at'][j], f - 1), (o['at'][j + 1], -f)], 0, 500)
     lines = STRtree([r['full'] for r in roads])
     way = lambda r, d: heading(*[tuple(r['full'].interpolate(min(max(d + k, 0), r['full'].length)).coords[0]) for k in (-3, 3)])
     lone = collections.defaultdict(list)
@@ -178,6 +219,7 @@ def solve(decks, stubs, streets, ground, level, tracks=()):
     Y = ans.x[:N]; out = []
     for r in roads:
         I = list(r['at']); h = [Y[i] - G[i] for i in I]
+        if r.get('ties') and max(h) < .8: continue
         while len(I) > 2 and kind[I[0]] and h[1] < .05: I.pop(0); h.pop(0)
         while len(I) > 2 and kind[I[-1]] and h[-2] < .05: I.pop(); h.pop()
         out.append([r['w'], [[round(X[i][0], 1), round(X[i][1], 1), round(float(Y[i]), 2), round(float(Y[i] - G[i]), 2)] for i in I],
