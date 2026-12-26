@@ -194,8 +194,10 @@ const mouths=[] // of side streets: metres along, side, half as wide as the mout
 // The squares bring lines from tools/city.py that follow the corners of the map. These take their place.
 // Two areas can share a square. What stands along the road goes into the one of these that comes first.
 const owns=(area,i,j)=>['victoria','houtbay','llandudno','bakoven'].find(n=>CITY.areas.some(a=>a.name===n&&a.tiles.some(t=>t[0]===i&&t[1]===j)))===area
+let known=false // whether the stops know that the lines above are there: Llandudno, which has the lights, can't see the paint of this street
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(!AREAS.includes(area))return
+ if(!known){known=true;for(let [s,o,o1] of STOPS){let [x,z]=at(s,(o+o1)/2);for(let q of CITY.stops())if(q.light&&q.name==='Victoria Road'&&Math.hypot(q.x-x,q.z-z)<14)q.painted=true}}
  let old=([x,z,r,l,w,c,hand])=>{let n=near(x,z);if(!n||!mine(n[0]))return false
   let far=Math.abs(n[1]),along=Math.abs(Math.sin(r-heading(n[0])))<.3;if(n[0]>6165&&n[0]<6885&&far<(along?14:8))return true
   return (l===4.05||l===3&&w===.11||!hand&&(c?w<=.12:w===.11))&&far<8&&along} // the last ones come from city/lanes.js
