@@ -121,6 +121,8 @@ map-edge
 statues
 murals
 // the car and its sounds, and the player on foot
+hero-look-data
+hero-look
 cockpit
 skid-data
 car-sounds
