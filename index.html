@@ -5241,7 +5241,7 @@ if(paused)return
 if(mouseWanted)takeMouse()
 keys[k]=true;audioStart();intro=0
 if(k=='c'){if(walk){onfoot.hero.tapped=true;CITY.glide?.view()}else CITY.camera.next()}
-if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='x')CITY.combat?.focus();if(k=='t')CITY.guards?.tip();if(k=='h')CITY.garage?.call();if(k=='e'&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
+if(k=='f')onfoot.punch();if(k=='q')CITY.combat?.dodge();if(k=='r')CITY.combat?.grab();if(k=='x')CITY.combat?.focus();if(k=='t')CITY.guards?.tip();if(k=='h')CITY.garage?.call();if(k=='e'&&!CITY.batons?.pick()&&(CITY.glide?.flying||!(CITY.passenger?.on?CITY.garage.press():CITY.buses.use()||CITY.garage?.press())&&!CITY.riders?.use()))enter();if(k=='m')showAtlas(true)
 if(k=='g'&&!walk&&!muted){horn.currentTime=0;horn.play().catch(()=>{})}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[k]=false;if(k==='g')stopHorn();if(k==='e')CITY.garage?.release()}
 onblur=()=>{keys={};mouseWanted=false;silence()}
@@ -5709,7 +5709,7 @@ const BODY=.33,STEP=.45,TALL=1.72,LOW=.85,EYE=1.68
 const hero={back:0,away:null,along:0,shimmy:0,edge:null,beam:null,sway:0,swing:0,poise:0,tip:0,mode:'foot',reach:0,y:0,grounded:true,x:NaN,z:NaN,rel:0,rush:0,cool:0,air:0,top:0,eye:0,dip:0,roll:0,tilt:0,duck:0,burst:0,wall:null,move:null,run:0,side:0,gone:0,hold:0,clock:0,pace:0,jolt:0,leap:false,took:0,tall:TALL,sneak:false,tapped:false,skid:false,lunge:false,slide:0,lean:0,brace:-9,tuck:null,dodge:null,lead:null,spin:0,pipe:null,grip:null,held_:0,tired:false,seek:0,aside:null,turn:0,saved:false,caught:-9,hung:0,both:false,loose:-1,stuck:0,lowered:false,snatch:0,brake:9,sure:false,brink:false,nudge:0,nudged:false,rock:0,rocking:0,pull:1}
 // what city/flow.js moves: how fast the eye goes down (dipping, ducking) and up (rising), the lean into a turn, and when Space was last
 // pressed (want), the feet last left an edge (left) and a hand a wall (beside). head: a way off for the eye, right, up and forward
-const STEADY={dipping:0,ducking:0,rising:0,bank:0,want:-9,left:-9,beside:null,pace:0};Object.assign(hero,STEADY,{head:[0,0,0]})
+const STEADY={dipping:0,ducking:0,rising:0,bank:0,want:-9,left:-9,beside:null,pace:0};Object.assign(hero,STEADY,{head:[0,0,0],hips:0,stance:0})
 const EARLY=.16,LATE=.15 // seconds that Space still counts, pressed before the feet are down or after they ran off an edge
 let diveLatch=false
 function arrive(){ // the player was put somewhere by the map or by leaving the car
@@ -6795,10 +6795,10 @@ function personAhead(reach,cone=.76,rise=1.1,skip){
   near=d;best=h}
  return best}
 function blowLands(o){
- let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=personAhead(REACH),wall=wallAhead(lx,lz,.78)
+ let lx=-sin(yaw),lz=-cos(yaw),{x,z}=person,best=personAhead(REACH+(CITY.batons?.inHand?.35:0)),wall=wallAhead(lx,lz,.78)
  if(best){let k=4.4+.5*hypot(vx,vz),dx=best.x-x,dz=best.z-z,d=hypot(dx,dz)||1;dx=lx*.6+dx/d*.4;dz=lz*.6+dz/d*.4
   if(CITY.combat)CITY.combat.land(best,dx,dz,'punch',o.kind);else{fling(best,dx*k,dz*k,null,'punch');hero.jolt=1}}
- else{let car=CITY.tempers?.aim();if(car)CITY.tempers.struck(car);if(car||wall){o.stop=.45;hero.jolt=.7}}}
+ else{let car=CITY.tempers?.aim();if(car)CITY.tempers.struck(car);if(car||wall){o.stop=.45;hero.jolt=.7;if(CITY.batons?.inHand)impactSound('brick',8,person)}}}
 let gesture={kind:'',t:0,T:1,power:0},aloft=0,falling=0 // how far the arms are up for a jump, and wider for a fall. They come down again without haste
 const landHands=p=>{gesture={kind:'land',t:0,T:.3+.35*p,power:p}},jumpHands=()=>{gesture={kind:'jump',t:0,T:.55,power:1}}
 function freeHands(){for(let o of hands)o.pin=null}
@@ -6916,7 +6916,9 @@ function poseBody(dt){
  if(mode==='tuck'){lean=-.42;long*=.8}
  if(low_)lean=Math.min(lean,Math.max(.15,Math.acos(clamp((neck.y-floor-.32+.1*low_)/long,-.1,1)))) // sitting deeper, less bent over
  body.lean+=(lean-body.lean)*(fresh?1:1-Math.exp(-dt*(mode==='tuck'||mode==='slide'?18:12)));lean=body.lean
- let hips=mix(neck,1,U,-long*cos(lean),F,-long*sin(lean))
+ // on guard and in a punch, from city/boxing.js: the head goes, the hips turn and stay over the feet
+ let onFeet=mode==='ground',box=onFeet?h.stance*(1-stride):0,hipsBy=onFeet?h.hips+.42*box:0;if(onFeet)lean+=1.3*h.head[2]
+ let hips=mix(neck,1,U,-long*cos(lean),F,-long*sin(lean),R,onFeet?-.55*h.head[0]:0)
  if(h.run&&h.wall)hips.x-=h.wall.nx*.08,hips.z-=h.wall.nz*.08
  // The hips stay put in a seat wherever the eyes go. The neck keeps behind the eye, on the side away from where they look.
  if(mode==='seat'&&carrier){
@@ -6940,12 +6942,13 @@ function poseBody(dt){
    let b=aside,k=(-sin(by-PI/2)*b.ax-cos(by-PI/2)*b.az)>0?s:-s,x=base.x+b.ax*k*.14,z=base.z+b.az*k*.14,g=b.lamp?beamY(b,alongBeam(b,x,z)):floorAt(x,z,floor+.36);if(g<floor-.36)g=floor
    let lift=tread(l,other,x,g,z,k,b.ax,b.az,dt);l.ground=g;at=hv().set(l.tread.x,g+ANKLE+lift,l.tread.z).addScaledVector(D,-.05);turn.setFromAxisAngle(upVector,by+PI-s*.12).multiply(hQ.setFromAxisAngle(xAxis,lift*3))
   }else if(mode==='ground'){
-   at=mix(base,1,D,-.03,L,s*(h.beam?.02:.115-.045*run),sweep,p.ahead*back+(h.beam?s*.1*(1-stride):0)) // on a beam one foot goes in front of the other
+   let pivot=box*clamp(1.2*hipsBy*s,0,1) // the left foot is in front. The heel on the side that comes forward goes up, and the foot turns with it
+   at=mix(base,1,D,-.03+box*(n?-.17:.15),L,s*(h.beam?.02:.115-.045*run+.015*box),sweep,p.ahead*back+(h.beam?s*.1*(1-stride):0)) // on a beam one foot goes in front of the other
    let g=floorAt(at.x,at.z,floor+.36);if(g<floor-.36)g=floor
    l.ground=l.ground===null||fresh?g:l.ground+(g-l.ground)*(1-Math.exp(-dt*22))
    let lift=step*Math.max(0,sin(now*13+n*PI))*.07
-   at.y=l.ground+p.y-low+lift
-   turn.setFromAxisAngle(upVector,by+PI-s*.1).multiply(hQ.setFromAxisAngle(xAxis,-p.tip))
+   let heel=box*((n?.22:0)+.5*pivot);at.y=l.ground+p.y-low+lift+sole(-heel)-ANKLE
+   turn.setFromAxisAngle(upVector,by+PI-s*.1+box*(n?.8*pivot-.6:-.8*pivot-.2)).multiply(hQ.setFromAxisAngle(xAxis,heel-p.tip))
   }else if(mode!=='ground')l.ground=null
   if(mode==='air'){ // one knee leads, the other leg trails, and both reach for the ground
    let lead=n===wing?1:0,f=(lead?.30:-.24)*(1-airy)+(lead?.16:.02)*airy,d=(lead?.56:.70)*(1-airy)+.76*airy
@@ -7012,7 +7015,7 @@ function poseBody(dt){
  let half=folk[BOTTOM].q[6].x,most=thigh+shin-.006
  // a slide is not sat out square: the body lies a little on its left side, the right hip and shoulder forward and up
  let side=mode==='slide'||mode==='air'?h.lean:0
- let hipYaw=mode==='seat'?by:face+turnTo(face,body.yaw)*.6+.5*side,sway=moving?sin(gait*PI)*.07*stride:0,H=hv().set(cos(hipYaw+sway),0,-sin(hipYaw+sway));if(spin)H.copy(R);if(side)H.addScaledVector(U,.42*side).normalize()
+ let hipYaw=mode==='seat'?by:face+turnTo(face,body.yaw)*.6+.5*side+(onFeet?h.hips:0),sway=moving?sin(gait*PI)*.07*stride:0,H=hv().set(cos(hipYaw+sway),0,-sin(hipYaw+sway));if(spin)H.copy(R);if(side)H.addScaledVector(U,.42*side).normalize()
  for(let k=0;k<3;k++)for(let n of [0,1]){
   let w=legs[n].aim?clamp(legs[n].aim.w??1,0,1):mode==='ground'?0:.5;if(!w)continue
   let hip=mix(hips,1,H,(n?1:-1)*half),d=mix(goals[n].at,1,hip,-1),l=d.length();if(l<=most)continue
@@ -7074,7 +7077,7 @@ function drawHands(dt){
   if(CITY.glide)[x,y,z,curl,bind]=CITY.glide.arm(o.i,[x,y,z,curl,bind],F,N) // on the brake handles
   // a guard for the other fist, then out and back for this one
   let other=hands[1-o.i],ward=other.blow<.7?ease((.7-other.blow)*4)*ease(other.blow*14):0
-  if(ward&&o.blow>o.T){let t=ward*(1-lift);bind=Math.max(bind,t);x+=(side*.17-x)*t;y+=(-.27-y)*t;z+=(-.36-z)*t;F.lerp(new T.Vector3(-side*.25,.55,-1),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+(FIST[k]-c)*t)}
+  if(ward&&o.blow>o.T){let t=ward*(1-lift);bind=Math.max(bind,t);x+=(side*.15-x)*t;y+=(-.2-y)*t;z+=(-.33-z)*t;F.lerp(new T.Vector3(-side*.3,1,-.75),t);N.lerp(new T.Vector3(-side,-.1,.1),t);curl=curl.map((c,k)=>c+(FIST[k]-c)*t)}
   if(o.blow<o.T+.25&&CITY.combat){
    o.blow+=dt;let {at,f,n,on}=CITY.combat.blow(o);if(!o.struck&&o.blow>=o.lands){o.struck=true;blowLands(o)}
    bind=Math.max(bind,on);x+=(at[0]-x)*on;y+=(at[1]-y)*on;z+=(at[2]-z)*on
