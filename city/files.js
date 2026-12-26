@@ -94,6 +94,7 @@ kloof
 kloof-plots
 wale
 strand
+buitengracht
 fuel
 annandale
 annandale-corner
