@@ -175,7 +175,7 @@ clear(S,-119,88,-45,38);clear(S,-77,-17,48,140);clear(S,-6,30,-114,-80)
  near(S,11.5,-26,5,()=>{let g=M.grid(...S.at(11.5,-25.5),...S.toWorld(1,0));clock(g,0,floorOf(S,[-33,56,-24,-11])+9.3,1.05)})
  // the quad: a round basin where the paths cross, a flagpole and benches
  near(S,12.2,3.8,4,()=>{let [x,z]=S.at(12.2,3.8);pole(0xcfc8b8,x,.3,z,4.4,.6,4.4);pole(0x35666e,x,.605,z,3.9,.03,3.9);pole(0xcfc8b8,x,.8,z,.5,1.2,.5);pole(0xcfc8b8,x,1.42,z,1.5,.14,1.5);furniture.push([x,z,x,z,2.2,false])})
- near(S,-19.8,12,3,()=>{stick(S,-22.6,12,9,.1,0xeceee9);let [x,z]=S.at(-22,12);box(0x2f5f94,x,8.1,z,1.3,.85,.03,0,Math.atan2(...S.toWorld(0,1)))});for(let d of [-12,-4,24,32])bench(S,d,1.6)
+ near(S,-19.8,12,3,()=>{stick(S,-22.6,12,9,.1,0xeceee9);let [x,z]=S.at(-21.9,12);box(0x2f5f94,x,8.1,z,1.3,.85,.03,0,Math.atan2(...S.toWorld(0,1)))});for(let d of [-12,-4,24,32])bench(S,d,1.6)
  plant(S,3,12,12,[6,11],[-28,-5]);plant(S,3,9,9,[30,-5],[72,43.5],[64,43.5],[-104,2],[-88,0],[-104,-20],[-86,-22],[-96,-38]);plant(S,6,11,3.6,[-23,52.8],[-7,52.8],[26,52.8],[44,52.8])
 }
 { // pool, courts and stands west of the big field

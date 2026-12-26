@@ -199,6 +199,7 @@ function paint(pieces,part){
  let beside=(r,e,way=1)=>{let i=find(r),s=pieces[i],[x,y,z]=spot(i,r,e*(wide(i,r)/2+.5));return [s,others(s,x,z,y).filter(o=>(o.dx*s.dx+o.dz*s.dz)*way>.2&&!follows(o.n,s.n))]}
  let point=(r,f)=>{let i=find(r);return spot(i,r,f(wide(i,r),r))}
  if(bothWays.has(first.name))solidLine(()=>0,.13,LINE)
+ else if(CITY.areas.some(a=>a.two?.[first.name])){solidLine(()=>2.4,.12,SIDE);dashes(()=>-1.3,3,6,.12)} // the freeways of the island: two lanes and a hard shoulder, painted as tools/city.py does it on the ground before and after
  else if(half){ // One of the two halves of a road. Its lanes lie between its left edge and the middle, or the island there.
   let n=half.lanes,reach=(w,r)=>CITY.islands.side(first.n,r)?.[0]??w/2,room=(w,r)=>w/2+reach(w,r)
   let line=j=>(w,r)=>w/2-(n===2?Math.min(room(w,r)/2,3.6):room(w,r)*j/n)
