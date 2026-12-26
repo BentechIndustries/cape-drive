@@ -2,7 +2,7 @@
 // tables, the old one and those of every city/<area>.js, are joined into one network, and lanes, turns and cars are
 // made from it around the player as they go. An area added later has traffic as soon as its streets are in the table.
 const vehicles=[],nearbyCars=[]
-let robotTime=0,passing=0
+let robotTime=0
 {
 // Estimated spacing of the cars at the busiest time in metres, and free-flow speed in metres a second.
 const PROFILES=new Map([
@@ -610,7 +610,7 @@ function ahead9(o,d){
  let s=o.s+d,i=0;while(i<o.path.length-1&&s>=o.path[i].total)s-=o.path[i++].total
  let p=locate9(o.path[i],Math.min(s,o.path[i].total));p.r=p.h;return moved9(p,o.aside)}
 function driveCity(dt,x,z){
- robotTime+=dt;passing=0
+ robotTime+=dt
  for(let l of signals){
  let t=(robotTime+9*l.i)%32;l.phase=t<17?0:t<20?1:2
  l.since=t-20 // seconds since it turned red
@@ -704,7 +704,6 @@ function driveCity(dt,x,z){
  if(distance<120)skidOther(o,before-o.speed,dt)
  if(o.matrix&&distance>reachOf()+20)continue
  if(distance<30)nearbyCars.push(o)
- passing=Math.max(passing,(.24+.76*o.speed/11)/(1+distance*.075))
  standFleet(o);o.run[0]=(o.run[0]-o.speed*dt/FLEET[o.kind].wheel)%(2*PI);o.run[1]=target<Math.min(slow,o.speed+.3)?1.8:.05+.8*night;o.run[2]=.25+11*night}
  for(let o of gone)remove(o)
  hustle?.step(dt)}

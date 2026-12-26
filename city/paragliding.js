@@ -198,7 +198,7 @@ function whistle(){
  if(!motorCtx||muted&&!hiss)return
  if(!hiss){if(!air&&!riding())return
   let n=motorCtx.sampleRate*2,b=motorCtx.createBuffer(1,n,motorCtx.sampleRate),d=b.getChannelData(0),s=motorCtx.createBufferSource();for(let i=0;i<n;i++)d[i]=Math.random()*2-1
-  s.buffer=b;s.loop=true;tone=motorCtx.createBiquadFilter();tone.type='bandpass';tone.Q.value=.6;hiss=motorCtx.createGain();hiss.gain.value=0;s.connect(tone).connect(hiss).connect(motorCtx.destination);s.start()}
+  s.buffer=b;s.loop=true;tone=motorCtx.createBiquadFilter();tone.type='bandpass';tone.Q.value=.6;hiss=motorCtx.createGain();hiss.gain.value=0;s.connect(tone).connect(hiss).connect(CITY.mix('me'));s.start()}
  // it is set again in every frame and dies away by itself when the frames stop, as in a pause
  let now=motorCtx.currentTime,speed=riding()?CITY.banner.state.speed:air?air.speed:falling?hypot(vx,vy,vz):0,level=muted?0:.05*Math.min(5,(speed/TRIM)**2)*ambient9.value/60
  tone.frequency.setTargetAtTime(260+Math.min(speed,30)*42,now,.2);hiss.gain.cancelScheduledValues(now);hiss.gain.setTargetAtTime(level,now,.15);hiss.gain.setTargetAtTime(0,now+.35,.1)}

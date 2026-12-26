@@ -649,7 +649,7 @@ function voice(kind){
 const LIST=['bark','bark','grunt','grunt','scream','scream','snarl','snarl'],voices=[];let bus=null,said=[]
 function ready(){ // one voice at a time, so that no frame waits for them
  let ctx=motorCtx;if(voices.length===LIST.length||muted||paused||launching||!ctx||ctx.state!=='running')return
- if(!bus){bus=ctx.createDynamicsCompressor();bus.threshold.value=-14;bus.ratio.value=5;bus.connect(ctx.destination)}
+ if(!bus){bus=ctx.createDynamicsCompressor();bus.threshold.value=-14;bus.ratio.value=5;bus.connect(CITY.mix('street'))}
  let kind=LIST[voices.length],v=voice(kind),b=ctx.createBuffer(1,v.length,RATE);b.copyToChannel(v,0);voices.push({kind,b})}
 const LOUD={bark:.5,grunt:.12,scream:.34,snarl:.3},ear=new V
 function say(b,kind){

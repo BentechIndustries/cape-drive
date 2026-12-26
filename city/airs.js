@@ -13,7 +13,7 @@ let ctx,out,ears=null,ready=false
 
 // ---- making the sounds, out of noise
 function begin(){
- ctx=motorCtx;out=ctx.createGain();out.connect(ctx.destination)
+ ctx=motorCtx;out=ctx.createGain();out.connect(CITY.mix('me'))
  const {RATE,noise,between,filter,wander,even,once,round}=CITY.noises
  // wind past an ear: soft and low, and never quite steady
  const wind=()=>{let low=filter('band',300,.5),mid=filter('band',780,.6),top=filter('low',2600,.8),gust=wander(1.7),flap=wander(9);return round(5,()=>{let n=noise();return top((1+.26*gust()+.2*flap())*(low(n)+.6*mid(n)))})}

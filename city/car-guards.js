@@ -239,7 +239,7 @@ function whistle(p){ // two short notes through the fingers
  let ear=walk?person:pos,g=motorCtx.createGain(),o=motorCtx.createOscillator(),t=motorCtx.currentTime,loud=.09*set/(1+.05*off(p.h,ear.x,ear.z));o.type='sine'
  g.gain.setValueAtTime(0,t);for(let [a,b] of [[0,.16],[.24,.55]]){g.gain.linearRampToValueAtTime(loud,t+a+.03);g.gain.setValueAtTime(loud,t+b-.05);g.gain.linearRampToValueAtTime(0,t+b)}
  o.frequency.setValueAtTime(1750,t);o.frequency.linearRampToValueAtTime(2350,t+.16);o.frequency.setValueAtTime(2300,t+.24);o.frequency.linearRampToValueAtTime(1500,t+.55)
- o.connect(g);g.connect(motorCtx.destination);o.start(t);o.stop(t+.6);o.onended=()=>g.disconnect()}
+ o.connect(g);g.connect(CITY.mix('street'));o.start(t);o.stop(t+.6);o.onended=()=>g.disconnect()}
 
 // ---------------------------------------------------------------- the bay, marked on the ground, and the coin
 const mark=(()=>{
