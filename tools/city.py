@@ -166,10 +166,31 @@ LOW = {'kirstenbosch': 2, 'constantia': 2}
 # Open ground that one can walk all over, away from the streets
 OPEN = {'kirstenbosch': Polygon([(4870, 7640), (4640, 8060), (4540, 8280), (4560, 8470), (4300, 8500), (4080, 8640), (3860, 8640), (3700, 8640), (3500, 8800), (3650, 8200), (3850, 7700), (4300, 7350), (4640, 7300)])}
 # Measured on aerial pictures: the width of a street, and the straight line its middle follows where the map is a metre or two off
-WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4, **{(a, 'Main Road'): [  # or a width for each stretch, from z to z, and how far its middle lies west of the mapped line. Read off the kerbs in street pictures
-    (9585, 9625, 10.3, .95), (9625, 9680, 9.5, .2), (9680, 9775, 9.2, -.45), (9775, 9900, 8.8, .1), (9900, 9950, 8.2, .6), (9950, 10030, 9.1, 0), (10030, 11000, 11.4, -1)] for a in ('kenilworth', 'wynberg', 'plumstead')}}
+WIDTHS = {('south', 'Finsbury Avenue'): 6, ('kirstenbosch', 'Rhodes Drive'): 7.4}
+# Or a width for each stretch, from z to z, and how far its middle lies west of the mapped line. Read off the kerbs in street
+# pictures and in pictures from above. '>' and '<' are the two halves of a divided road, the way south and the way north
+MAIN_ROAD = {'Main Road': [
+    (8320, 8658, 9.1, -0.15), (8658, 8734, 9.2, 0), (8734, 8857, 10.3, 0.25), (8857, 8923, 11.6, 0.9), (8923, 8950, 11.1, 0.35), (8950, 9143, 9.5, 0.15), (9143, 9302, 9.4, 0.3),
+    (9302, 9476, 9.5, 0.15), (9476, 9585, 9.9, 0.35),
+    (9585, 9625, 10.3, .95), (9625, 9680, 9.5, .2), (9680, 9775, 9.2, -.45), (9775, 9900, 8.8, .1), (9900, 9950, 8.2, .6), (9950, 10030, 9.1, 0),
+    (10030, 10098, 10.7, -0.65), (10098, 10319, 9.7, -0.45), (10319, 10479, 9.6, -0.5), (10479, 10639, 9.5, -0.05), (10639, 10709, 9.9, 0.35), (10709, 10829, 7.8, -0.5), (10829, 10894, 9.2, -0.1),
+    (10894, 10928, 10.8, 0.2), (10928, 11000, 12, 0), (11000, 11076, 12.2, 0.1), (11076, 11184, 12.3, 0.15), (11184, 11367, 12.9, -0.05), (11367, 11520, 13.8, -0.1), (11520, 11672, 14.4, -0.2),
+    (11672, 11680, 14.4, -0.6), (11680, 11684, 14, 0), (11995, 12006, 13.8, -1.5), (12006, 12032, 13.1, -1.25), (12032, 12045, 11.3, -0.35), (12045, 12261, 9.9, 0.15), (12261, 12276, 9.6, -0.8),
+    (12276, 12288, 9.9, -1.75), (12288, 12297, 10, -3), (12409, 12418, 10, -2.3), (12418, 12428, 10, -1.2), (12428, 12574, 10.2, 0.1), (12574, 13001, 10.6, 0.3), (13001, 13160, 11, 0.5),
+    (13160, 13299, 10.7, 0.35), (13299, 13627, 10.9, 0.05), (13627, 13745, 11.2, 0.4), (13745, 13898, 10.6, 0.5), (13898, 14050, 9.6, 0.3)],
+  'Main Road<': [
+    (11684, 11727, 9.2, -0.6), (11727, 11814, 9.8, -1.3), (11814, 11885, 8.3, -0.05), (11885, 11972, 8.4, 0.6), (11972, 11995, 10.1, -0.45), (12297, 12303, 7, -2.9), (12303, 12315, 6, -2.2),
+    (12315, 12388, 5.2, -1.8), (12388, 12400, 5.4, -1.3), (12400, 12409, 7.2, -2)],
+  'Main Road>': [
+    (11684, 11697, 9.6, -2.2), (11697, 11727, 8.8, -1.6), (11727, 11814, 8.8, -0.2), (11814, 11885, 10.8, -0.8), (11885, 11946, 8.5, 0.25), (11946, 11980, 8.1, 0.45), (11980, 11995, 8, -1.4),
+    (12297, 12303, 7, -2.9), (12303, 12315, 5.2, -2.7), (12315, 12388, 5.4, -1.9), (12388, 12400, 5.2, -2.8), (12400, 12409, 7.2, -2)]}
+WIDTHS.update({(a, n): u for a in ('kenilworth', 'wynberg', 'plumstead') for n, u in MAIN_ROAD.items()})
 # Lay-bys beside a street: from z to z, which side (1 west, -1 east), and how far from the mapped middle they reach
-BAYS = {'kenilworth': [('Main Road', 9670, 9698, 1, 7.4)], 'wynberg': [('Main Road', 9713, 9742, 1, 6.4), ('Main Road', 9862, 9890, 1, 5.9)]}
+BAYS = {'kenilworth': [('Main Road', 8684, 8727, -1, 7.8), ('Main Road', 8740, 8828, -1, 11.2), ('Main Road', 8763, 8799, 1, 8), ('Main Road', 8866, 8923, -1, 9), ('Main Road', 8945, 8974, -1, 8),
+                ('Main Road', 9670, 9698, 1, 7.4)],
+        'wynberg': [('Main Road', 9713, 9742, 1, 6.4), ('Main Road', 9862, 9890, 1, 5.9), ('Main Road', 10098, 10196, 1, 6.6), ('Main Road', 10221, 10262, 1, 6.7), ('Main Road', 10272, 10317, 1, 6.7),
+                ('Main Road', 10347, 10386, -1, 8), ('Main Road', 10515, 10596, -1, 7.4), ('Main Road', 10575, 10608, 1, 7.1), ('Main Road', 10718, 10827, 1, 5.7), ('Main Road', 10745, 10807, -1, 6.6)],
+        'plumstead': [('Main Road', 10997, 11043, -1, 8.2), ('Main Road', 12426, 12475, 1, 6.8), ('Main Road', 13231, 13300, -1, 5.9), ('Main Road', 13636, 13720, -1, 7.4)]}
 MOVED = {'Finsbury Avenue': ((6150, 6875.3), (6412.7, 6566.9))}
 RENAMED = {'Breakwater Lane': 'Breakwater Boulevard'}  # as on its street signs, at the V&A Waterfront
 PLAIN = {'south': 12, 'claremont': 12, 'kirstenbosch': 9, 'constantia': 9}  # how far from the street trees are drawn plainly, less than elsewhere because there are so many
@@ -377,7 +398,9 @@ def streets(rows, zone, walls, name):
         if n == 'High Level Road': w = 8
         if n == 'Signal Hill Drive': w = 7
         d = room[n, c]
-        if (name, n) in WIDTHS: v = WIDTHS[name, n]; w = whole(v, w) if isinstance(v, list) else v
+        half = n + ('>' if k['g'].coords[-1][1] > k['g'].coords[0][1] else '<') if k['way'] == 1 else n + ('<' if k['g'].coords[-1][1] > k['g'].coords[0][1] else '>') if k['way'] else n
+        v = WIDTHS.get((name, half), WIDTHS.get((name, n)))
+        if v: w = whole(v, w) if isinstance(v, list) else v
         elif d:
             fit = 2 * (np.percentile(d, 15) - (1.6 if w >= 7 else .6))
             if fit < w: w = next((v for v in (10, 8, 7, 6, 5) if v <= fit), 4.2)
@@ -385,7 +408,7 @@ def streets(rows, zone, walls, name):
         if isinstance(w, list): g = shifted(g, w)
         for part, u in [(g, w)] if not isinstance(w, list) else [(q, u[2]) for u in w for q in lines(g.intersection(box(-1e5, u[0], 1e5, u[1])))]:
             groups[n, u, abs(k['way']), c].append(part)
-    for n, z0, z1, side, reach in BAYS.get(name, ()): W.setdefault('bays', []).append(lay_by(max(lines(linemerge([k['g'] for k in kept if k['n'] == n])), key=lambda l: l.length), z0, z1, side, reach))
+    for n, z0, z1, side, reach in BAYS.get(name, ()): W.setdefault('bays', []).append(lay_by(linemerge([k['g'] for k in kept if k['n'] == n]), z0, z1, side, reach))
     R = []
     for (n, w, way, c), g in sorted(groups.items(), key=lambda t: str(t[0])):
         m = shapely.line_merge(shapely.MultiLineString(g), directed=bool(way)) if len(g) > 1 else g[0]
