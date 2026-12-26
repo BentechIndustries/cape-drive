@@ -24,6 +24,9 @@ function side({w,name,p,q,n,y0,fh,f,doors,look,paint,free,proud}){
    for(let [,m0,m1,y1,y2] of skins)if(m1>lo&&m0<hi&&y2>l+.1&&y1<h-.1){if(m0>lo&&m1>hi)hi=m0;else if(m1<hi&&m0<lo)lo=m1;else if(m0-lo>hi-m1)hi=m0;else lo=m1} // up to a shutter or a screen beside it
    if(hi-lo<Math.min(.5,wide*.4))continue
    holes.push({s:[lo,hi],y:[y0+l,y0+h],is:'pane',nx:Math.max(1,Math.round((hi-lo)/1.15)),ny:wide<1.6&&h-l>2?2:1,frame:w.dark?DARK:PALE,bar:.03,share:.3,deep:.2,sill:look[2]>.4})}}
+ // where the drive is higher than the floor it runs on up to the garage door, in place of the lawn that lies under the house
+ for(let [,m,wide] of doors){let c=v=>name[0]==='o'?[v,p[1]]:[p[0],v],N=Math.ceil(wide);for(let i=0;i<N;i++){let q=[i,i+1].map(k=>c(m-wide/2+wide*k/N)),r=q.map(v=>[v[0]-n[0]*.32,v[1]-n[1]*.32]),up=v=>P(...v,Math.max(y0,K.level(...v))+.035)
+  face('trim',[up(q[0]),up(q[1]),up(r[1]),up(r[0])],[0,1,0],0x8a857e,8,[[0,5],[1,5],[1,5.3],[0,5.3]])}}
  wall(A,B,y0,y0+w.h,{col:paint,type:w.stone?25:w.brick?20:8,holes})}
 // how high the column under a balcony stands: on the balcony, the roof or the floor below it
 function stands(w,all,name,d,o,y){
