@@ -203,6 +203,7 @@ near 5350 9400 6450 14350: constantia-m3
 near 1700 10800 5200 14700: vineyards-data vineyards
 near 2900 12450 3450 13100: groot-constantia
 near 1780 10520 2000 10780: constantia-nek
+near 3850 11750 4500 12350: high-constantia
 near 4600 10500 6250 12900: constantia-east-kit
 near 5250 11450 5750 11900: constantia-village
 near 4900 10500 6250 12700: constantia-east
