@@ -28,7 +28,10 @@ function face(kind,p,out,colour,type=8,win=NOWIN,seed=.3){
  let s=store(kind,p[0][0],p[0][2]),at=uv.map(q=>[q[0]-lo[0],q[1]-lo[1],w,h]);quad(s,p,n,C3(colour),at,win,[type,seed,0,0])
  if(kind!=='rail'&&type!==19&&win===NOWIN&&(kind==='shell'||hollow||wide(p)>1.2))lined(s,p,n,colour,at,8,seed)}
 const glazed=(kind,p,out,nx,ny,colour,bar=.045)=>{paneOf(p,out);face(kind,p,out,colour,19,[nx,ny,bar,.3])}
-const box_=(kind,f,a,b,y,w,h,d,colour,type=8)=>{let [x,z]=f.at(a,b);block(store(kind,x,z),x,z,Y+y,h,w,d,-f.uz,f.ux,C3(colour),type,.3)}
+// What starts well below the ground floor is a foundation, and it has to reach the ground however far that falls away: how much
+// deeper than y it must go under these points. Not over a drop of more than 8 m: that is a quay, a bridge or a cliff.
+const deeper=(y,points)=>{if(y>-1.4)return 0;let more=Y+y+.15-Math.min(...points.map(p=>gnd(...p)));return more>.02&&more<8?more:0}
+const box_=(kind,f,a,b,y,w,h,d,colour,type=8)=>{let [x,z]=f.at(a,b),more=deeper(y,[f.at(a-w/2,b),f.at(a+w/2,b)]);y-=more;h+=more;block(store(kind,x,z),x,z,Y+y,h,w,d,-f.uz,f.ux,C3(colour),type,.3)}
 // a turned shape on a vertical axis: [radius, height] from the bottom up, with n sides
 function turned(kind,x,z,shape,n,colour,type=8,turn=0){
  hollow=Math.min(...shape.map(q=>q[0]))<1&&shape[0][0]>1||shape[0][0]>1.5
@@ -53,6 +56,7 @@ const flat=(p,y,colour,type=10)=>triangles(p,v=>face('shell',v.map(([x,z])=>[x,Y
 // walk around an outline: middle, length, outward normal, the two corners
 const around=(p,fn)=>{let s=area2(p)>0?1:-1;each([...p,p[0]],(x,z,l,r,X,Z,u,v)=>l>.05&&fn(x,z,l,cos(r)*s,-sin(r)*s,[X,Z],[u,v]))}
 const strip=(kind,x,z,l,nx,nz,y0,y1,colour,type=8,win=NOWIN,seed=.3,fh=y1-y0)=>{
+ if(kind==='shell'){let more=deeper(y0,[-.5,-.25,0,.25,.5].map(t=>[x+t*l*nz,z-t*l*nx]));if(more)strip(kind,x,z,l,nx,nz,y0-more,y0,colour,win===NOWIN?type:8)}
  let s=store(kind,x,z);panel(s,x,z,Y+y0,Y+y1,l,nx,nz,C3(colour),win,[type,seed,0,.5],fh);if(kind!=='shell')return
  let P=(t,y)=>[x+t*nz,Y+y,z-t*nx],h=y1-y0;lined(s,[P(-l/2,y0),P(l/2,y0),P(l/2,y1),P(-l/2,y1)],[nx,0,nz],colour,[[0,0,l,h],[l,0,l,h],[l,h,l,h],[0,h,l,h]],8,seed)}
 // a moulding that stands d out from a wall
