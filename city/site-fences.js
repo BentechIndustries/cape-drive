@@ -16,7 +16,8 @@ const LOOKS={
  low:['bars',{h:2,foot:.55,wall:PLASTER,col:BLACK,piers:6}],brick:['bars',{h:2.05,foot:.95,wall:BROWN,brick:1,col:GREEN,piers:7}],
  capped:['bars',{h:1.6,foot:.5,wall:BROWN,brick:1,col:BLACK,piers:8}],dark:['bars',{h:2.2,foot:.6,wall:0x4a4d4b,col:GREEN,piers:6,zap:1}],
  white:['wall',{h:1.75,col:WHITE,piers:7}],mesh:['mesh',{h:1.8}],high:['mesh',{h:2.4}],screen:['wall',{h:2.3,col:PLASTER,piers:6,zap:1}],
- clipped:['hedge',{h:1.85,t:.7}]}
+ clipped:['hedge',{h:1.85,t:.7}],
+ terrace:['bars',{h:2.1,foot:1.3,wall:0x8a4b35,brick:1,col:BLACK,piers:5.5}],amber:['bars',{h:2,foot:1.1,wall:0xb98a5c,brick:1,col:BLACK,piers:6}]}
 const USUAL={school:['palisade','green','low','railings','palisade'],kindergarten:['low','railings','green'],college:['low','railings','palisade'],university:['railings','low'],hospital:['low','railings','green'],
  military:['palisade'],substation:['palisade','screen'],plant:['palisade'],works:['palisade'],industrial:['high']}
 // as they really are, by name; a function where one side differs from the next
@@ -28,6 +29,8 @@ const REAL={'Westerford High School':(x,z)=>z>5838&&x>7425?'brick':'palisade', /
  'Abbotts College Claremont':(x,z)=>z<7575?'white':'palisade','Newlands Main Substation':()=>'brickwall',
  "Sans Souci Girls' High School":(x,z)=>x>7175?'clipped':'mesh','Hoërskool Groote Schuur':()=>'railings','Laerskool Groote Schuur':(x,z)=>x>8180?'white':'palisade',
  "Rustenburg Girls' Junior School":(x,z)=>x>7900?'capped':'palisade','Grove Primary School':()=>'dark','Observatory Junior School':()=>'palisade'}
+const kloof=(x,z)=>{let st=CITY.kloof;return !!st&&st.near(x,z)&&Math.abs(st.along(x,z)[1])<16} // the side of Kloof Street
+REAL['Hoërskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'terrace':'palisade';REAL['Laerskool Jan van Riebeeck']=(x,z)=>kloof(x,z)?'amber':'palisade'
 const STEEP=['Lion Battery','Camps Bay High School'] // short pieces where the ground is rough
 const cells=new Map(),name=(x,z)=>Math.floor(x/8)*65536+Math.floor(z/8),SQUARES=new Map()
 const square=(x,z)=>{let n=Math.floor(x/500)+','+Math.floor(z/500);if(!SQUARES.has(n))SQUARES.set(n,{parts:[],yards:[]});return SQUARES.get(n)}
@@ -35,6 +38,7 @@ const ROUND=45 // how far from a house its garden wall can stand
 const add=(x,z,r,fn)=>square(x,z).parts.push([x,z,r+2,fn])
 const look=(site,x,z)=>{let own=REAL[site[1]],list=USUAL[site[0]]||[site[0]];let [kind,k]=LOOKS[own?own(x,z):list[Math.floor(hash(site[4][0][0],site[4][0][1])*list.length)]];return [kind,STEEP.includes(site[1])?{...k,step:1}:k]}
 for(let site of CITY.sites){
+ CITY.siteEdits?.[site[1]]?.(site) // what a street file knows better, such as city/kloof-plots.js
  let [,,lines,gates,edge]=site
  for(let l of lines){
   // in stretches of 24 m at most, so that only what is near gets drawn

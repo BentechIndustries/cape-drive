@@ -35,6 +35,7 @@ PARK_SOUTH = [(6352, 7145), (6391, 7103), (6399, 7099), (6420, 7096), (6446, 711
 PARK_PATHS = [(5, 2.2, [(6384, 7100), (6395, 7112)]), (5, 2.4, [(6340, 7133), (6349, 7125), (6361, 7119), (6374, 7111), (6385, 7101), (6390, 7096), (6392, 7086), (6388, 7078)]), (6, 3, [(6394, 7111), (6401, 7106), (6410, 7103.5), (6419, 7105), (6428, 7112), (6437, 7120), (6446, 7124)])]
 PARK_BRIDGE = [(6385, 7101), (6394, 7111)]
 OWN_RAILS = [(6608.7, 7000.9)]  # footbridges that are drawn by hand, here the one in city/thibault-bridge.js. They get no rails from here
+BY_HAND = [(2675, 2555.7)]  # courses that are drawn by hand, here the overflow of the Molteno Reservoir in city/molteno.js
 
 
 def courses(gp, world, shape):
@@ -122,7 +123,7 @@ def main():
     rows, holes, lids, sides, stat = [], [], [], [], [0, 0, 0]
     for name, kind, w, depth, whole, culverts in courses(gp, world, shape):
         for l in lines(whole.intersection(scene)):
-            if l.length < 12: continue
+            if l.length < 12 or any(l.distance(Point(q)) < 3 for q in BY_HAND): continue
             half, step = w / 2, PARK_STEP if kind == WEIRS else STEP; n = max(2, round(l.length / step)); P, left, right = [], [], []
             for i in range(n + 1):
                 s = l.length * i / n; q, a, b = l.interpolate(s), l.interpolate(max(0, s - 2)), l.interpolate(min(l.length, s + 2)); L = math.dist(a.coords[0], b.coords[0]) or 1
