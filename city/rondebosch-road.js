@@ -69,7 +69,7 @@ const bays=(s0,s1,d0,d1,gap,share,c=WHITE)=>{let n=round((s1-s0)/gap),k=d0<0?0:P
 // ---------------------------------------------------------------- the ground: pavements, then the road over them, then the islands
 const FENCE=[[794,9.2],[860,9.4],[876,9.3],[900,8.9],[920,8.7],[950,8.5],[1000,8.9],[1045,8.9],[1117,8.6]] // the edge of the churchyard and the field before it
 band(GRAY,FROM,672,-12.6,-5);band(GRAY,672,700,-12.4,-5);band(BRICK,698,850,-13.6,-8);band(GRAY,FROM,749,5,12);band(GRAY,755,786,5,11.4);band(GRAY,790,1117,4.5,FENCE)
-lay(GRAY,[[792,8],[795,8],[795,18.6],[792,17]])
+band(BRICK,624,656.5,9.2,30);lay(GRAY,[[792,8],[795,8],[795,18.6],[792,17]])
 lay(BRICK,[[849,-9],[867,-11],[862,-22],[853.5,-18]],[[853.5,-18],[862,-22],[862,-46],[858.5,-45]],[[862,-22],[867,-11],[873,-20],[876,-46],[862,-46]]) // round the big tree beside the fountain
 lay(BRICK,[[891,-46],[894.5,-46],[897.5,-20],[891,-20]],[[891,-20],[897.5,-20],[904,-14.2],[891,-8]]);band(BRICK,891,1000,[[891,-24.6],[904,-14.2],[941,-20.1],[941.1,-17.4],[1000,-17.4]],-5);lay(BRICK,[[1000,-17.4],[1010,-17.4],[1010,-5],[1000,-5]],[[1003,-24],[1010,-24],[1010,-17.4],[1003,-17.4]])
 // Rosendale Road: grey round the brown tower, dark brick along its wall and by the door beside the ramp, tar in front of the car park
@@ -142,7 +142,9 @@ plant(0,5.6,4.8,[892.4,-22],[894.6,-34])
 // in front of the mall: light trunks, crowns well above the heads, and a few young ones between them
 for(let [x,z,h,w] of [[7858.4,5065.4,7.5,6.5],[7854.35,5075.85,8,7],[7852.8,5087.7,8,7.5],[7856.1,5088,4.6,3.6],[7850.35,5098.9,7.5,6.5],[7853.35,5099.8,7.2,6],[7847.2,5109.4,7.8,6.8],[7850.4,5110.4,4.6,3.6],[7842.5,5121.4,8,7.2],[7838.9,5127.5,7.4,6.4],[7837.9,5132.4,4.4,3.4],[7833.3,5145.1,7.6,6.6],[7834.3,5147.9,6.8,5.8],[7832.8,5152.6,7.2,6]])PARTS.push([x,z,w/2+2,()=>FLOOR.tree(x,z,{h:h*1.08,w:w*.85,low:.33,limbs:7,round:1.15,thick:.26,bark:0xb3a896,leaf:[0xd6e29a,0xc4d488,0xe4ecb0]})])
 for(let [s,d,h,w] of [[1035,-19,14,12],[1046,-18.4,15,13],[1058,-18.6,14,12],[1070,-18.4,16,14],[1084,-18.6,15,13],[1098,-18.4,14,12],[1111,-18.8,13,11]])big(s,d,h,w,[0xa9c471,0x95b35f,0xb9d182],{limbs:6,thick:h*.045});
-plant(0,15,13,[574,11.4],[566,-12.4],[585.6,-13.4]);plant(0,16,14.5,[584.6,13.4]);plant(0,12,11.5,[667,9.8]);plant(0,9.5,9,[762.6,12.4],[771.4,12.8],[779,14.8])
+big(584,12.8,17,20,FIG,{limbs:9});big(571,13,14,13,FIG);for(let [s,d,h] of [[590.6,-14.6,8.5],[590.4,-19.5,9],[590.6,-24.5,8]])big(s,d,h,5.6,DARK,{limbs:6,low:.2,round:1.3,thick:.3})
+for(let [s,d,h,w] of [[661.5,9.8,9.5,8],[667,9.9,12,11.5],[672.4,9.9,10.5,9]]){big(s,d,h,w,PLANE,{limbs:7,low:.32,thick:.36,bark:0x6f665b});near(s,d,2,()=>{let k=kit(s,d),g=gnd(...k.at(0,0));for(let o of [-.8,.8]){slab(k,0,o,g-.1,g+.55,2.2,.16,0x9a7563,6);slab(k,o*1.3,0,g-.1,g+.55,.16,1.6,0x9a7563,6)}slab(k,0,0,g-.1,g+.45,2,1.5,0x4a3a2c,8)})} // in planters before the restaurants
+plant(0,9.5,9,[762.6,12.4],[771.4,12.8],[779,14.8])
 // the graveyard: a cedar, cypresses, dark conifers and date palms
 big(1014.5,13,15,13,DARK,{limbs:6,low:.22,round:.55});big(1004,14.6,13,10,DARK,{low:.25});plant(CITY.kinds?.SLIM??6,12,3.4,[1027,36],[1040.6,30],[1043,31.5],[1031.6,38.6],[1052,33]);plant(0,5,4,[1025.6,12],[1031.6,12.6],[1042,12.4]);plant(0,9,8,[1050.6,12],[1058.4,12],[1096,12.4]);plant(1,12,undefined,[1069,12.6],[1075.6,15.6],[1083,12.8],[1086,18.4],[1066.6,21.4],[1077.4,21.4],[1063.6,28.6])
 
@@ -204,6 +206,12 @@ put(...spot(976,-11.6),4,(x,z,g)=>{let k=kit(976,-11.6);slab(k,0,0,g+2.35,g+2.47
 // names on boards: a green one with chevrons that sends drivers round the bend at the churchyard, and the name of the suburb
 const sign=(s,d,to,w,h,y,text,back,ink)=>put(...spot(s,d),w/2+1,(x,z,g)=>{let k=kit(s,d),[u,v]=to,l=hypot(u-x,v-z),n=[(u-x)/l,(v-z)/l],f=M.grid(x,z,-n[1],n[0]);for(let a of [-w*.36,w*.36]){let q=[x+n[1]*a,z-n[0]*a];pole(0x8d9294,q[0],(y+h/2)/2,q[1],.08,y+h/2,.08);stand(...q,.06)}
  block(store('trim',x,z),x+n[0]*.07,z+n[1]*.07,g+y-h/2,h,w,.04,...n,C3(back),13,.3);M.words(text,{...f,at:()=>[x+n[0]*.11,z+n[1]*.11]},0,g+y,w*.92,h*.62,ink)})
+// the round column for posters at Rustenburg Avenue, and pots with palms before the restaurant on the corner
+put(7922.4,4759.6,2,(x,z,g)=>{M.turned('trim',x,z,[[.42,g-.1],[.42,g+.35],[.36,g+.4],[.36,g+2.3]],14,0xdcdad2);M.turned('trim',x,z,[[.375,g+.55],[.375,g+1.85]],14,0xc77d7f);M.turned('trim',x,z,[[.62,g+2.3],[.62,g+2.75],[.3,g+2.8],[.02,g+3.05]],14,0xc9cfd0);stand(x,z,.42)})
+for(let i=0;i<7;i++)near(603+i*1.7,10.4+.5*luck(i,2),2,()=>{let k=kit(603+i*1.7,10.4+.5*luck(i,2)),[x,z]=k.at(0,0),g=gnd(x,z),w=1+.6*luck(i,5);M.turned('trim',x,z,[[.24,g],[.33,g+.5],[.3,g+.52]],9,[0x8a5a44,0x4c4a48][i%2]);shape(shrub,new T.Color(0x8fb052).multiplyScalar(1.4),x,.95,z,w,w*1.2,w,0,i);stand(x,z,.3)})
+// the roof of dark tiles over the clothes shop and the bank
+near(719,26,30,()=>{let k=kit(719.5,26.2),y=gnd(...k.at(0,-13))+8.75,h=4.4,P=(a,b,t)=>{let [x,z]=k.at(a,b);return [x,y+t*h,z]},way=(a,b)=>{let [x,z]=k.toWorld(a,b);return [x,2,z]},A=27.2,B=13.2,I=12
+ M.level(0);for(let s of [-1,1]){M.face('trim',[P(-A,s*B,0),P(A,s*B,0),P(A-I,0,1),P(I-A,0,1)],way(0,s),0x55575a,11);M.face('trim',[P(s*A,-B,0),P(s*A,B,0),P(s*(A-I),0,1)],way(s,0),0x55575a,11);slab(k,0,s*B,y-.22,y+.04,2*A,.14,0xe4e3de);slab(k,s*A,0,y-.22,y+.04,.14,2*B,0xe4e3de)}})
 // the entrance of the flats with the dark brick wall: a portal of concrete, and steps up to it
 near(1262,-9.6,5,()=>{let k=kit(1262,-9.8),g=gnd(...k.at(0,0));for(let d of [-1.3,1.3]){slab(k,d,0,g-.2,g+2.5,.35,1.6,0xa5a29b,8);stand(...k.at(d,0),.3)}slab(k,0,0,g+2.5,g+3.1,3.1,1.8,0xb7b4ad,8);for(let i=0;i<3;i++)slab(k,0,1.1+i*.35,g-.2,g+.45-i*.15,2.2,.36,0x6e6a64,8)})
 // the shop at the crossing: a dark board over a veranda with white pillars, and glass between them

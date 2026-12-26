@@ -20,7 +20,7 @@ const old={look:'main',brick:false,flat:true,rails:false,cover:1,dark:0},late={l
 const home={look:'house',brick:false,flat:false,rails:false,shops:false,bare:true},homes_={...plain,flat:false,shops:false}
 const WHITE=0xf1efe9,BLUE=0x4a6fb8,TIMBER=0x6b4630,BROWN=0x6b4a3a,CHARCOAL=0x3b3e42
 const REZ={...late,floors:5,high:3.1,wall:0xe2e2e0,trim:0x4b4f57,kind:1,bay:3,frac:.5,sill:.9,head:2.5,top:.7,board:0x2f3236,slab:0x55585d}
-const CENTRE={...late,floors:2,high:4.3,wall:0x9b9d9f,trim:0x8c8f93,kind:3,bay:4.4,frac:.96,sill:.5,head:3.2,top:.3,board:0x2b2d30,slab:0x8f9194}
+const CENTRE={...late,floors:2,high:4.3,wall:0x55585b,trim:0x6d7073,kind:1,bay:4.4,frac:.96,sill:.5,head:3.2,top:.3,board:0x2b2d30,slab:0x8f9194}
 
 // a point in the building, its front, and where the outline of the map is too ragged or leaves something out, a better one
 const ROWS=[
@@ -34,8 +34,9 @@ const ROWS=[
   [-1e4,632,{...plain,floors:3,wall:BLUE,trim:0xf4f3ef,bay:2.5,frac:.46,sill:.8,head:2.2,kind:4,top:.35,cornice:.2,board:0x2c2523,slab:0xe9e8e4,shops:['Beauty Studio','Hair Studio']}],
   [632,636,{...plain,floors:3,high:3.1,wall:TIMBER,brick:true,trim:TIMBER,kind:0,top:.7,shops:false}], // the stairs between the two halves
   [636,643.8,{...plain,floors:3,wall:BLUE,trim:0xf4f3ef,bay:2.5,frac:.46,sill:.8,head:2.2,kind:4,top:.35,board:0x232324,slab:0xe9e8e4,shops:['vida e caffè']}],
-  [643.8,1e4,{...plain,floors:1,high:4.7,wall:0xe6e5e0,trim:0xe6e5e0,top:.3,board:0x2042ad,slab:0xdededa,shops:['Dentist','Cash Crusaders']}]]}],
- [674,-20,{...plain,floors:6,wall:0xe9e5da,trim:0xf1eee6,bay:3.4,frac:.6,kind:1,top:.5,bands:0x80583f,board:0x5c5f60,slab:0xdedcd5,shops:['Cash Crusaders','Coffee Bar']}], // Rondebosch Court
+  [643.8,651.5,{...plain,floors:1,high:4.4,wall:0xb9a58c,trim:0xe6e5e0,top:.3,board:0xe6e5e0,slab:0xe9e8e4,shops:['Dentist']}],
+  [651.5,1e4,{...plain,floors:1,high:3.5,wall:0x40302a,brick:true,trim:0x40302a,kind:0,top:.3,shops:false}]]}],
+ [674,-20,{...plain,floors:6,wall:0xe9e5da,trim:0xf1eee6,bay:3.4,frac:.6,kind:1,top:.5,bands:0x80583f,board:0x2042ad,slab:0xdedcd5,shops:['Cash Crusaders','Cash Crusaders','Coffee Bar']}], // Rondebosch Court
  [755,-24,{outline:[[685,-35],[693,-15],[697,-12.5],[724,-12.5],[748,-12.2],[766,-11],[792,-10.9],[813,-13],[817,-48]],cut:[
   [-1e4,724,{...plain,floors:2,high:3.9,flat:false,wall:0xf0eee9,trim:WHITE,bay:2.7,frac:.62,sill:1,head:2.7,kind:1,fins:BROWN,roof:0x7d7568,board:0x3a2b26,slab:0xcfcdc6,shops:['To Let','To Let','Design Studio','To Let']}],
   [724,748,{...CENTRE,screen:1,shops:['Phone Fix','Bistro',"Nando's","McDonald's"]}],
@@ -43,7 +44,7 @@ const ROWS=[
   [766,776,{...CENTRE,wall:0x54402f,kind:0,screen:2,shops:['Coffee Bar']}], // the terrace behind timber slats
   [776,792,{...CENTRE,screen:1,shops:['Postnet','Pick n Pay']}],
   [792,1e4,{...CENTRE,wall:0xcbccca,kind:0,screen:1,shops:['Vitacare','Capitec','Real Fisheries']}]],
-  over:[[702,740,-30,-46,4,{...late,high:3.4,wall:0xefeeea,trim:0xefeeea,bay:4.2,frac:.5,shops:false}]]}],
+  over:[[702,738,-17.5,-46,3,{...late,high:3.75,wall:0xefeeea,trim:0xefeeea,bay:4.2,frac:.5,shops:false}]]}],
  [835,-25,{outline:[[817,-14],[838,-12.6],[848,-13],[855,-19],[858,-31],[858,-45],[820,-48]],cut:[ // the student rooms at the fountain
   [-1e4,828.5,{...REZ,shops:['Capitec','Capitec']}],
   [828.5,834,{...REZ,wall:0xa0583f,brick:true,bay:2.6,shops:["Roman's Pizza"]}],
@@ -62,9 +63,9 @@ const ROWS=[
  [1515,-20,{...homes_,floors:4,wall:0xf0eee8,trim:0xa3714c,bay:3.4,frac:.5,rails:'solid',whole:false,roof:0x8f887e}],
  // ------------------------------------------------ the mountain side
  [536,24,{...homes_,look:'manor',floors:2,high:4,wall:0xdedcd6,trim:WHITE,bay:3.2,frac:.36,kind:4,roof:0x5e6469,pillars:[0xd9483b,0xe8a92e,0x3f8f5a,0x2f6fb5,0x8a4a9c]}], // the junior school with its painted columns
- [610,20,{...plain,floors:2,high:3.8,wall:0xa8abb4,trim:0xeceae6,bay:3.4,frac:.7,sill:1,head:2.6,kind:1,fins:0x5e473f,top:.7,board:0x26282c,slab:0xa0a3ac,shops:['SOMMA','SOMMA','Hello Asia','Hello Asia']}],
- [668,20,{...plain,floors:2,high:4.1,wall:0xb7b6b1,brick:true,trim:0x2b2c2e,bay:4,frac:.8,sill:.4,head:2.8,kind:3,dark:1,rails:'rail',whole:true,reach:1.9,cover:0,top:.8,board:0x7a5236,shops:["Dinky's",'Infusion','The Hussar Grill']}],
- [720,28,{...plain,floors:2,high:3.5,flat:false,wall:0x3f4246,trim:0x55585c,bay:4.6,frac:.36,sill:1,head:2.3,kind:1,roof:0x5b5954,board:0x2a2c2f,slab:0x74777a,shops:['Mr Price','Mr Price','Bistro','Standard Bank','JAM','JAM','Printing & Copy']}],
+ [610,20,{...plain,floors:2,high:3.8,wall:0x5e473f,brick:true,trim:0xc9cdd2,bay:2.6,frac:.8,sill:1.1,head:2.5,kind:1,top:.9,board:0x26282c,slab:0xa0a3ac,shops:['SOMMA','SOMMA','Hello Asia','Hello Asia']}],
+ [668,20,{...plain,floors:2,high:4.1,wall:0x5d5f61,brick:true,trim:0x2b2c2e,bay:4,frac:.8,sill:.4,head:2.8,kind:3,dark:1,rails:'rail',whole:true,reach:1.9,cover:0,top:.8,board:0x7a5236,shops:["Dinky's",'Infusion','The Hussar Grill']}],
+ [720,28,{...plain,floors:2,high:3.5,top:.2,wall:0x3f4246,trim:0x55585c,bay:4.6,frac:.36,sill:1,head:2.3,kind:1,roof:0x5b5954,board:0x2a2c2f,slab:0x74777a,shops:['Mr Price','Mr Price','Bistro','Standard Bank','JAM','JAM','Printing & Copy']}],
  [765,36,{...plain,floors:1,high:4.6,wall:0xe4e2dc,trim:0xe4e2dc,kind:0,top:1.1,shops:false,stalls:['Superette','Sushi Bar','Fast Food','Bistro']}], // shops under the parking deck
  [787,25,{...home,floors:1,wall:0xad5b40,brick:true,trim:WHITE,roof:0xb5432f}],
  [797,53,{...homes_,floors:3,wall:0xeae2cf,trim:WHITE,bay:3.2,frac:.5,rails:'rail',whole:true,roof:0xc9c4b8}]]
@@ -100,7 +101,7 @@ function extras(f,e,m){
   part(a,-1.9,m.top-.1,1.75,1.5,1.8,0xeceae4,8);part(a,-2.1,m.top+1.65,.12,1.8,2.2,0x5f6469);part(a,-.1,m.top+.35,1.05,1,.03,0x23272c);for(let k of [-1,1])part(a+k*.68,-.1,m.top+.3,1.15,.24,.05,0x8d9296)}
  if(facing<.55)return
  if(f.screen){ // white metal pierced like leaves, standing on brackets in front of the upper windows
-  let y=m.top-.75,h=2.05,out=1.15
+  let y=m.top-1.35,h=2.05,out=1.15
   if(f.screen===1){for(let k of [0,1])panel(rail,x+nx*out,z+nz*out,y+k*h/2,y+(k+1)*h/2,l-.02,nx,nz,seen(0xdfe2e5),NOWIN,[23,.3,0,0],h/2)
    part(0,out-.04,y-.08,.1,l,.16,0xf3f2ee);part(0,out-.04,y+h,.1,l,.16,0xf3f2ee);part(0,out-.02,y+h/2-.03,.06,l,.12,0xf3f2ee)
    each_(2.2,k=>{part(k*(l-.12),out-.02,y,h,.1,.12,0xf3f2ee)});each_(6,k=>part(k*(l-.3),.02,y+.2,.12,.12,out,0x8c8f93))}
@@ -154,7 +155,6 @@ if(P.length){
  cut(HEDGES,hedge,8)
  for(let [s0,s1,d,gap,c] of BOLLARDS)for(let s=s0;s<=s1;s+=gap){let [x,z]=spot(s,d);PIECES.push([x,z,1,()=>bollard(x,z,c)])}}
 const FIG=[860,-13.1] // the old fig tree on the corner of Belmont Road
-const TREES=[[661,8.6,8,7,2],[667.5,8.3,8.5,7.5,2],[674,9,8,7,2]] // s, d, height, width, kind
 const OPEN=[[675,693,1],[850,872,-1]] // no garden walls here: s from, s to, side
 
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
@@ -169,8 +169,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   let [s,d]=along(t[0],t[1]);if(hypot(s-FIG[0],d-FIG[1])<1.5){t[2]=0;t[3]=21;t[4]=14;return true}
   if(hypot(s-FIG[0],d-FIG[1])<7)return false // it has the corner to itself
   let f=FENCES.find(f=>s>f[0]-1&&s<f[1]+1&&Math.abs(d-f[2])<1.4);if(f)[t[0],t[1]]=spot(s,f[2]+Math.sign(f[2])*2.6)
-  return !(s>896&&s<1004&&d<-6&&d>-16)})
- for(let [s,d,h,w,kind=0] of TREES){let [x,z]=spot(s,d);if(Math.floor(x/500)===i&&Math.floor(z/500)===j)(data.trees??=[]).push([round(x*10)/10,round(z*10)/10,kind,h,w])}})
+  return !(s>896&&s<1004&&d<-6&&d>-16)})})
 
 let named=ROWS.flatMap(([,,f])=>[f,...(f.cut||[]).map(q=>q[2])]).flatMap(f=>f.shops||f.stalls||[])
 CITY.shopNames=[...new Set([...(CITY.shopNames||[]),...named])]
