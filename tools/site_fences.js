@@ -108,7 +108,7 @@ async function work(k,parts){
  const mine=sites.filter((_,i)=>Math.floor(i*parts/sites.length)===k-1)
  const WIDE={service:2.9,track:2.9,living_street:2.9,footway:1,path:1,pedestrian:1,steps:1},seg=read('segment').filter(e=>e.class in WIDE&&e.g.type==='LineString').map(e=>[WIDE[e.class],e.g.coordinates.map(to)])
  const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']}),page=await browser.newPage({viewport:{width:64,height:48}});page.setDefaultTimeout(0);page.on('pageerror',e=>console.error(e.message))
- await page.addInitScript(`window.watchFences=${watch}`);await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1;window.noSites=true})
+ await page.addInitScript(`window.watchFences=${watch}`);await page.addInitScript(()=>{localStorage.setItem('cape-drive-graphics','low');window.requestAnimationFrame=()=>1;window.looking=true;window.noSites=true})
  const index=path.resolve(__dirname,'../index.html');await page.route('**/index.html',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(index,'utf8').replace('\nfunction panel(','\nwatchFences();function panel(')}))
  await page.goto('file://'+index);await page.evaluate(prepare);await page.evaluate(`window.lay=${lay}`)
  const has=new Set(await page.evaluate(()=>CITY.areas.flatMap(a=>a.tiles.map(t=>t.join()))));const out=[]
