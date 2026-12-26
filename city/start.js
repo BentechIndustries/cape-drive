@@ -144,16 +144,25 @@ CITY.halved=image=>{
  let c=document.createElement('canvas');c.width=image.width/2;c.height=image.height/2;let g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(image,0,0,c.width,c.height);return c}
 // the same on an older iPhone only, for a big canvas that is not drawn on again
 CITY.lean=c=>{if(!CITY.tight)return c;let o=CITY.halved(c);c.width=c.height=1;return o}
+// ---------------------------------------------------------------- the files of the game
+// CITY.load('first') in index.html writes the script tags of that list in city/files.js. The files that run after the page's
+// own code are asked for right away as well, to come in while the world is being built.
+CITY.load=list=>{
+ for(let [files,box] of CITY.listed(list))if(box)CITY.part(files,...box);else document.write(CITY.tags(files))
+ if(list==='first')document.write(CITY.listed('then').filter(([,box])=>!box||!CITY.small).flatMap(([files])=>files).map(f=>`<link rel="preload" as="script" fetchpriority="low" href="city/${f}.js">`).join(''))}
+CITY.tags=files=>files.map(f=>`<script src="city/${f}.js"><\/script>`).join('')
+CITY.listed=list=>{
+ let seen=new Set
+ return CITY.files[list].split('\n').map(line=>{
+  let [,box,names]=/^(?:near ([-\d. ]+):)?([^/]*)/.exec(line.trim())
+  return [names.split(' ').filter(f=>f&&!seen.has(f)&&seen.add(f)),box?.trim().split(/ +/).map(Number)]}).filter(([files])=>files.length)}
 // ---------------------------------------------------------------- landmarks that can wait
-// CITY.part('trains',3700,480,8460,8190) stands where the script tags of those files would, and says that all they build
-// or change lies between those two corners, west and north first. Other devices run them right there. An iPhone or iPad
-// only fetches them when somebody comes near, one part at a time, so the other end of town costs it nothing.
+// A line such as "near 3700 480 8460 8190: trains" in city/files.js says that all those files build or change lies between
+// these two corners, west and north first. Other devices run them right there. An iPhone or iPad only fetches them when
+// somebody comes near, one part at a time, so the other end of town costs it nothing.
 // Nothing outside the files may need them: ask with CITY.thing?.() for what they bring.
 CITY.parts=[]
-CITY.part=(files,...box)=>{
- files=files.split(' ')
- if(CITY.small)CITY.parts.push({files,box,state:'none'})
- else document.write(files.map(f=>`<script src="city/${f}.js"><\/script>`).join(''))}
+CITY.part=(files,...box)=>{if(CITY.small)CITY.parts.push({files,box,state:'none'});else document.write(CITY.tags(files))}
 {
  let busy=null
  const away=({box:[a,b,c,d]},x,z)=>Math.hypot(Math.max(0,a-x,x-c),Math.max(0,b-z,z-d))
