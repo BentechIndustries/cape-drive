@@ -34,9 +34,10 @@ function grit(k){let c=document.createElement('canvas');c.width=c.height=512;let
  let t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
 const mats={},mat=k=>mats[k]??=new T.MeshStandardMaterial(k===BRONZE?{vertexColors:true,metalness:.35,roughness:.52,envMapIntensity:.8}:{vertexColors:true,map:grit(k),metalness:0,roughness:k===MARBLE?.55:.92,envMapIntensity:.45})
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer
-function shapeOf([n,P,Q,I,per],size,kind,[nx,nz],key){
+function* shapeOf([n,P,Q,I,per],size,kind,[nx,nz],key){
  let p=new Int16Array(bytes(P)),q=new Int8Array(bytes(Q)),pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3),c=new T.Color(),[dark,mid,pale]=TONES[kind].map(v=>new T.Color(v)),green=key==='rhodes'||key==='smuts_gallery'?.55:key==='botha'?.1:.42
  for(let i=0;i<n;i++){
+  if(i%400===399)yield
   let [s,h,t]=[0,1,2].map(k=>p[3*i+k]/per/100*size),[ns,nh,nt]=[0,1,2].map(k=>q[4*i+k]/127),open=q[4*i+3]/254+.5,j=3*i,k=Math.max(0,Math.min(1,(open-.42)/.5))
   pos.set([s*nz+t*nx,h,-s*nx+t*nz],j);nor.set([ns*nz+nt*nx,nh,-ns*nx+nt*nz],j)
   if(kind===BRONZE){ // brown where it is rubbed, green where rain lies and runs down, nearly black in the folds
@@ -50,10 +51,10 @@ function shapeOf([n,P,Q,I,per],size,kind,[nx,nz],key){
 
 const climbed=[],others=CITY.solidSources
 CITY.solidSources=(x,z)=>[...(others?.(x,z)||[]),...climbed.filter(s=>Math.hypot(s[1]-x,s[2]-z)-s[3]<62)]
-function stand([key,a,b,way,up,size,kind]){
+function* stand([key,a,b,way,up,size,kind]){
  let two=GARDEN_STATUES[key];if(!two)return
  let [x,z]=G.at(a,b),y=gnd(x,z)+up,n=dir(...way),lod=new T.LOD(),m=mat(kind)
- let parts=two.map(d=>{let o=new T.Mesh(shapeOf(d,size,kind,n,key),m);o.castShadow=o.receiveShadow=true;foliageSet.add(o.geometry);return o})
+ let parts=[];for(let d of two){let o=new T.Mesh(yield* shapeOf(d,size,kind,n,key),m);o.castShadow=o.receiveShadow=true;foliageSet.add(o.geometry);parts.push(o);yield}
  lod.addLevel(parts[0],0);lod.addLevel(parts[1],NEAR(),.06);lod.position.set(x,y,z);lod.userData.solid=false;lod.updateMatrixWorld(true)
  let s=parts[0].geometry.boundingSphere.clone();s.center.add(lod.position);lod.boundingSphere=s;S.add(lod);sectors.push([lod,1])
  let g=parts[1].geometry.clone();g.translate(x,y,z);climbed.push([{geometry:g,material:{},userData:{still:true}},s.center.x,s.center.z,s.radius])}
@@ -67,10 +68,10 @@ function inscribe([key,s,h,t,side,w,tall,lines,ink,lean=0,ground]){
  let o=new T.Mesh(new T.PlaneGeometry(w,tall),new T.MeshStandardMaterial({map:tex,transparent:!ground,depthWrite:!!ground,roughness:.8,envMapIntensity:.4,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})),[fx,fz]=side?[nz*side,-nx*side]:[nx,nz]
  o.position.set(x+s*nz+t*nx,y,z-s*nx+t*nz);o.rotation.order='YXZ';o.rotation.set(lean,Math.atan2(fx,fz),0);o.updateMatrixWorld();o.userData.solid=false;o.frustumCulled=false;o.boundingSphere=new T.Sphere(o.position.clone(),w);S.add(o);sectors.push([o,.2])}
 let asked=false
-CITY.gardenBronzes=()=>{ // one at a time, so the game never waits for them
+CITY.gardenBronzes=()=>{ // a few milliseconds at a time, so the game never waits for them
  if(asked)return;asked=true
  let s=document.createElement('script');s.src='city/garden-statues-data.js'
- s.onload=()=>{let left=[...PLACES.map(p=>()=>stand(p)),...WORDS.map(w=>()=>inscribe(w))],next=()=>{left.shift()();if(left.length)setTimeout(next,30)};next()}
+ s.onload=()=>{let all=function*(){for(let p of PLACES){yield* stand(p);yield}for(let w of WORDS){inscribe(w);yield}}(),next=()=>{let end=performance.now()+4,done;do done=all.next().done;while(!done&&performance.now()<end);if(!done)setTimeout(next,30)};next()}
  s.onerror=()=>{asked=false;s.remove()};document.head.append(s)}
 // fetched when a part of the garden is laid out
 let laid=CITY.local||[];CITY.local=laid;laid.push((area,i,j)=>{if(area==='bowl'&&i>=5&&i<=6&&j>=1&&j<=3)CITY.gardenBronzes()})

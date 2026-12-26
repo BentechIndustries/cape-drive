@@ -144,20 +144,25 @@ function inside(kind,sides){
 function model(kind,main,glass,room){
  let [,,near]=fleetModels[kind],l=fleetLevel([main,glass],near.made.map(o=>o.material),room,near.body.customDepthMaterial);fleetModels[kind].push(l);return l}
 const doorOf=(kind,side,dented)=>'door'+kind+side+dented
-function cut(kind,sides,dented=false){ // a dented car has finer shapes, to which the new pieces are fitted
+let started=null // the shape that step() is half way through
+function cut(kind,sides,dented=false){
  let key=kind+sides+dented;if(kept.has(key))return kept.get(key)
+ let run=started?.key===key?started.run:null;if(started&&!run)finish(started.run);started=null;if(!kept.has(key))finish(run||cutting(kind,sides,dented,key));return kept.get(key)}
+const finish=run=>{while(!run.next().done);}
+function* cutting(kind,sides,dented,key){ // a dented car has finer shapes, to which the new pieces are fitted
  if(own(kind)){
   let made=how=>model(kind,...[false,true].map(clear=>{let g=fleetMesh(own(kind).build(2,how).bins,2,clear);return dented?bendy(g,kind,2):g}),FLEET[kind].only)
   for(let side of sides){let name=doorOf(kind,side,dented);if(!kept.has(name))kept.set(name,made({door:side}))}
   let body=made({open:sides});kept.set(key,body);return body}
  let near=dented?dentedModel(kind,2):fleetModels[kind][2],q=plan(kind,sides[0]),shapes=near.made.map(o=>read(o.geometry)),doors=null,fit=g=>dented?finer(g,part=>part==='new'?.09:9,q.belt):g
- for(let side of sides){let p=plan(kind,side),name=doorOf(kind,side,dented);shapes=shapes.map(s=>{let r=split(s,p);(doors??=[]).push(r.door);return r.body})
-  if(!kept.has(name))kept.set(name,model(kind,fit(geometry(doors.at(-2),doorTrim(p))),geometry(doors.at(-1)),12))}
+ for(let side of sides){let p=plan(kind,side),name=doorOf(kind,side,dented),left=[];for(let s of shapes){let r=split(s,p);(doors??=[]).push(r.door);left.push(r.body);yield}shapes=left
+  if(!kept.has(name)){let body=fit(geometry(doors.at(-2),doorTrim(p)));yield;kept.set(name,model(kind,body,geometry(doors.at(-1)),12));yield}}
  // the seats and the dash are lighter than behind glass, so that they show in the daylight that falls in
  let {parts,index,data}=shapes[0],C=data[2],lit=new Set(),sill=plan(kind,sides[0]).sill,back=FLEET[kind].cab||9
  for(let [name,start,count] of parts)if(name==='cloth'||name==='dash')for(let i=start;i<start+count;i++)lit.add(index[i])
  for(let i of lit)if(C[i*3]>.0055&&data[0][i*3+1]>sill+.05&&data[0][i*3+2]<back)for(let j=0;j<3;j++)C[i*3+j]*=2.6
- let g=fit(geometry(shapes[0],inside(kind,sides))),body=model(kind,g,geometry(shapes[1]),12);kept.set(key,body);return body}
+ let g=fit(geometry(shapes[0],inside(kind,sides)));yield
+ let body=model(kind,g,geometry(shapes[1]),12);kept.set(key,body);return body}
 const swing=new T.Matrix4(),turn=new T.Matrix4(),back=new T.Matrix4(),base=new T.Matrix4()
 // A sliding door comes out before it goes back. A deep dent would leave it stuck in the side of the car behind it, so on the
 // way out it springs back to what a window still breaks at
@@ -173,9 +178,11 @@ function show(o,put){ // called by showFleet for a car with open doors
  for(let q of o.open){
   let {slide}=plan(o.kind,q.side);base.fromArray(o.matrix).multiply(moved(o.kind,q.side,q.k,swing,dented?BENT:OUT))
   q.car??={matrix:new Float32Array(16),paint:o.paint,tag:o.tag};base.toArray(q.car.matrix);q.car.dents=slide&&dented?eased(o.dents,smooth(smooth(q.k)*4)):o.dents;put(kept.get(doorOf(o.kind,q.side,dented)),q.car)}}
-// Making a shape takes a few hundredths of a second, so it is done ahead, one a frame, when the player stands at a door
+// Making a shape takes a few hundredths of a second, so it is done ahead, one a frame at most and in parts, when the player stands at a door
 const ahead=[]
 function ready(o,side){let dented=!!o.dents;ahead.push([o.kind,[side],dented]);if(o.kind==='taxi')ahead.push([o.kind,[1,-1],dented])}
-function step(){let next=ahead.shift();if(next)cut(...next)}
+function step(){
+ if(!started){let next=ahead.shift();if(!next)return;let [kind,sides,dented]=next,key=kind+sides+dented;if(kept.has(key))return;started={key,run:cutting(kind,sides,dented,key)}}
+ if(started.run.next().done)started=null}
 // plans, split, grow and pieces are for city/own-doors.js
 return {show,cut,ready,step,plan,moved,plans,split,grow,pieces:pieces_}})()

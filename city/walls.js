@@ -57,7 +57,7 @@ function* join(list,mine=()=>true){
  let set=new Map(),tight=(x,z,out)=>{ // inside a sharp bend the stretches would lie across each other
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let q of set.get(cellOf(x+i*2,z+j*2,2))||[])if(Math.hypot(q[0]-x,q[1]-z)<1.75&&dot(q[2],out)>.3)return true
   let c=cellOf(x,z,2);if(!set.has(c))set.set(c,[]);set.get(c).push([x,z,out]);return false}
- for(let [x,z,r,side,k,leafy] of [...list].sort((a,b)=>a[0]-b[0]||a[1]-b[1])){
+ for(let [x,z,r,side,k,leafy] of [...list].sort((a,b)=>a[0]-b[0]||a[1]-b[1])){if(due()){yield;again()}
   let d=[Math.sin(r),Math.cos(r)],out=[side*d[1],-side*d[0]],w={k,leafy:+(leafy||0),out,posts:0} // out: away from the road
   let there=false;for(let [c,e] of fencesBy(x,z)){let L=gap(c,e);if(L>.3&&Math.abs((e[0]-c[0])*out[0]+(e[1]-c[1])*out[1])/L<.5){let a=add([x,z],out,-1),b=add([x,z],out,YARD),t=meets(a,b,c,e,-.001);if(t!==null&&samples([x,z],add(a,out,t*(YARD+1)),(x,z)=>!!houseAt(x,z))<0){there=true;break}}}
   if(there||tight(x,z,out))continue

@@ -309,7 +309,11 @@ function survey(st){
  let bowl=CITY.areas.find(a=>a.name===(st.area||'bowl')),row=(st.path?bowl?.P:bowl?.R)?.filter(r=>r[0]===st.name).sort((a,b)=>b[2].length-a[2].length||b[2][0][1]-a[2][0][1])[st.nth||0];if(!row)return
  let P=row[2];st.row=row;st.was=row[1]/2
  st.spot=(s,d)=>{for(let i=1;;i++){let [x,z]=P[i-1],[u,v]=P[i],l=Math.hypot(u-x,v-z);if(s<=l||i===P.length-1)return [x+(s*(u-x)-d*(v-z))/l,z+(s*(v-z)+d*(u-x))/l];s-=l}}
- st.along=(x,z)=>{let best=[0,1e9],from=0;for(let i=1;i<P.length;i++){let [a,b]=P[i-1],[u,v]=P[i],l=Math.hypot(u-a,v-b),dx=(u-a)/l,dz=(v-b)/l,t=Math.max(0,Math.min(l,(x-a)*dx+(z-b)*dz)),X=x-a-t*dx,Z=z-b-t*dz,d=Math.hypot(X,Z);if(d<Math.abs(best[1]))best=[from+t,dx*Z-dz*X>0?d:-d];from+=l}return best}
+ // asked tens of thousands of times while the ground of a square is made, and often twice in a row for the same point
+ let legs=[],run=0,lastX=NaN,lastZ=NaN,s9=0,d9=0;for(let i=1;i<P.length;i++){let [a,b]=P[i-1],[u,v]=P[i],l=Math.hypot(u-a,v-b);legs.push({a,b,l,dx:(u-a)/l,dz:(v-b)/l,from:run});run+=l}
+ st.along=(x,z)=>{if(x===lastX&&z===lastZ)return [s9,d9]
+  let least=1e18,s=0,side=1,X9=0,Z9=0;for(let {a,b,l,dx,dz,from} of legs){let t=Math.max(0,Math.min(l,(x-a)*dx+(z-b)*dz)),X=x-a-t*dx,Z=z-b-t*dz,q=X*X+Z*Z;if(q<least){least=q;s=from+t;X9=X;Z9=Z;side=dx*Z-dz*X>0?1:-1}}
+  lastX=x;lastZ=z;s9=s;d9=legs.length?side*Math.hypot(X9,Z9):1e9;return [s9,d9]}
  let xs=P.map(p=>p[0]),zs=P.map(p=>p[1]);st.box=[Math.min(...xs)-20,Math.min(...zs)-20,Math.max(...xs)+20,Math.max(...zs)+20]
  st.near=(x,z)=>x>st.box[0]&&z>st.box[1]&&x<st.box[2]&&z<st.box[3]
  return st}

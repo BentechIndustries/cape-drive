@@ -248,4 +248,5 @@ CITY.local.push((area,i,j,data)=>{
    box_('trim',f,0,0,y-.3,3.6,2.8,.14,0x1d2023,7);box_('trim',f,0,0,y+2.7,6.4,.95,.3,0x1f4a86,13);CITY.claremont.lettering(name,x+nx*.33,y+3.17,z+nz*.33,5.6,.6,nx,nz,0xffffff)}])}})
 road.verge=VERGE;road.low=LOW.filter(w=>w[3].length===2).map(([,,,[[a,o],[b]]])=>[a,b,o]).concat(JERSEY.map(([a,b,k,o])=>[a-1,b+1,k*(o+.4)]),FOOTPATH.map(([a,b,,o])=>[a,b,o+.6]))
 CITY.roadside={triangles:[...kits.values()].reduce((n,g)=>n+g.i.length/3,0),steel:STEEL,rope:ROPE}
+kits.clear() // millions of numbers that the shapes have by now
 }
