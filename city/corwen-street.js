@@ -52,22 +52,22 @@ CITY.dreyerHouses.push({plan:DOWN,storeys:8,high:2.9,draw(){paint();H.Y=gnd(7280
 // The wall towards the street runs from B up to A, the wall of the flats from E to D and, a little further back, from G to F
 {
 const A=[7254.1,7023.7],B=[7219.2,6986.5],Z=[7203.3,6978.7],D=[7239.3,7024.6],E=[7222.1,7006.3],F=[7219.8,7008.7],G=[7191.3,6977.8]
-const STRIP=[A,B,Z,[7197.6,6984.8],F,E,D,[7252.9,7030.7]],SPLIT=35.4,TERRACE=9.2 // the white wall is so long, then dark ones; the floor of the terrace on top
+const STRIP=[A,B,Z,[7197.6,6984.8],F,E,D,[7252.9,7030.7]],SPLIT=35.4,TERRACE=9.2,LOW=6.5 // the white wall is so long, then dark ones; the floor of the terrace on top, and of the one beside it
 function shops(){
  let f=front(B,A),p=(a,b,...r)=>f.pane(f.l-b,f.l-a,...r),s=(a,b,...r)=>f.slab(f.l-b,f.l-a,...r),w=(t,a,...r)=>f.words(t,f.l-a,...r),low=min(ground(...f.P(0,.5)),ground(...f.P(f.l,.5)))-.5 // a and b: metres from the corner of the round offices
- p(0,SPLIT,4.9,TERRACE+.55,0,C.white,8,ONE,'shell');s(0,SPLIT,TERRACE+.5,.07,.1,C.cap);lying('shell',STRIP,TERRACE,1,C.sand,10)
+ p(0,SPLIT,4.9,TERRACE+.55,0,C.white,8,ONE,'shell');s(0,SPLIT,TERRACE+.5,.07,.1,C.cap);lying('shell',[A,B,E,D,[7252.9,7030.7]],TERRACE,1,C.sand,10);lying('shell',[B,Z,[7197.6,6984.8],F,E],LOW,1,C.sand,10);wall('shell',E,B,LOW-.2,TERRACE+.55,C.white) // the part before the garages is lower
  for(let k=0;k<12;k++){let a=4.8+k*2.65;p(a,a+1.55,7.35,9.35,.03,C.gap,13);for(let i=0;i<10;i++)s(a,a+1.55,7.4+i*.2,.11,.09,C.louvre)}
  rails([f.P(f.l,-.35),f.P(f.l-SPLIT,-.35)],TERRACE+.5,.75,C.cap)
  for(let k=0;k<10;k++){let [x,z]=f.P(f.l-3.4-k*3.4,-1.15);H.round('trim',x,z,[[.36,TERRACE],[.42,TERRACE+.5],[.36,TERRACE+.5]],8,C.pot);H.round('trim',x,z,[[.3,TERRACE+.45],[.62,TERRACE+.72],[.72,TERRACE+1.05],[.58,TERRACE+1.4],[.02,TERRACE+1.6]],8,k%2?C.green:C.leaf,18)}
  // the canopy over the pavement, and the darker walls to the north of it
- let g=front(Z,B);for(let [o,out] of [[f,1.95],[g,1.6]]){o.slab(0,o.l,4.7,.26,out,C.canopy,13,0,'shell');lying('shell',[o.P(0,out),o.P(o.l,out),o.P(o.l),o.P(0)],4.69,-1,C.under)}
- for(let [o,a,b] of [[f,0,f.l-SPLIT],[g,0,g.l]]){o.pane(a,b,4.9,9.3,0,C.slate,8,ONE,'shell');o.slab(a,b,5.6,.9,.25,C.pale,8);o.slab(a,b,9.2,.14,.12,C.cap);for(let y of [7.3,7.9,8.5])o.slab(a,b,y,.05,.06,C.cap)}
- wall('shell',STRIP[3],Z,low,9.34,C.slate)
+ for(let [o,out] of [[f,1.95]]){o.slab(0,o.l,4.7,.26,out,C.canopy,13,0,'shell');lying('shell',[o.P(0,out),o.P(o.l,out),o.P(o.l),o.P(0)],4.69,-1,C.under)}
+ for(let [o,a,b] of [[f,0,f.l-SPLIT]]){o.pane(a,b,4.9,9.3,0,C.slate,8,ONE,'shell');o.slab(a,b,5.6,.9,.25,C.pale,8);o.slab(a,b,9.2,.14,.12,C.cap);for(let y of [7.3,7.9,8.5])o.slab(a,b,y,.05,.06,C.cap)}
+ wall('shell',STRIP[3],Z,low,LOW,C.slate)
  // the shops
- p(0,f.l,low,4.7,-.02,C.dark,13,ONE,'shell');g.pane(0,g.l,low,4.7,-.02,C.dark,13,ONE,'shell')
+ p(0,f.l,low,4.7,-.02,C.dark,13,ONE,'shell');// the wall from Z to B, with the garages, is in city/corwen-west.js
  s(4.3,9.2,3.55,.95,.35,C.olive,13,.03);w('Olive Cafe',6.75,4.05,4.6,.75,0xf6f6f3,.38);p(4.4,9.1,.3,3.5,.03,C.white,27,[3,1,.03,1]);s(9.35,14,3.6,.95,.3,C.dark,13,.03);p(9.5,13.9,.3,3.5,.03,C.white,27,[4,1,.03,0])
  s(14.2,30.6,3.45,1.15,.4,C.bed,13,.03);w('Dial a Bed',22,4.03,6.9,1,0xf6f6f3,.43);p(14.5,28,.3,3.4,.03,C.white,27,[8,1,.03,3]);p(28,30.4,low,3.45,.04,C.bed)
- p(31.2,37.5,.2,3.4,.03,C.pale,19,[4,1,.02,.35]);p(38,44.5,.2,3.4,.03,C.pale,27,[4,1,.03,0]);p(45,50.6,.2,3.4,.03,C.pale,19,[3,1,.02,.35]);for(let [a,b,c] of [[32,34.4,C.bed],[45.6,47.4,C.shade]])p(a,b,1.2,2.6,.05,c);for(let a of [4.1,9.25,14.1,30.8,37.75,44.75])s(a-.22,a+.22,low,3.6-low,.18,a>14&&a<31?C.stone:C.white,8);g.pane(.6,g.l-.6,.2,3.4,.03,C.pale,27,[8,1,.03,0])
+ p(31.2,37.5,.2,3.4,.03,C.pale,19,[4,1,.02,.35]);p(38,44.5,.2,3.4,.03,C.pale,27,[4,1,.03,0]);p(45,50.6,.2,3.4,.03,C.pale,19,[3,1,.02,.35]);for(let [a,b,c] of [[32,34.4,C.bed],[45.6,47.4,C.shade]])p(a,b,1.2,2.6,.05,c);for(let a of [4.1,9.25,14.1,30.8,37.75,44.75])s(a-.22,a+.22,low,3.6-low,.18,a>14&&a<31?C.stone:C.white,8)
  solid(B,A,.1);solid(Z,B,.1)}
 // Balconies with white parapets between walls with windows. Behind them the wall of the map's building stands a little further back
 const BASE=9.8,STOREY=4,DEEP=1.6
@@ -77,7 +77,7 @@ function flats(){
  let between=(a,b,n)=>{f.slab(a,b,TERRACE-.4,31-TERRACE,0,C.white,8,-DEEP,'shell');for(let k=0;k<5;k++){let y=BASE+k*STOREY+1.15,m=(a+b)/2;glass(f,m-1.15,m+1.15,y,y+1.75,.03,2,k*2+n)}}
  ;[[0,4,0],[4,9,1],[9,12.6,0],[12.6,17.4,1],[17.4,20.7,0],[20.7,l,1]].forEach(([a,b,open],n)=>(open?balcony:between)(l-b,l-a,n));f.slab(0,l,29.75,1.3,.1,C.white,8,-DEEP,'shell');lying('shell',[f.P(0,.1),f.P(l,.1),f.P(l,-DEEP),f.P(0,-DEEP)],31.08,1,C.canopy);wall('shell',f.P(0,-DEEP),f.P(0),TERRACE-.4,31,C.white,8);wall('shell',f.P(l),f.P(l,-DEEP),TERRACE-.4,31,C.white,8)
  // the part further north: narrow bays between fins, and a tower at the end
- let g=front(G,F),n=g.l;for(let k=0;k<7;k++){let a=n-(1.2+k*4.6),b=a-4.6;g.slab(a-.14,a+.14,TERRACE-.4,30.6-TERRACE,0,C.white,8,-DEEP,'shell');for(let j=0;j<5;j++){let y=BASE+j*STOREY;g.slab(b,a,y-.3,1.45,-.12,C.white,8,-DEEP,'shell');g.pane(b,a,y+1.15,y+STOREY-.3,-DEEP+.05,C.recess,8);glass(g,a-2.8,a-.5,y+1.2,y+3.1,-DEEP+.09,2,k+j*2)}}
+ let g=front(G,F),n=g.l;g.pane(0,n,LOW-.3,TERRACE,-DEEP+.05,C.white,8,ONE,'shell');for(let k=0;k<7;k++){let a=n-(1.2+k*4.6),b=a-4.6;g.slab(a-.14,a+.14,TERRACE-.4,30.6-TERRACE,0,C.white,8,-DEEP,'shell');for(let j=0;j<5;j++){let y=BASE+j*STOREY;g.slab(b,a,y-.3,1.45,-.12,C.white,8,-DEEP,'shell');g.pane(b,a,y+1.15,y+STOREY-.3,-DEEP+.05,C.recess,8);glass(g,a-2.8,a-.5,y+1.2,y+3.1,-DEEP+.09,2,k+j*2)}}
  g.slab(n-33.6,n,29.75,1,0,C.white,8,-DEEP,'shell');g.slab(0,n-33.4,TERRACE-.4,31-TERRACE,.05,C.white,8,-DEEP,'shell');for(let s of [2.6,6.2])for(let j=0;j<5;j++)glass(g,s-.6,s+.6,BASE+j*STOREY+1.2,BASE+j*STOREY+2.6,.09,1,j)}
 CITY.dreyerHouses.push({plan:STRIP,storeys:2,high:4.6,draw(){paint();H.Y=gnd(7280.9,7016.6);shops();flats()}})
 }

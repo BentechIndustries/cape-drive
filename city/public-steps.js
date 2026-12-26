@@ -11,6 +11,12 @@ const TALL=1.4 // metres to climb from which a flight gets a handrail where the 
 const WOOD=[0x8d7658,0x6f5b45,0x7c674e,8],EARTH=[0x9d8c70,0x75593f,0x75593f,8],METAL=[0x73787a,0x5d6264,0x6b7072,8]
 // Along the Atlantic coast the public steps are concrete between low plastered walls, as at Florida Steps and Clifton Steps
 const COAST=['camps','bantry','bakoven','victoria','llandudno'],PLASTER=[0xb8b1a3,0x979084,0xd6cebd,8]
+// Flights that end below a raised road, and climb on to it: the end on the map, the edge of the road there, and its height.
+// The road leaves its side wall open for them (CITY.deckGaps, city/city.js)
+const RAISED=[[7883.2,4454.5,7885.7,4455.1,16.87]] // from the College of Music up to Baxter Road
+for(let [x,z,u,v] of RAISED){let r=rows.find(r=>r.at(-2)===x&&r.at(-1)===z);if(r)r.splice(-2,2,u,v);(CITY.deckGaps??=[]).push([u,v,1.6])}
+const raise=line=>{let [x,z]=line.at(-1),q=RAISED.find(q=>Math.hypot(q[2]-x,q[3]-z)<.6);if(!q)return line
+ let [a,b]=line.at(-2),l=Math.hypot(x-a,z-b),t=Math.max(0,l-3.2)/l,k=[a+(x-a)*t,b+(z-b)*t];return [...line.slice(0,-1),[...k,gnd(...k)],[x,z,q[4]]]} // the last metres are built up
 const pairs=(r,i=0)=>{let l=[];for(;i<r.length;i+=2)l.push([r[i],r[i+1]]);return l},lines=rows.map(r=>pairs(r,3))
 const AHEAD=1.6,LINK=.95 // metres kept free beyond the last step, which stops short of the pavement, and to each side of a link
 const longer=([a,b,...more])=>{let l=Math.hypot(a[0]-b[0],a[1]-b[1])||1;return [[a[0]+(a[0]-b[0])/l*AHEAD,a[1]+(a[1]-b[1])/l*AHEAD],a,b,...more]}
@@ -39,10 +45,10 @@ function flight(k,area,B){ // laid once: the floors that it adds for feet and wh
  if(made[k])return made[k]
  let [width,look,rail]=rows[k],houses=B.filter(b=>b[5]!=='roof'&&meet(around(b[2],0),boxes[k])).map(b=>b[2]),joins=boxes.flatMap((b,j)=>j!==k&&meet(b,boxes[k])?[j]:[])
  return made[k]=clearOf(lines[k],width/2,houses).map(line=>{
-  let rise=gnd(...line.at(-1))-gnd(...line[0]),pick=hash(...line[0]),coast=COAST.includes(area),side=pick*7%1<.5?'left':'right'
+  let rise=(raise(line).at(-1)[2]??gnd(...line.at(-1)))-gnd(...line[0]),pick=hash(...line[0]),coast=COAST.includes(area),side=pick*7%1<.5?'left':'right'
   // the map has left and right along the line, CITY.stairs as seen going up
   let hold=rail==='b'?'both':rail==='l'||rail==='r'?rail==='l'===rise>=0?'left':'right':rail==='m'?width>1.5?'middle':side:rail==='y'||!rail&&Math.abs(rise)>TALL?width>=2.4||width>1.8&&pick<.25?'middle':side:undefined
-  return Object.assign(CITY.stairs(line,width,{rail:hold,look:{wood:WOOD,earth:EARTH,metal:METAL}[look]||(look||!coast?look||'concrete':PLASTER),kerb:look==='wood'||look==='metal'||look==='earth'?0:coast?.3:.12,
+  return Object.assign(CITY.stairs(raise(line),width,{rail:hold,look:{wood:WOOD,earth:EARTH,metal:METAL}[look]||(look||!coast?look||'concrete':PLASTER),kerb:look==='wood'||look==='metal'||look==='earth'?0:coast?.3:.12,
    least:line.every(p=>CITY.median(...p))?.5:.1, // where the game's ground is flat there are no steps, and a slab would lie about. On the divider of a road it needs more
    open:joins.length?(x,z)=>joins.some(j=>off(lines[j],x,z)<rows[j][0]/2-.05):undefined}),{line})})}
 CITY.publicSteps=(area,i,j,data)=>{
