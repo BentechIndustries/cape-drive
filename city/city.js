@@ -172,7 +172,7 @@ CITY.tile=(area,i,j,data)=>{
   if(shut.length)data.walls=data.walls.filter(w=>!ruled.has(w)||!faces(w))}
  for(let cells of [wetCells,pondCells,pavedCells])cells.again(data) // they may have given up a pool
  CITY.layStops(area,i,j,data)
- CITY.lanes.clear(data)
+ CITY.lanes.clear(data,i,j)
  // The map does not say which way a bench faces. Near the shore it looks out to sea: at the nearest point of the coast.
  for(let q of data.things||[])if(q[3]==='bench'&&!q[2]){let best=150;each(CITY.land.coast,(x,z,l,r)=>{let t=clamp((q[0]-x)*sin(r)+(q[1]-z)*cos(r),-l/2,l/2),X=x+t*sin(r)-q[0],Z=z+t*cos(r)-q[1],d=hypot(X,Z);if(d<best){best=d;q[2]=Math.atan2(X,Z)||1e-6}})}
  if(data.trees){let near=([x,z])=>x>sq.x-HALF-6&&x<sq.x+HALF+6&&z>sq.z-HALF-6&&z<sq.z+HALF+6

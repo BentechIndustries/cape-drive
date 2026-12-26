@@ -5,7 +5,8 @@
 // street that go on into each other are one line, and streets know who lies beside them.
 //
 //   CITY.lanes.tile(area, i, j, data)   puts new lines into data.marks, in place of those in the file
-//   CITY.lanes.clear(data)              once everything else is on the road: cuts the lines at crossings and stop lines
+//   CITY.lanes.clear(data, i, j)        once everything else is on the road: cuts the lines at crossings, stop lines and islands
+//   CITY.lanes.tar(line, data, i, j)     does a line across the road lie on the tar of this square?
 //   CITY.lanes.core(paint, painted)     calls paint(x, z, r, length, width, colour) for Sea Point and Green Point, where
 //                                       painted lists the crossings and stop lines that are there
 //
@@ -18,6 +19,7 @@
 //   lanes open and close: next to the middle line, with all the others running on.
 // * Where one street runs into another at a slant, only the bigger one keeps its lines on the tar they share.
 // * Lines stop at crossings, but not for lanes and drives under 5 m, and never run through a zebra or a stop line.
+// * And they stay on the tar. Some islands between two halves, and some roads that are narrower than their table says, only show in the ground.
 {
 const {min,max,abs,sin,cos,hypot,round,floor,ceil,atan2,sign,PI}=Math
 const LEAST=5,WIDE=10 // the narrowest street that breaks a line, and the narrowest main road
@@ -197,9 +199,34 @@ function trim(l,m){
  if(lo>=hi||lo>=len/2||hi<=-len/2)return [l]
  let part=(a,b)=>b-a<.4?[]:[[x+(a+b)/2*sin(r),z+(a+b)/2*cos(r),r,b-a,...l.slice(4)]]
  return l[3]===1.5||l[3]===3?[]:[...part(-len/2,lo),...part(hi,len/2)]}
-// is there a kerb of the list within 1.6 m of a line? Then the middle has an island of its own
+// is there a kerb of the list close to a line between two halves? Then the middle has an island of its own, up to GAP wide
 const kerbed=([x,z,r,len],curbs)=>curbs.some(p=>p.some((q,k)=>{if(!k)return false;let [a,b]=p[k-1],[u,v]=q;if(min(a,u)>x+5||max(a,u)<x-5||min(b,v)>z+5||max(b,v)<z-5)return false
- return [-.5,0,.5].some(t=>{let X=x+t*len*sin(r),Z=z+t*len*cos(r),dx=u-a,dz=v-b,f=max(0,min(1,((X-a)*dx+(Z-b)*dz)/(dx*dx+dz*dz||1)));return hypot(a+f*dx-X,b+f*dz-Z)<1.6})}))
+ return [-.5,0,.5].some(t=>{let X=x+t*len*sin(r),Z=z+t*len*cos(r),dx=u-a,dz=v-b,f=max(0,min(1,((X-a)*dx+(Z-b)*dz)/(dx*dx+dz*dz||1)));return hypot(a+f*dx-X,b+f*dz-Z)<GAP/2+.3})}))
+// Which of these lines, [x, z, r, length, width, yellow], leave the tar, layer 0 of the ground in a square? Gives back for each of them the
+// numbers of its places that do, of the n+1 from one end to the other with n=parts(l). White ones need .3 m of tar on both sides as well.
+// What lies in the next square, over x0+500 or z0+500, counts as tar. Only the triangles near a line are looked at.
+const parts=l=>max(2,ceil(l[3]))
+function leaving(lines,[v,index],x0,z0){
+ let cells=new Map(),off=new Map()
+ for(let l of lines){let [x,z,r,len,,yellow]=l,n=parts(l)
+  for(let k=0;k<=n;k++)for(let e of yellow?[0]:[-.3,.3]){let t=(k/n-.5)*(len-.04),X=x+t*sin(r)+e*cos(r),Z=z+t*cos(r)-e*sin(r),key=floor(X/8)*1e5+floor(Z/8)
+   if(X<x0+.1||X>x0+499.9||Z<z0+.1||Z>z0+499.9)continue
+   let q=[X,Z,l,k,false],list=cells.get(key);list?list.push(q):cells.set(key,[q])}}
+ for(let i=0;i<index.length;i+=3){
+  let [a,b,c,d,e,f]=[0,1,2].flatMap(k=>[v[2*index[i+k]]/10,v[2*index[i+k]+1]/10])
+  for(let I=floor(min(a,c,e)/8);I<=max(a,c,e)/8;I++)for(let J=floor(min(b,d,f)/8);J<=max(b,d,f)/8;J++)for(let q of cells.get(I*1e5+J)||[]){if(q[4])continue
+   let [x,z]=q,s=(c-a)*(z-b)-(d-b)*(x-a),t=(e-c)*(z-d)-(f-d)*(x-c),u=(a-e)*(z-f)-(b-f)*(x-e);q[4]=s>=0&&t>=0&&u>=0||s<=0&&t<=0&&u<=0}}
+ for(let list of cells.values())for(let [,,l,k,on] of list)if(!on)off.has(l)?off.get(l).add(k):off.set(l,new Set([k]))
+ return off}
+// Keeps the lines on the tar: a dash that leaves it goes, and of a solid line the part that does
+function onTheTar(lines,ground,x0,z0){
+ let off=leaving(lines,ground,x0,z0)
+ return lines.flatMap(l=>{
+  let gone=off.get(l);if(!gone)return [l]
+  let [x,z,r,len]=l,n=parts(l),best=[0,0];if(len===1.5||len===3)return []
+  for(let k=0;k<=n;k++)if(!gone.has(k)){let a=k;while(k<n&&!gone.has(k+1))k++;if(k-a>best[1]-best[0])best=[a,k]}
+  let [a,b]=best.map(k=>(k/n-.5)*len);return b-a<.6?[]:[[x+(a+b)/2*sin(r),z+(a+b)/2*cos(r),r,b-a,...l.slice(4)]]})}
+const laidHere=new WeakSet() // the lines that come from here, and not from a street modelled by hand
 CITY.lanes={
  tile(area,i,j,data){
   if(!data.marks)return
@@ -219,11 +246,12 @@ CITY.lanes={
    for(let l of c.lines){if(!inside_(l[0],l[1]))continue
     let q=mine.find(q=>l[7]>=q.from-.01&&l[7]<=q.to+.01);if(!q)continue
     let n=c.rows.indexOf(q),kind=l[6],on=k=>painted(q,k)||[n-1,n+1].some(m=>painted(c.rows[m],k)&&q.to-q.from<60)
-    if(kind===0?on('line'):kind===1?true:kind===7?!kerbed(l,data.curbs||[]):kind<4?on('edges'):on(kind===5?'left':'right'))lines.push(l.slice(0,6))}}
+    if(kind===0?on('line'):kind===1?true:kind===7?!kerbed(l,data.curbs||[]):kind<4?on('edges'):on(kind===5?'left':'right')){let m=l.slice(0,6);laidHere.add(m);lines.push(m)}}}
   data.marks=[...data.marks.filter(m=>!ours(m)),...lines]},
- clear(data){
+ clear(data,i,j){
   if(!data.marks)return
   let lane=m=>!m[6]&&(m[4]===.11&&!m[5]||m[5]===1&&m[4]<=.12),lines=data.marks.filter(lane),rest=data.marks.filter(m=>!lane(m))
+  if(data.ground?.[0])lines=[...lines.filter(l=>!laidHere.has(l)),...onTheTar(lines.filter(l=>laidHere.has(l)),data.ground[0],i*500,j*500)]
   // only those on their own side of the middle line stop
   rest=rest.map(b=>{let part=!b[6]&&across(b)&&b[4]>.28&&b[4]<.35&&half(b,lines);if(!part)return b;let [x,z,r,,...more]=b,m=(part[0]+part[1])/2;return [x+m*sin(r),z+m*cos(r),r,part[1]-part[0],...more]})
   let stop=([x,z,q])=>{let [mid,len]=CITY.stopSpan(q);return [x+mid*cos(q.r),z-mid*sin(q.r),q.r+PI/2,len,.3,0]}
@@ -232,6 +260,7 @@ CITY.lanes={
   for(let b of [...bars])if(b[4]===.12&&!bars.some(o=>o!==b&&o[4]===.12&&hypot(o[0]-b[0],o[1]-b[1])<3.5))for(let k of [-2.6,2.6])bars.push([b[0]+k*cos(b[2]),b[1]-k*sin(b[2]),...b.slice(2)]) // the other line of this crossing is in the next square
   for(let b of bars)lines=lines.flatMap(l=>hypot(l[0]-b[0],l[1]-b[1])<(l[3]+max(b[3],b[4]))/2+1?trim(l,b):[l])
   data.marks=[...rest,...lines]},
+ tar(l,data,i,j){return !data.ground?.[0]||(leaving([l],data.ground[0],i*500,j*500).get(l)?.size||0)<=parts(l)/4},
  core(paint,painted){
   if(!rows)network()
   let bars=bucket(12);for(let b of painted)if(b[4]>.25&&b[4]<.7){let m=max(b[3],b[4])/2+4;bars.add(b[0]-m,b[1]-m,b[0]+m,b[1]+m,b)}

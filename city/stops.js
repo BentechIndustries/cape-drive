@@ -189,6 +189,9 @@ CITY.layStops=(area,i,j,data)=>{
   if(!q.stop&&!q.through&&(q.light||q.yields))for(let m of lines)if(before(q,m))kept.add(m)
   if(q.area!==area||!q.stop||q.x<x0||q.x>=x0+500||q.z<z0||q.z>=z0+500||byHand(q))continue
   for(let n=0;n<12&&walked(crossings,q.x,q.z,q.r,q.w);n++)back(q,1) // the line and the lettering come before a crossing
+  // Where the tar is narrower than the table says, the line lies further back, and where the street has none at all there is no line.
+  let line=s=>{let [x,z,r]=spot(q.p,q.far+s),[mid,len]=CITY.stopSpan(q);return [x+mid*cos(r),z-mid*sin(r),r+PI/2,len,.3,0]},s=[0,1,2,3,4,5,6].find(s=>CITY.lanes.tar(line(s),data,i,j));if(s===undefined)continue
+  if(s)back(q,s)
   data.stops.push([q.x,q.z,q])}
  if(marks.length)data.marks=[...marks.filter(m=>!lines.includes(m)),...tidy(lines.filter(m=>kept.has(m)||!CITY.lightsAt(m[0],m[1],20)&&crossings.some(c=>{let dx=c[0]-m[0],dz=c[1]-m[1];return abs(dx*cos(m[2])-dz*sin(m[2]))<7&&abs(dx*sin(m[2])+dz*cos(m[2]))<m[3]/2+1&&(c[4]>.5||abs(cos(c[2]-m[2]))>.8)})),kept,crossings,data.stops,area)]}
 // The line of a stop, from side to side of the lanes of those who come: how far to the left of the middle of the street, and its length.

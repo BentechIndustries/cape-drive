@@ -1,7 +1,7 @@
 // Finds lines on the road that can't be right. Lane lines, centre lines and edge lines that cross each other or a zebra or
 // a stop line, lie on top of each other or closer together than a lane is wide, jump sideways, or stop for no reason. Stop
 // lines on the road that is crossed, on the crossing itself, across or behind each other, or with no junction or crossing
-// ahead. And zebra stripes on top of each other.
+// ahead. Zebra stripes on top of each other. And any of these on paving or grass instead of tar.
 //
 //   node tools/check_lines.js                       every street on the map, about a minute
 //   node tools/check_lines.js --at 5943,6682,150    only what lies within 150 m of a spot, in game metres; 60 m if no radius is given
@@ -18,6 +18,20 @@ function prepare(){
  const {abs,min,max,hypot,sin,cos,atan2,round,floor}=Math
  const tinted=c=>(c&255)<110 // yellow or red, not white
  const lines=[],curbs=[],add=(x,z,r,len,wid,yellow,from)=>lines.push({x,z,r,len,wid,yellow,from,s:sin(r),c:cos(r)})
+ // Which lines of a square leave the tar? off: how much of the line does, from 0 to 1. Only what lies inside the square counts, because the ground
+ // ends at its edge. Where two areas meet, the tar can be the other one's.
+ const squares=new Map() // by place: the lines, and the ground of every area there
+ function leaving({i,j,list,grounds}){
+  let at=new Map(),spots=[]
+  for(let l of list){let n=max(2,Math.ceil(l.len/.5)),mine=[]
+   for(let k=0;k<n;k++){let t=((k+.5)/n-.5)*l.len,x=l.x+t*l.s,z=l.z+t*l.c;if(x<i*500+.1||x>i*500+499.9||z<j*500+.1||z>j*500+499.9)continue
+    let q={x,z,l,on:false},c=floor(x/8)*1e4+floor(z/8);mine.push(q);spots.push(q);at.has(c)?at.get(c).push(q):at.set(c,[q])}
+   l.off=0;for(let q of mine)q.part=1/mine.length}
+  for(let [v,index] of grounds.flatMap(g=>[0,4,14].map(k=>g[k]||[[],[]]))) // tar, car parks and the concrete of the harbour
+   for(let n=0;n<index.length;n+=3){let [a,b,c]=[0,1,2].map(m=>[v[2*index[n+m]]/10,v[2*index[n+m]+1]/10]),side=(p,q,x,z)=>(q[0]-p[0])*(z-p[1])-(q[1]-p[1])*(x-p[0])
+    for(let X=floor(min(a[0],b[0],c[0])/8);X<=floor(max(a[0],b[0],c[0])/8);X++)for(let Z=floor(min(a[1],b[1],c[1])/8);Z<=floor(max(a[1],b[1],c[1])/8);Z++)for(let q of at.get(X*1e4+Z)||[]){if(q.on)continue
+     let u=side(a,b,q.x,q.z),w=side(b,c,q.x,q.z),e=side(c,a,q.x,q.z);q.on=u>=0&&w>=0&&e>=0||u<=0&&w<=0&&e<=0}}
+  for(let q of spots)if(!q.on)q.l.off+=q.part}
  // finished paint: six corners for each piece, which know where on their line they are
  function decode(o,from){
   let g=o.geometry.attributes,p=g.position?.array,m=g.mark?.array,lie=g.lie?.array,col=g.color?.array;if(!p||!m||!lie)return
@@ -29,14 +43,14 @@ function prepare(){
   let tile=CITY.tile,real=paintLine,area='';const reach=at?(at[2]||60)+60:0,had=new Set() // the game itself may be fetching some of the squares
   CITY.tile=(a,i,j,data)=>{
    let id=[a,i,j].join();tile(a,i,j,data);if(had.has(id))return;had.add(id)
-   for(let [x,z,r,l,w,c] of data.marks||[])add(x,z,r,l,w,c===1,a)
+   let first=lines.length;for(let [x,z,r,l,w,c] of data.marks||[])add(x,z,r,l,w,c===1,a)
    curbs.push(...data.curbs||[])
    let was=[bins,plaques];bins=new Map();plaques=new T.Group();area=a+', by hand'
    paintLine=(x,z,r,l,w,col)=>add(x,z,r,l,w,tinted(col),area)
-   try{for(let q of data.stops||[])CITY.stopLine(q[2]);for(let l of data.local||[])l[3]()}finally{[bins,plaques]=was;paintLine=real}
+   try{for(let q of data.stops||[])CITY.stopLine(q[2]);let id=i+','+j,q=squares.get(id);q||squares.set(id,q={i,j,list:[],grounds:[]});q.list.push(...lines.slice(first));q.grounds.push(data.ground);for(let l of data.local||[])l[3]()}finally{[bins,plaques]=was;paintLine=real}
    blocks.length=furniture.length=lights9.length=yardPlants.length=shopfronts.length=0;batches.clear();for(let k in signQuads)signQuads[k].length=0}
   for(let a of CITY.areas)await Promise.all(a.tiles.filter(([i,j])=>!at||at[0]>i*500-reach&&at[0]<i*500+500+reach&&at[1]>j*500-reach&&at[1]<j*500+500+reach).map(([i,j])=>new Promise(ok=>{let s=document.createElement('script');s.src=`city/${a.name}/${i}_${j}.js`;s.onload=s.onerror=()=>{s.remove();ok()};document.head.append(s)})))
-  CITY.tile=tile
+  CITY.tile=tile;for(let q of squares.values())leaving(q)
   if(decks){paintLine=(x,z,r,l,w,col)=>add(x,z,r,l,w,tinted(col),'freeway.js');try{for(let p of deckPieces)if(p[0].freeway)CITY.freeway.deck(p)}finally{paintLine=real}}
   return lines.length}
  window.wrongLines=at=>{
@@ -49,7 +63,7 @@ function prepare(){
   for(let l of lines){
    if(at&&hypot(l.x-at[0],l.z-at[1])>(at[2]||60)+40)continue
    let roads=roadCells.at(l.x,l.z).filter(s=>toRoad(s,l.x,l.z)<s.w/2+.3)
-   if(!roads.length)continue
+   if(!roads.length){if(l.wid===.11&&l.off>.25)tell('not on tar',l,l.x,l.z,round(l.off*100)+'%');continue} // on the island between two halves
    l.roads=roads
    if(l.wid>=(l.yellow?.095:.105)&&l.wid<.125&&!(l.wid===.12&&l.len>3&&!l.yellow)&&l.len>=.3&&roads.some(s=>abs(sin(s.r-l.r))<.3)){lane.push(l);l.solid=l.len!==1.5&&l.len!==3&&!l.dash}
    else if((l.wid>=.25&&l.wid<.7||l.wid===.12&&l.len>3))bars.push(l)}
@@ -57,6 +71,7 @@ function prepare(){
    lane.splice(lane.indexOf(l),1);let n=Math.ceil(l.len/8);for(let i=0;i<n;i++){let t=((i+.5)/n-.5)*l.len;lane.push({...l,x:l.x+t*l.s,z:l.z+t*l.c,len:l.len/n})}}
   for(let l of lane)put(grid,[l.x,l.z,l])
   const barGrid=new Map();for(let b of bars)put(barGrid,[b.x,b.z,b])
+  for(let l of [...lane,...bars])if(l.off>.25)tell('not on tar',l,l.x,l.z,round(l.off*100)+'%')
   // where two pieces cross: the places along both, from their middles
   const meet=(l,o)=>{let q=l.s*o.c-l.c*o.s;if(abs(q)<.02)return null;let dx=o.x-l.x,dz=o.z-l.z;return [(dx*o.c-dz*o.s)/q,(dx*l.c-dz*l.s)/q]}
   for(let l of lane){
