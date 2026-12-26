@@ -1,5 +1,5 @@
 'use strict'
-// An Easter egg: a wingsuit that somebody left on the roof of Cape Town Stadium, in front of the hatch.
+// An Easter egg: a wingsuit that somebody left on Signal Hill, beside the grass where the paragliders take off.
 // Nothing in the game says so before the player stands next to it. Whoever puts it on (E) keeps it, also the next time
 // they play. From then on Space in the air spreads the arms, wherever there is some air below: off a low roof for a
 // moment, off the stadium for a few seconds, off Lion's Head for more than a minute. The suit, its picture and its sounds are made here. How it flies is
@@ -238,9 +238,9 @@ helm.position.set(0,-.03,.05)
 const UPPER=.285,FORE=.262,THIGH=.405,SHIN=.395,SPAN=14,CHORD=8,TAIL=8
 const limbs=model(),side=i=>i?1:-1
 // how thick the arm and the leg are at each ring: how far along the first bone or, from 1 on, the second
-const ARM_=[[0,.088],[.25,.084],[.6,.070],[1,.060],[1.35,.057],[1.8,.047],[1.93,.049],[2,.040]],LEG_=[[0,.112],[.3,.104],[.7,.085],[1,.074],[1.4,.070],[1.85,.054],[2,.056]]
+const ARM_=[[-.22,.002],[-.14,.06],[0,.088],[.25,.084],[.6,.070],[1,.060],[1.35,.057],[1.8,.047],[1.93,.049],[2,.040]],LEG_=[[0,.112],[.3,.104],[.7,.085],[1,.074],[1.4,.070],[1.85,.054],[2,.056]]
 const parts=[0,1].map(i=>({
- arm:sheet(limbs,ARM_.length,AROUND+1,k=>k>5?SUN:CHAR,null,true),leg:sheet(limbs,LEG_.length,AROUND+1,k=>k>4?GREY:CHAR,null,true),boot:sheet(limbs,5,AROUND+1,k=>k>3?SUN:GREY,null,true),
+ arm:sheet(limbs,ARM_.length,AROUND+1,k=>k>7?SUN:CHAR,null,true),leg:sheet(limbs,LEG_.length,AROUND+1,k=>k>4?GREY:CHAR,null,true),boot:sheet(limbs,5,AROUND+1,k=>k>3?SUN:GREY,null,true),
  wing:[0,1].map(low=>sheet(limbs,SPAN+1,CHORD+1,()=>low?[.72,.72,.72]:[1,1,1],(a,b)=>[.5+side(i)*(.045+.455*a/SPAN),1-.76*b/CHORD],!!low===!!i))}))
 const tail=[0,1].map(low=>sheet(limbs,TAIL+1,CHORD+1,(a,b)=>{let k=Math.abs(a/TAIL*2-1),q=low?.72:1;return (b/CHORD>.55+.3*k&&b/CHORD<.80+.12*k?SUN:CHAR).map(v=>v*q)},null,!low))
 const sleeves=new T.Mesh(finish(limbs,true),cloth),spot=sleeves.geometry.attributes.position.array
@@ -268,17 +268,17 @@ function pose(o,near_){
  let up=o.chute?.full||0,out=ease(o.open)*(1-ease(up*2.2)),eyed=near_?eyes_(o):0,wing=out*(1-eyed),dive=Math.max(0,o.ctl)*(1-up),flare=Math.max(0,-o.ctl)*(1-up),t=hero.clock,V=o.V,brake=o.chute?.brake||0,bank=o.bank
  for(let i of [0,1]){
   let s=side(i),j=J[i],turn=clamp(-s*bank,-1,1) // the wing on the inside of a curve is drawn in a little
-  j.sh.set(s*.185,.0,.31);j.hip.set(s*.10,-.01,.82)
+  near_?j.sh.set(s*.20,-.07+.19*eyed,.18+.21*eyed):j.sh.set(s*.185,.0,.31);j.hip.set(s*.10,-.01,.82)
   // seen from the eyes the arms reach further forward, or they would never be in the picture
   let a=near_?1.0-.30*dive-.14*flare:.10-.62*dive+.14*flare;a-=.10*Math.max(0,-turn)
   let shiver=.004*Math.min(2,V/30)*sin(t*47+i*2),pull=clamp(brake+Math.max(0,-turn)*1.1,0,1)
-  j.wr.set(s*cos(a),-.05+.10*dive-(near_?.10:.16)*flare+.05*turn+shiver,-sin(a)).multiplyScalar(.525*out+.33*(1-out)).add(j.sh)
+  j.wr.set(s*cos(a),(near_?.10:-.05)+.10*dive-(near_?.10:.16)*flare+.05*turn+shiver,-sin(a)).multiplyScalar(.525*out+.33*(1-out)).add(j.sh)
   if(up)j.wr.lerp(a3.set(s*(near_?.36:.25),-.23,-.17+.30*pull),ease(up*1.6))
   bend(j.sh,j.wr,b3.set(s*.35*up,-.25-.3*up,-1+1.6*up),UPPER,FORE,j.el)
   let w=(.30-.23*dive+.05*flare)*(1-up)+.09*up,k=.02+.30*flare*(1-up)+(up?.10+.05*sin(t*1.7+i*1.3):0)
   j.an.set(s*sin(w),-k,cos(w)).multiplyScalar(.795).add(j.hip);bend(j.hip,j.an,b3.set(s*.25,-1,0),THIGH,SHIN,j.kn)
   j.toe.set(s*.05,-.35-.75*up,1-.75*up).normalize().multiplyScalar(.19).add(j.an)
-  let r=parts[i];limb(r.arm,ARM_,j.sh,j.el,j.wr,near_&&eyed<.9?.6:-1);limb(r.leg,LEG_,j.hip,j.kn,j.an)
+  let r=parts[i];limb(r.arm,ARM_,j.sh,j.el,j.wr);limb(r.leg,LEG_,j.hip,j.kn,j.an)
   a3.subVectors(j.toe,j.an);[[-.30,.045,.05],[0,.056,.056],[.45,.048,.04],[.95,.046,.03],[1.10,.002,.002]].forEach(([k,w,h],n)=>{lead.copy(j.an).addScaledVector(a3,k);ring(r.boot+n*(AROUND+1),lead,b3.copy(a3).normalize(),w,h)})
   // the wing: from the arm back to a line between the wrist and the knee, thick in front and thin behind
   for(let n=0;n<=SPAN;n++){
@@ -357,7 +357,7 @@ function drawFlight(dt){
  // the way the body lies: turned to the heading, tipped to the side as a whole under the parachute, and rolled about its own length in a curve
  me.position.set(person.x,hero.y+EYE,person.z)
  me.quaternion.setFromEuler(eul.set(0,o.heading,o.lean*up,'YXZ')).multiply(q1.setFromEuler(eul.set(lies(o),0,o.bank*(1-up)*(near_?.66:1),'XYZ')))
- pose(o,near_);helm.rotation.x=-clamp(o.nose,-.7,1.6)*.92;helm.visible=!near_;trunk.visible=!near_||eyes_(o)>.9;me.visible=true
+ pose(o,near_);helm.rotation.x=-clamp(o.nose,-.7,1.6)*.92;helm.visible=!near_;trunk.visible=!near_||eyes_(o)>.9;trunk.position.set(0,near_?.12:0,near_?.08:0);me.visible=true
  onfoot.body.root.scale.setScalar(1e-3);if(CITY.heroLook)CITY.heroLook.covered=true
  rods_(o,up)
  for(let i of [0,1]){
@@ -400,11 +400,13 @@ function drawSpecks(){
 // ================================================================ the view
 // From the eyes, or with C from behind. The view turns along with the flight. The mouse looks round freely, and a moment
 // after it rests the eyes come back to where the player is going.
+const LOOK=1.1 // how far the head turns to either side, or the player would look into their own back
 let seenYaw=0,seenPitch=0,wide=0,trail=null
 function camera(x,z){
  if(!on){trail=null;return glide.camera(x,z)}
  let o=on,up=o.chute?.full||0,eyed=eyes_(o),away=o.chute?ease(o.chute.t/1.1):0,eye=hero.y+EYE+hero.eye-hero.dip-hero.duck,fast=clamp((o.V-14)/40,0,1)*(1-up),f=1-up
  wide=near(wide,(13*o.open*f+11*fast),4,frameT);cam.fov+=wide;cam.updateProjectionMatrix()
+ if(!far)yaw=o.heading+clamp(angle(yaw-o.heading),-LOOK,LOOK)
  let t=hero.clock,low=height(),rush=clamp(1-low/26,0,1)*clamp((o.V-15)/20,0,1)*f,s=(.0012+.0045*fast*fast+.006*rush+.03*o.shake)*(o.open||0),jx=s*(sin(t*61)+.7*sin(t*97+1)),jy=s*(sin(t*71+2)+.6*sin(t*113))
  o.rush=rush
  if(far){
@@ -413,8 +415,8 @@ function camera(x,z){
   let c=cos(trail.down),X=x+sin(view)*trail.d*c,Z=z+cos(view)*trail.d*c,Y=eye+trail.rise-sin(trail.down)*trail.d
   cam.position.set(X,Math.max(Y,footing(X,Z)+.7),Z);cam.lookAt(x-sin(view)*2*f+jx*2,eye+.25+up*2.4+jy*2,z-cos(view)*2*f);cam.rotateZ(trail.bank*.22*f);return true}
  // a little behind the eyes, so that the arms and the front of the wings are in the picture. Looking down it goes back in front of the shoulders
- let nod=clamp(pitch+o.path*.62*f*ease(o.t/.7)+Math.max(0,o.nose-PI/2-.1)*.45*up+hero.jolt*.02,-1.5,1.5),k=ease(o.open)*f*(1-eyed)*ease((nod-o.path+1.05)/.6)*Math.max(0,cos(yaw-o.heading)),h=o.heading,cp=cos(lies(o)),sp=sin(lies(o))
- let back=.34*k,over=.15*k
+ let nod=clamp(pitch+o.path*.62*f*ease(o.t/.7)+Math.max(0,o.nose-PI/2-.1)*.45*up+hero.jolt*.02,-1.5+.45*up,1.5),k=ease(o.open)*f*(1-eyed),h=o.heading,cp=cos(lies(o)),sp=sin(lies(o))
+ let back=.14*k,over=.22*k
  cam.position.set(x+sin(h)*(back*cp+over*sp),eye-back*sp+over*cp,z+cos(h)*(back*cp+over*sp));o.tilt=nod-pitch;o.tip=o.bank*.5*f+o.lean*.4*up;cam.rotation.set(nod+jy,yaw+jx,o.tip+.006*sin(t*2.1)*o.open,'YXZ');return true}
 function level(dt){ // after a landing the wide and tilted view becomes the usual one in a moment, not at once
  wide=near(wide,0,6,dt);if(wide>.05&&walk&&!glide.flying){cam.fov+=wide;cam.updateProjectionMatrix()}
@@ -459,11 +461,12 @@ function zip(){ // pulled shut in one go: many small clicks, faster and higher
  let s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(2100,c.currentTime);f.frequency.linearRampToValueAtTime(4300,c.currentTime+.6);g.gain.value=.4*volume();s.connect(f).connect(g).connect(c.destination);s.start()}
 
 // ================================================================ where it lies
-// On the glass right in front of whoever climbs out of a hatch. There are two hatches, one on each long side, so the bag
-// waits at the nearer one. The strip of orange cloth on a pole next to it shows from the rest of the roof.
-const SPOTS=CITY.stadiumPlan.HATCH.map(({i,sp,end,g})=>{
- let q=CITY.stadiumPlan.spoke(i),d=end-2.7,s=1.9,[x,y,z]=sp(d,s,g(d)),rise=g(d+.5)-g(d-.5),up=V(-q.x*rise,1,-q.z*rise).normalize()
- return{x,y,z,up,out:Math.atan2(q.x,q.z),pole:sp(d-.3,s+1.1,g(d-.3))}}),SPOT={...SPOTS[0]}
+// Beside the grass where the paragliders take off on Signal Hill, on the side of the car park, so that whoever comes to
+// fly walks past it, and the slope to try it on is right there. The strip of orange cloth on a pole shows from the road.
+const SPOT=(()=>{
+ let {x,z,yaw:a,wide}=glide.sites.find(s=>s.id==='flysignal'),at=(r,f)=>{let X=x+cos(a)*r-sin(a)*f,Z=z-sin(a)*r-cos(a)*f;return[X,footing(X,Z),Z]}
+ let [X,y,Z]=at(wide/2+1.4,-11),dx=footing(X-.6,Z)-footing(X+.6,Z),dz=footing(X,Z-.6)-footing(X,Z+.6)
+ return{x:X,y,z:Z,up:V(dx/1.2,1,dz/1.2).normalize(),out:a,pole:at(wide/2+2.5,-11.6)}})()
 const beside=()=>!owned&&walk&&hero.grounded&&hypot(person.x-SPOT.x,person.z-SPOT.z)<2.2&&Math.abs(hero.y-SPOT.y)<2.1
 const left=(()=>{
  let g=new T.Group(),o=model(),box=(w,h,d,x,y,z,c,ry=0,rx=0)=>{let b=new T.BoxGeometry(w,h,d).rotateX(rx).rotateY(ry).translate(x,y,z),p=b.attributes.position,at=o.n;for(let i=0;i<p.count;i++){o.p.push(p.getX(i),p.getY(i),p.getZ(i));o.c.push(...c);o.uv.push(...PLAIN)}o.n+=p.count;for(let i of b.index.array)o.ix.push(at+i)}
@@ -489,11 +492,9 @@ const ribbon=(()=>{
  let n=12,g=new T.BufferGeometry(),ix=[];for(let i=0;i<n;i++)ix.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);g.setAttribute('position',new T.BufferAttribute(new Float32Array((n+1)*6),3).setUsage(T.DynamicDrawUsage));g.setIndex(ix)
  let m=scene(new T.Mesh(g,new T.MeshBasicMaterial({color:0xff5a0c,side:T.DoubleSide})));m.castShadow=false
  let stick=new T.Mesh(new T.CylinderGeometry(.012,.016,2.05,6).translate(0,1,0),new T.MeshLambertMaterial({color:0xb9bdbd}));dress(stick);stick.position.set(0,0,0);m.add(stick);return m})()
-function lay(spot){Object.assign(SPOT,spot);left.position.set(spot.x,spot.y,spot.z);left.quaternion.setFromUnitVectors(V(0,1,0),spot.up).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),spot.out+.35));ribbon.position.set(...spot.pole)}
-lay(SPOTS[0])
+left.position.set(SPOT.x,SPOT.y,SPOT.z);left.quaternion.setFromUnitVectors(V(0,1,0),SPOT.up).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),SPOT.out+.35));ribbon.position.set(...SPOT.pole)
 function drawSpot(x,z){
- let far_=q=>hypot(x-q.x,z-q.z),other=SPOTS.find(q=>q.x!==SPOT.x);if(far_(other)<far_(SPOT)-20)lay(other)
- let d=far_(SPOT);left.visible=d<150;left.userData.full.visible=!owned;ribbon.visible=d<420;if(!ribbon.visible||d>260)return
+ let d=hypot(x-SPOT.x,z-SPOT.z);left.visible=d<150;left.userData.full.visible=!owned;ribbon.visible=d<420;if(!ribbon.visible||d>260)return
  let a=ribbon.geometry.attributes.position,t=clock_,w=Math.atan2(glide.wind.x,glide.wind.z);for(let i=0;i<=12;i++){let u=i/12,s=u*1.5,sway=.16*u*sin(t*6.5-u*7)+.07*u*sin(t*11+u*5),X=sin(w)*s*.94+cos(w)*sway,Z=cos(w)*s*.94-sin(w)*sway,Y=1.98-.42*u*u+.05*u*sin(t*4.3-u*4);a.setXYZ(i*2,X,Y,Z);a.setXYZ(i*2+1,X,Y-.085,Z)}
  a.needsUpdate=true}
 let clock_=0
