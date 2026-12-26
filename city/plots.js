@@ -106,9 +106,9 @@ function side(s,q,n,col,uv,win,kind){ // a face that is turned round when its co
  let a=[0,1,2].map(i=>q[1][i]-q[0][i]),b=[0,1,2].map(i=>q[2][i]-q[0][i]),c=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
  if(c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0){q=[...q].reverse();uv=[...uv].reverse()}quad(s,q,n,col,uv,win,kind)}
 // a wall between two points that follows the ground, so its top is one line and its ends meet the next one exactly
-function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false,top=true,rise=false}={}){ // rise: its top is level, for a wall that goes up in steps
+function strip(a,b,y0,y1,t,col,type,{u=0,seed=.3,kind='trim',ends=false,top=true,rise=false,pales=0}={}){ // rise: its top is level, for a wall that goes up in steps
  let L=span(a,b);if(L<.02)return
- let n=[(b[1]-a[1])/L*t/2,-(b[0]-a[0])/L*t/2],g=[level(...a),level(...b)],high=Math.max(...g),P=(e,s,y)=>{let p=e?b:a,[x,z]=at(p[0]+s*n[0],p[1]+s*n[1]);return [x,(rise&&y>0?high:g[e])+y,z]},s=store(kind,...at(...mix(a,b,.5))),k=[type,seed,0,type===20?1:0],T9=[L+u,y1-y0]
+ let n=[(b[1]-a[1])/L*t/2,-(b[0]-a[0])/L*t/2],g=[level(...a),level(...b)],high=Math.max(...g),P=(e,s,y)=>{let p=e?b:a,[x,z]=at(p[0]+s*n[0],p[1]+s*n[1]);return [x,(rise&&y>0?high:g[e])+y,z]},s=store(kind,...at(...mix(a,b,.5))),k=[type,seed,0,type===20?1:-pales],T9=[L+u,y1-y0]
  let v0=kind==='rail'?0:y0,uv=[[u,v0],[u+L,v0],[u+L,v0+y1-y0],[u,v0+y1-y0]].map(q=>[...q,...T9])
  for(let e of t>.03?[1,-1]:[1]){let N=toWorld(n[0]*e*2/t,n[1]*e*2/t),q=[P(0,e,y0),P(1,e,y0),P(1,e,y1),P(0,e,y1)];side(s,q,[N[0],0,N[1]],col,uv,NOWIN,k)}
  if(t>.03){if(top)side(s,[P(0,1,y1),P(1,1,y1),P(1,-1,y1),P(0,-1,y1)],[0,1,0],col,[[u,5],[u+L,5],[u+L,5+t],[u,5+t]],NOWIN,k)
@@ -152,7 +152,7 @@ function stretch(a,b,kind,k={}){
   if(kind==='wall'){strip(p,q,-.35,h,t,paint,k.stone?25:k.brick?20:8,{...s,top:false});strip(p,q,h,h+.07,t+.12,C3(k.cap??PALE),13,s)}
   else if(kind==='panel')strip(p,q,-.35,h,t,paint,8,s)
   else if(kind==='hedge')strip(p,q,-.2,h-.12,t,paint,18,s)
-  else if(kind==='bars'){if(k.foot){strip(p,q,-.35,k.foot,.22,C3(k.wall??PALE).multiplyScalar(.92),k.brick?20:8,s)}strip(p,q,k.foot||.05,h,.01,paint,17,{u,seed,kind:'rail'})}
+  else if(kind==='bars'){if(k.foot){strip(p,q,-.35,k.foot,.22,C3(k.wall??PALE).multiplyScalar(.92),k.brick?20:8,s)}strip(p,q,k.foot||.05,h,.01,paint,17,{u,seed,kind:'rail',pales:k.pales})}
   else if(kind==='mesh')strip(p,q,.03,h,.01,paint,22,{u,seed,kind:'rail'})
   else if(kind==='fence')strip(p,q,.04,h,t,paint,k.type??21,s)
   else if(kind==='gate'){if(k.type===17||k.type===22)strip(p,q,.06,h,.01,paint,k.type,{u,seed,kind:'rail'});else strip(p,q,.06,h,t,paint,k.type??6,s)}
@@ -167,7 +167,7 @@ function stretch(a,b,kind,k={}){
  if(k.zap)wires(a,b,h+(k.zap===1?.06:k.zap))
  // posts along the way
  let every=k.piers??(kind==='panel'?1.6:kind==='bars'?2.4:kind==='mesh'?2.8:kind==='fence'&&!k.plain?2.4:0)
- if(every){let m=Math.max(1,Math.round(L/every));for(let i=1;i<m;i++){let p=mix(a,b,i/m);if(kind==='wall'||k.foot&&!k.slim)pillar(...p,h+.18,kind==='wall'?k.col:k.wall,.42,k.stone?25:k.brick?20:8);else if(kind==='panel'){let [x,z]=at(...p);block(store('trim',x,z),x,z,gnd(x,z)-.3,h+.36,.13,.16,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),paint,8,.4)}else{let [x,z]=at(...p);kind==='mesh'?pole(k.post??0x8b7d68,x,h/2+.05,z,k.post?.07:.11,h+.1,k.post?.07:.11):box((k.post??k.col)??0x23282a,x,h/2+.03,z,.07,h+.06,.07,0,along)}}}
+ if(every){let m=Math.max(1,Math.round(L/every));for(let i=1;i<m;i++){let p=mix(a,b,i/m);if(kind==='wall'||k.foot&&!k.slim)pillar(...p,h+.18,kind==='wall'?k.col:k.wall,.42,k.stone?25:k.brick?20:8);else if(kind==='panel'){let [x,z]=at(...p);block(store('trim',x,z),x,z,gnd(x,z)-.3,h+.36,.13,.16,...toWorld((b[1]-a[1])/L,-(b[0]-a[0])/L),paint,8,.4)}else{let [x,z]=at(...p);kind==='mesh'?pole(k.post??0x8b7d68,x,h/2+.05,z,k.post?.07:.11,h+.1,k.post?.07:.11):box((k.post??k.col)??0x23282a,x,h/2+.03,z,k.pales?.15:.07,h+.06,k.pales?.15:.07,0,along)}}}
  addWay(at(...a),at(...b),kind==='gate')
  furniture.push([...at(...a),...at(...b),Math.max(t,.1)/2,false])}
 // every corner gets a post as thick as what meets there, so no two runs can come apart
