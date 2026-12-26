@@ -607,7 +607,8 @@ function* closeOf(q){
  if(t.arrows){let o=CITY.drawArrows(t.arrows);o.geometry.boundingSphere=mid;group.add(o);yield}
  if(t.stops)work(()=>{for(let r of t.stops)CITY.stopLine(r[2]);let n=near.placed.length,{words,signs}=CITY.drawStops(t.stops.map(r=>r[2]),near);q.placed.push(...near.placed.slice(n));for(let o of [words,signs])if(o){o.geometry.boundingSphere=mid;group.add(o)}if(signs)topplingNames(signs)});yield
  let cover=(t.trees||[]).reduce((a,[,,,,w=5])=>a+PI*w*w/4,0)/HALF**2
- work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
+ work(()=>{for(let [x,z,k,c] of plants.splice(0))if(CITY.bushStays(x,z,cover)&&!CITY.wet(x,z,k*.6)&&!gateway(x,z,k*.6)&&!walled(x,z,k*.6)){q.grown.push([x,z]);if(walled(x,z,k*1.1))k*=.55; // its leaves reach 1.1 k out, and may not come through the wall
+  shape(c>.86?bloom:shrub,new T.Color().setScalar(.8+.3*c),x,k*.42,z,k*1.25,k,k*1.25,0,c*6)}});yield
  for(let k of ['trim','rail']){let o=yield* partMesh(parts.made[k]);if(o){group.add(o);CITY.noWideShadow.add(o)}}
  if(signs.p.length){let g=new T.BufferGeometry();for(let [k,v,n] of SIGN_PARTS)attribute(g,k,new Float32Array(signs[v]),n);g.computeBoundingSphere();let o=new T.Mesh(g,signMat);o.receiveShadow=true;group.add(o)}
  if(paint.v.length){let o=paintMesh(paint);o.geometry.boundingSphere=mid;group.add(o)}
