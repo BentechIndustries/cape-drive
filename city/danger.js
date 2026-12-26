@@ -15,11 +15,7 @@
 CITY.danger=(()=>{
 const {hero}=onfoot,fight=CITY.combat,chance=(a,b)=>a+Math.random()*(b-a),any=a=>a[Math.floor(Math.random()*a.length)]
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},turnTo=(from,to)=>Math.atan2(sin(to-from),cos(to-from))
-const me=()=>walk?person:pos,far=h=>{let p=me();return hypot(h.x-p.x,h.z-p.z)},tell=s=>CITY.response.tell(s),say=(h,kind)=>CITY.tempers.shout(h,WORDS[kind])
-const WORDS={
- rob:['Phone. Give me the phone.','Phone and wallet. Now.','Don’t shout. Just give the phone.','Where’s your phone? Give it here.'],quick:['Quick, quick!','Give it! I’m not asking again.','Come, come, come!'],gotit:['Let’s go!','Run!','Go, go, go!'],nothing:['Nothing? Voetsek!','You’ve got nothing? Get out of here!'],scared:['Leave it! Let’s go!','Somebody’s coming, go!'],
- corner:['Aweh.','Howzit, my bru.','Got a few rand for me, please?','Molo.','Sharp, sharp.'],warn:['Don’t walk here at night, hey.','Put that phone away, my friend.','They robbed someone here just now. Be careful.','Careful on this road, please.'],
- snatch:['My phone! Stop him!','Stop him! He took my phone!','Help! Thief!'],thanks:['Thank you! Thank you so much!','Enkosi! You got my phone back!','Baie dankie, hey!']}
+const me=()=>walk?person:pos,far=h=>{let p=me();return hypot(h.x-p.x,h.z-p.z)},tell=s=>CITY.response.tell(s),say=(h,words)=>CITY.tempers.shout(h,words)
 let clock=0
 
 // ---------------------------------------------------------------- how dangerous

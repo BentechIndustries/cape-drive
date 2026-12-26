@@ -14,7 +14,7 @@ const OWN=.29 // the player's own steps at a run. SOFT_STEPS in index.html has w
 const FLOOR=3 // up and down counts this many times over, because there is a floor in between
 const IN_CAR=.4
 // how many metres away the player's moves can be heard. A landing depends on how hard it is, up to twice this
-const REACH={run:13,wallrun:12,walk:4.5,crouch:1.2,jump:5,slide:9,roll:8,land:10,climb:2.5,scuff:4}
+const REACH={run:13,wallrun:12,walk:4.5,crouch:1.2,jump:5,slide:9,roll:8,land:10,climb:2.5,scuff:4,shot:75}
 const ON={paving:1,grass:.8,grit:1.25},WET=1.4
 
 // ---- playing them
