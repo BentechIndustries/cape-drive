@@ -98,9 +98,9 @@ const MOVES={
    hands:null,sounds:[[mid,'run',2],[down+.06,'run',2]]}},
  // a hand on it, the other foot on top, and through between the two
  vault({e,f,top,low,s,H,q,feet:[A,B],side,k}){
-  let m=(e+f)/2,up=Math.max(top+.36*k,H+.12),a=.14*q,b=.4*q,c=.57*q,d=c+fallTime(up+.05-low-H*.84)*.95,T=d+.26*q,step_=Math.min(top,.98*k)<top?top:top
+  let m=(e+f)/2,up=Math.max(top+.36*k,H+.12),a=.14*q,b=.4*q,c=.57*q,d=c+fallTime(up+.05-low-H*.84)*.95,T=d+.26*q
   return {T,hips:[[0,0,H,.12,0,0,.4],[a,Math.max(.04,e*.35),H-.09*k,.26,0,0,.45],[b,Math.max(e-.04,.06),up,.44,.2,.12,.5],[c,m+.06,up+.05,.46,.24,.2,.55],[(c+d)/2,f+.27,low+H*.84+(up+.05-low-H*.84)*.72,.36,.12,.14,.6],[d,f+.46,low+H*.83,.32,0,.05,.5],[T,s,low+H*.98,.1,0,0,.05]],
-   feet:[[[0,...A],[a*1.2,A[0],0,A[2],-.2,0],[b*1.04,m,step_+.02,side*.2,.1,.5],[c+.03*q,m+.02,step_,side*.2,-.35,.4],[(c+d)/2+.04,f+.4,low+(top-low)*.55,side*.16,-.4,.2],[d+.06,f+.72,low,side*.12,.1,0],[T,f+.72,low,side*.12,0,0]],
+   feet:[[[0,...A],[a*1.2,A[0],0,A[2],-.2,0],[b*1.04,m,top+.02,side*.2,.1,.5],[c+.03*q,m+.02,top,side*.2,-.35,.4],[(c+d)/2+.04,f+.4,low+(top-low)*.55,side*.16,-.4,.2],[d+.06,f+.72,low,side*.12,.1,0],[T,f+.72,low,side*.12,0,0]],
     [[0,...B],[a*1.5,B[0],0,B[2],-.4,0],[b*.98,e-.1,top*.72,-side*.06,-.6,0],[c,m+.06,top+.2,-side*.04,-.1,0],[(c+d)/2,f+.42,low+(top+.12-low)*.5,-side*.08,.15,0],[d,f+.5,low,-side*.1,.1,0],[T,f+.5,low,-side*.1,-.1,0]]],
    hands:[null,[[0,0,e*.6,top*.8,-side*.3],[a*1.7,1,m,top,-side*.34],[c+.06*q,1,m,top,-side*.34],[(c+d)/2+.03,0,f+.1,top*.9,-side*.36]]],
    sounds:[[a*1.1,'jump',1],[a*1.7,'climb',3],[d,'land',2+2*Math.max(0,top-low)]]}},
