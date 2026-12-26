@@ -403,9 +403,8 @@ const land=new Float32Array(HW*HN)
  for(let k=0;k<land.length;k++)land[k]=Math.max(0,land[k]-.9)
  CITY.raiseLand(land,HW) // the wider city brings measured heights and blends them in
 }
-const TABLE=CITY.table,TX=TABLE.x+(TABLE.w-1)*3.5,TZ=TABLE.z+(TABLE.n-1)*3.5
 function townGnd(x,z){
- if(z>=TABLE.z&&x>=TABLE.x&&x<=TX&&z<=TZ)return CITY.tableAt(x,z)
+ let y=CITY.tableAt(x,z);if(y===y)return y // a mountain with finer ground
  let u=clamp((x-HX)/HC,0,HW-1.001),v=clamp((z-HZ)/HC,0,HN-1.001),i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,k=j*HW+i
  return (land[k]*(1-f)+land[k+1]*f)*(1-g)+(land[k+HW]*(1-f)+land[k+HW+1]*f)*g}
 // ---------------------------------------------------------------- Lion's Head

@@ -11,9 +11,8 @@ const HIDDEN=-4 // land lower than this lies under the sea
 
 // ---------------------------------------------------------------- heights
 const place=(k,n)=>k<0?0:k>n-1?n-1:k
-const top=CITY.table,TI=(top.x-HX)/FINE,TJ=(top.z-HZ)/FINE
 function height(u,v){ // at a point of the finest grid
- if(u>=TI&&v>=TJ&&u<TI+top.w&&v<TJ+top.n)return top.h[(v-TJ)*top.w+u-TI]/50-20
+ for(let t of CITY.fine){let i=u-t.i,j=v-t.j;if(i>=0&&j>=0&&i<t.w&&j<t.n)return t.h[j*t.w+i]/50-20}
  let i=u>>2,j=v>>2,f=(u&3)/4,g=(v&3)/4,a=place(i,HW),b=place(i+1,HW),c=place(j,HN)*HW,d=place(j+1,HN)*HW
  return (land[c+a]*(1-f)+land[c+b]*f)*(1-g)+(land[d+a]*(1-f)+land[d+b]*f)*g}
 // does something else draw the ground here?
