@@ -156,8 +156,8 @@ def main():
     # the port beyond the fence, as ground, streets and plain blocks
     tall = gp.heights(base['building'])
     inland = Polygon([(4480, 230), (4640, 330), (5108, 590), (6214, 575), (6873, 560), (7473, 480), (7100, 105), (7413, -190), (7793, -590), (8036, -790), (8400, -1300), (8400, -2700), (4480, -2700)]).buffer(0).intersection(SCENERY)
-    far = inland.difference(sea)
     from city import AREAS  # these draw their own buildings
+    island = Polygon(AREAS['paarden']).buffer(0); far = inland.difference(sea).difference(island)   # Paarden Eiland draws its own ground
     drawn = shapely.union_all([Polygon(AREAS[k]).buffer(0) for k in ('port', 'railway')])
     blocks = []
     for x in base['building']:

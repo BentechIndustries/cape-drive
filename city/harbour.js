@@ -2,15 +2,14 @@
 // Outlines come from HARBOUR (tools/waterfront.py). Streets and ordinary buildings come with the city tiles.
 // Everything here stands at its own height, so nothing passes through onLand().
 (()=>{
-const H=HARBOUR
+const H=HARBOUR,PORT_X=6960
 CITY.sealLanding.before(H)
-// The real shore goes on to the north-east from here. The island of the game ends at the mouth of the Black River, on
-// this line, with rocks under the edge.
-const off=([x,z])=>110*(z+960)-155*(x-7990),cutOff=p=>p.flatMap((a,i)=>{let b=p[(i+1)%p.length],s=off(a),t=off(b),k=s/(s-t);return [...s>0?[a]:[],...s>0!==t>0?[[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]]:[]]})
-H.quays=H.quays.map(([kind,line])=>[kind,line.filter(q=>off(q)>0)]).filter(q=>q[1].length>1);H.quays.push([1,[[8096,-812],[8026,-910]]])
-const LEVEL=water.geometry.attributes.position.getY(0),PORT_X=6960,PORT_Y=0
-// quay level: the land, and flat ground once the working port begins
-const top=(x,z)=>{let k=clamp((x-PORT_X)/160,0,1);return k<1?townGnd(x,z)*(1-k)+PORT_Y*k:PORT_Y}
+// The real shore goes on to the north-east from here. The island of the game ends at the mouth of the Salt River, on this
+// line, where the beach of Paarden Eiland takes over from the rocks.
+const off=([x,z])=>8040-x,cutOff=p=>p.flatMap((a,i)=>{let b=p[(i+1)%p.length],s=off(a),t=off(b),k=s/(s-t);return [...s>0?[a]:[],...s>0!==t>0?[[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]]:[]]})
+H.quays=H.quays.map(([kind,line])=>[kind,line.filter(q=>off(q)>0&&(q[0]<PORT_X||q[1]>-925))]).filter(q=>q[1].length>1)
+const LEVEL=water.geometry.attributes.position.getY(0),PORT_Y=0
+const top=(x,z)=>townGnd(x,z) // quay level
 const inSea=(x,z)=>H.sea.some(p=>inside(x,z,p[0])&&!p.slice(1).some(h=>inside(x,z,h)))
 const list=(v,n)=>new T.Float32BufferAttribute(v,n)
 const still=(o,cast=true)=>{o.userData.still=true;o.castShadow=cast;o.receiveShadow=true;S.add(o);return o}

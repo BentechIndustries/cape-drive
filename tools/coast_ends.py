@@ -9,7 +9,7 @@ from shapely.geometry import LineString, Point
 # x, z and radius of the turning circle at the end of each main road
 TURNS = {'east': [
     (8962, -106, 13),   # Koeberg Road, north end
-    (9058, -50, 14), (8520, -56, 12),  # Section Street
+    (9058, -50, 14),    # Section Street
     (9045, 141, 47),    # the N1, with the ramps between it and the M5
     (8838, 574, 13),    # Koeberg Road, south end
     (8610, 927, 13),    # Voortrekker Road
@@ -21,10 +21,10 @@ TURNS = {'east': [
     (10150, 6275, 10),  # Kromboom Road
     (9893, 7629, 10),   # Imam Haron Road
     (9897, 8055, 14),   # Doncaster Road
-]}
+], 'paarden': [(8083, -807, 14)]}  # Marine Drive
 # Streets that would only lead to another cut street
 WITHOUT = {'east': ('Royal Road', 'Glamis Close', 'Koeberg Service Road', 'Basson Street', 'Coronation Road', 'Chapel Street', 'Green Street', 'Camp Road',
-                    'Golf Park Road', 'Eastman Road', 'Upper Camp Road', 'Ndoi Street', 'Kings Road', 'Louis Glassman Road', 'Lowestoft Street', 'Transvaal Street', 'Princess Alice Avenue', 'Rosedon Road')}
+                    'Golf Park Road', 'Eastman Road', 'Upper Camp Road', 'Ndoi Street', 'Kings Road', 'Princess Alice Avenue', 'Rosedon Road')}
 # A street of our own, where the real one is cut: Beach Road still reaches Koeberg Road
 LINKS = {'east': [('Royal Road', 7, [(8747, 631), (8785, 623), (8808, 606), (8826, 580)], 1),
                   ('', 10, [(9034.8, 87.7), (9049, 86.2), (9061.5, 90.6), (9068.5, 100.3)], 1)]}  # and the N1 to its circle
@@ -43,6 +43,7 @@ def beyond(name, ring):
     """The beach and the sea past those ends, which no area draws."""
     from shapely.geometry import box
     keep = land(name, ring); x0, z0, x1, z1 = keep.bounds
+    if name == 'paarden': return box(SEAM_WEST, z0 - 999, x1 + 999, -99).difference(keep.buffer(6))
     side = [box(EAST_OF(z + 5), z, x1 + 999, z + 10) for z in range(int(z0) - 400, int(z1), 10) if EAST_OF(z + 5) < 1e8]
     return shapely.union_all(side).difference(keep.buffer(6))
 
@@ -52,16 +53,16 @@ def cut(name, ring, R, D):
     from city import lines, pts
     keep, discs = land(name, ring), [Point(x, z).buffer(r, quad_segs=12) for x, z, r in TURNS[name]]
     inside = keep.difference(shapely.union_all(discs))
-    streets = [[r[0], r[1], q, *r[3:]] for r in R if r[0] not in WITHOUT[name] for q in lines(LineString(r[2]).intersection(inside)) if q.length > 1]
+    streets = [[r[0], r[1], q, *r[3:]] for r in R if r[0] not in WITHOUT.get(name, ()) for q in lines(LineString(r[2]).intersection(inside)) if q.length > 1]
     spans = [[w, q] for w, p in D for q in lines(LineString(p).intersection(inside)) if q.length > 4]
-    streets += [[n, w, q, way, 0, 'residential'] for n, w, p, way in LINKS[name] for q in lines(LineString(p).intersection(inside))]
+    streets += [[n, w, q, way, 0, 'residential'] for n, w, p, way in LINKS.get(name, ()) for q in lines(LineString(p).intersection(inside))]
     loose = lambda p: p.distance(keep.boundary) < .6 and min(d.distance(p) for d in discs) > 1
     while True:  # take away whatever ends at the coast without a circle, back to the last corner
         met = [s[2] for s in streets] + [s[1] for s in spans]; tree = shapely.STRtree(met)
         def bad(l):
             for k in (0, -1):
                 p = Point(l.coords[k])
-                if loose(p) and p.x > EAST_OF(p.y): return True
+                if loose(p) and at_coast(name, p.x, p.y): return True
             return False
         gone = [i for i, l in enumerate(met) if bad(l)]
         if not gone: break
@@ -93,10 +94,18 @@ def cut(name, ring, R, D):
     lost = [(s[0], [round(v) for v in s[2].coords[0]], round(s[2].length)) for i, s in enumerate(streets) if i not in seen]
     print('      not joined to the rest:', lost)
     n = len(streets)
-    return ([[s[0], s[1], pts(s[2].coords), *s[3:]] for i, s in enumerate(streets) if i in seen or s[0] and s[2].coords[0][0] < EAST_OF(s[2].coords[0][1])],
+    return ([[s[0], s[1], pts(s[2].coords), *s[3:]] for i, s in enumerate(streets) if i in seen or s[0] and not at_coast(name, *s[2].coords[0])],
             [[w, pts(q.coords)] for i, (w, q) in enumerate(spans) if n + i in seen])
 
 
 def EAST_OF(z):
     """West of this the edge of the area is a seam with another suburb, not the coast."""
     return 8520 if z < 1000 else 8560 if z < 1700 else 8800 if z < 2700 else 9200 if z < 3700 else 9600 if z < 8110 else 1e9
+
+
+SEAM_WEST = 6960  # where Paarden Eiland meets the harbour
+
+
+def at_coast(name, x, z):
+    """Is the edge of the area the coast here, and not a seam with another suburb?"""
+    return x > SEAM_WEST + 40 and z < -99 if name == 'paarden' else x > EAST_OF(z)

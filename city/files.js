@@ -31,6 +31,7 @@ newlands-cricket
 railway
 signal
 east
+paarden
 // streets and homes built by hand, and what plots, walls and pavements are made with
 spencer-road
 plots
@@ -65,11 +66,13 @@ bakoven-land
 llandudno-land
 victoria-land
 east-land
+paarden-land
 houtbay-land
 houtbay-harbour-data
 ground
 // names, places, shops and how the buildings of the tables look
 rails
+paarden-data
 newlands-rugby
 station
 parade
@@ -100,6 +103,7 @@ claremont-main
 vineyard-road
 riverlands
 m5-places
+paarden-places
 kingsbury
 // what drives and where it stops
 taxis
@@ -119,7 +123,7 @@ islands
 freeway
 city
 lions-head
-near 3700 480 8460 8190: rail-fences-data rail-buildings-data rail-buildings trains rail-fences
+near 3700 -920 8460 8190: rail-fences-data rail-buildings-data rail-buildings trains rail-fences
 // places built by hand. A big landmark needs a line with "near"
 water
 ponds
