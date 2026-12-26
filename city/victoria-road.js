@@ -176,11 +176,11 @@ const mouths=[] // of side streets: metres along, side, half as wide as the mout
 const owns=(area,i,j)=>['victoria','houtbay','llandudno','bakoven'].find(n=>CITY.areas.some(a=>a.name===n&&a.tiles.some(t=>t[0]===i&&t[1]===j)))===area
 CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
  if(!AREAS.includes(area))return
- let old=([x,z,r,l,w])=>{let n=near(x,z);if(!n||!mine(n[0]))return false
+ let old=([x,z,r,l,w,c,hand])=>{let n=near(x,z);if(!n||!mine(n[0]))return false
   let far=Math.abs(n[1]),along=Math.abs(Math.sin(r-heading(n[0])))<.3;if(n[0]>6165&&n[0]<6885&&far<(along?14:8))return true
-  return (l===4.05||l===3&&w===.11)&&far<8&&along}
+  return (l===4.05||l===3&&w===.11||!hand&&(c?w<=.12:w===.11))&&far<8&&along} // the last ones come from city/lanes.js
  data.marks=(data.marks||[]).filter(m=>!old(m))
- if(owns(area,i,j))data.marks.push(...marks.get(i+'_'+j)||[])})
+ if(owns(area,i,j))data.marks.push(...(marks.get(i+'_'+j)||[]).map(m=>[...m,1]))}) // the 1 says that a line was drawn by hand
 
 // whether there is a kerb, and whether there is anything at all beside the tar
 const open=(s,side)=>mouths.some(m=>m[1]===side&&Math.abs(s-m[0])<m[2]+1.5)||LEVEL.some(([a,b,k])=>k===side&&s>a&&s<b),kerbless=(s,side)=>open(s,side)||NOKERB.some(([a,b,k])=>k===side&&s>a&&s<b)
