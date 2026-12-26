@@ -72,7 +72,7 @@ CITY.road=st=>{
   data.marks=(data.marks||[]).filter(q=>!on(q[0],q[1],.5));data.cars=(data.cars||[]).filter(q=>!on(q[0],q[1],.3));if(data.trees)data.trees=data.trees.filter(q=>!on(q[0],q[1],.6))
   // a garden wall that loses its front loses its sides too: the last number is the same for all pieces round one house
   if(data.walls){let beside=([x,z,r],far)=>{if(!st.near(x,z))return false;let [s,d]=st.along(x,z);return s>=from&&s<=to&&Math.abs(d)<far&&(far>9||Math.abs(Math.sin(r-st.turn(s)))<.5)},fronts=new Set(data.walls.filter(w=>beside(w,9)).map(w=>w[4]));data.walls=data.walls.filter(w=>!(beside(w,9)||fronts.has(w[4])&&beside(w,45)))}
-  let line=(s,d,r,l,w,c=0)=>{let [x,z]=place(s,d);if(own(x,z))data.marks.push([x,z,st.turn(s)+r,l,w,c])}
+  let line=(s,d,r,l,w,c=0)=>{let [x,z]=place(s,d);if(own(x,z))data.marks.push([x,z,st.turn(s)+r,l,w,c,1])} // the 1 says that a line was drawn by hand, see city/lanes.js
   for(let [kind,...v] of st.paint||[])PAINT_[kind](line,...v)
   for(let [side,a,b,share=.88,ahead] of st.bays||[]){
    let n=Math.max(1,Math.round((b-a)/BAY)),L=(b-a)/n,inner=s=>side*(st.kerb(s,side)-2.15)
