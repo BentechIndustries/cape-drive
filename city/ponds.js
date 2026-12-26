@@ -68,7 +68,8 @@ still.onBeforeCompile=s=>{
   float far=length(cameraPosition-vAt),e=.14,k=.3/(1.+far*.045);vec2 w=vAt.xz,a=w*1.1+vec2(clockT*.35,clockT*.2),b=w*3.1-vec2(clockT*.3,clockT*.55);
   float n0=vn(a)+.4*vn(b),nx=vn(a+vec2(e*1.1,0.))+.4*vn(b+vec2(e*3.1,0.)),nz=vn(a+vec2(0.,e*1.1))+.4*vn(b+vec2(0.,e*3.1));
   k*=.35+.65*smoothstep(.3,.62,fbm(w*.045+clockT*.03));
-  normal=normalize((viewMatrix*vec4(normalize(vec3((n0-nx)*k,e*2.,(n0-nz)*k)),0.)).xyz);`)}
+  normal=normalize((viewMatrix*vec4(normalize(vec3((n0-nx)*k,e*2.,(n0-nz)*k)),0.)).xyz);`)
+ CITY.look.mirror(s,'vMirror')}
 
 // ---------------------------------------------------------------- pieces
 // A surface of rings that share their corners, so that it is shaded evenly. ring(): one line of corners at a height.
