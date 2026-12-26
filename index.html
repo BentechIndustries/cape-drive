@@ -3403,10 +3403,17 @@ function kit(){
   twice(name,color,p,n,index,both)}
  function rod(name,color,points,r,both=false,n=8){
   let g=new T.TubeGeometry(points.length>2?new T.CatmullRomCurve3(points.map(q=>new T.Vector3(...q))):new T.LineCurve3(...points.map(q=>new T.Vector3(...q))),points.length>2?points.length*6:1,r,n);solid(name,color,g,0,0,0,0,0,0,both)}
- function build(group,materials){
+ // door: a kit with what is on the right front door. The left one gets the same, turned round. Its triangles go to the ends of
+ // the mesh, left first and right last, so that a door which opens can be drawn by itself: see city/own-doors.js
+ function build(group,materials,door){
+  if(door)for(let name in door.bins)pile(name)
   for(let [name,b] of Object.entries(bins)){
+   let d=door?.bins[name],index=b.i,parts
+   if(d){let at=b.p.length/3,n=d.p.length/3,over=l=>l.map((v,i)=>i%3?v:-v),left=[];for(let i=0;i<d.i.length;i+=3)left.push(at+d.i[i],at+d.i[i+2],at+d.i[i+1])
+    for(let [k,l] of [['p',over(d.p)],['n',over(d.n)],['c',d.c],['t',d.t]])b[k]=[...b[k],...l,...d[k]]
+    index=[...left,...b.i,...d.i.map(i=>at+n+i)];parts=[['left',0,left.length],['body',left.length,b.i.length],['right',left.length+b.i.length,left.length]]}
    let g=new T.BufferGeometry();for(let [k,a,s] of [['position',b.p,3],['normal',b.n,3],['color',b.c,3],['uv',b.t,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,s))
-   g.setIndex(b.i);let o=new T.Mesh(g,materials[name]);o.castShadow=name!=='glass'&&name!=='lens';o.receiveShadow=true;group.add(o)
+   g.setIndex(index);if(parts)g.userData.parts=parts;let o=new T.Mesh(g,materials[name]);o.castShadow=name!=='glass'&&name!=='lens';o.receiveShadow=true;group.add(o)
    if(name==='paint'){let lining=new T.Mesh(g,materials.lining);lining.receiveShadow=true;group.add(lining)}}}
  return {bins,add,twice,skin,solid,ribbon,rod,build}}
 function block3(w,h,d,r){
@@ -5054,22 +5061,22 @@ function enter(returnToGolf=false){
 if(CITY.glide?.key(returnToGolf))return
 if(CITY.carjack?.enter(returnToGolf))return
 if(CITY.bail?.out(returnToGolf))return // out of the moving car, city/bailout.js
-if(returnToGolf)mall?.leave();else if(!CITY.garage?.boarding&&mall?.use())return
-if(walk&&returnToGolf)CITY.garage?.golfAgain();else if(walk&&!canEnter()&&!CITY.garage?.boarding)return
+if(returnToGolf){mall?.leave();CITY.board?.stop()}else if(!CITY.garage?.boarding&&mall?.use())return
+if(walk&&returnToGolf)CITY.garage?.golfAgain();else if(walk&&!CITY.garage?.boarding&&(!canEnter()||CITY.board?.approach()))return
 stopHorn();jumpLatch=!!keys[' '];measured=carVX=carVZ=vx=vz=vy=stride=gait=0;followYaw=travel=a;zoom=1
 
 if(walk){
  if(returnToGolf){keys={};pitch=lookHold=0;onfoot.clearCheckpoint()}
- slideSounds.stop();walk=false;document.exitPointerLock?.();cam.position.copy(pos).add(new T.Vector3(8*Math.sin(a),3,8*Math.cos(a)))}
-else{let safe=false;aloft=ride.y
-// beside the doors, then beside the car further along, then behind it and in front: metres to the right and backwards
-let [W,L]=ours.half,spots=[0,1,-1,1.8,-1.8].flatMap(l=>[.86,-.86,.43,-.43].map(d=>[d+Math.sign(d)*W,l]))
+ slideSounds.stop();walk=false;document.exitPointerLock?.();cam.position.copy(pos).add(new T.Vector3(8*Math.sin(a),3,8*Math.cos(a)));if(!returnToGolf&&!CITY.garage?.boarding)CITY.board?.getIn()}
+else{let safe=false,by=0;aloft=ride.y
+// by a door, then beside the car further along, then behind it and in front: metres to the right and backwards
+let [W,L]=ours.half,spots=[...CITY.board?.spots()||[],...[0,1,-1,1.8,-1.8].flatMap(l=>[.86,-.86,.43,-.43].map(d=>[d+Math.sign(d)*W,l]))]
 for(let l of [L+.6,-L-.6])for(let s of [0,.6,-.6])spots.push([s,l])
-for(let [s,l] of spots){
+for(let [s,l,door=0] of spots){
 let x=pos.x+s*Math.cos(a)+l*Math.sin(a),z=pos.z-s*Math.sin(a)+l*Math.cos(a)
-if(onfoot.inBounds(x,z)&&freeWalk(x,z)&&clearPath(pos.x,pos.z,x,z,.16)==1){person.set(x,0,z);safe=true;break}}
+if(onfoot.inBounds(x,z)&&freeWalk(x,z)&&clearPath(pos.x,pos.z,x,z,.16)==1){person.set(x,0,z);safe=true;by=door;break}}
 aloft=GROUNDED;if(!safe){CITY.garage?.say('There is no room to get out here. Drive on a little.');return}
-onfoot.clearCheckpoint();onfoot.hero.y=ride.y;walk=true;boost=slip=sideways=0;if(!CITY.bail?.coast())v=0;lastTrack=null;yaw=a;pitch=0}
+onfoot.clearCheckpoint();onfoot.hero.y=ride.y;walk=true;boost=slip=sideways=0;if(!CITY.bail?.coast())v=0;lastTrack=null;yaw=a;pitch=0;if(!returnToGolf)CITY.board?.getOut(by)}
 steeringVelocity=steer=orbit=0;intro=0}
 exitCar.onclick=()=>enter(true)
 onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(mall?.mapKey(k,e))return;if(atlasOpen){atlasKey(k,e);return}
@@ -5421,7 +5428,7 @@ function sampleGolf(){
  let top=golfShape.top=new Array(G_X*G_Z).fill(0),inv=new T.Matrix4(),m=new T.Matrix4(),v=new T.Vector3()
  car.updateMatrixWorld(true);inv.copy(car.matrixWorld).invert()
  let look=o=>{
-  if(!o.visible||o===shadow||o===driver)return
+  if(!o.visible||o===shadow||o===driver||o.userData.solid===false)return // nor a door that stands open
   o.children.forEach(look);if(!o.isMesh)return
   let a=o.geometry.attributes.position,ix=o.geometry.index,n=ix?ix.count:a.count,t=new Float32Array(a.count*3);m.multiplyMatrices(inv,o.matrixWorld)
   // corners in steps of the sampling grid, then the highest point over each grid node
@@ -7005,6 +7012,7 @@ function physics(dt){as(walk?onfoot.hero.y:ride.y,()=>advance(dt))}
 function advance(dt){
 let up=keys.w||keys.arrowup,down=keys.s||keys.arrowdown,brake=keys[' '],left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright
 if(walk){onfoot.step(dt,up,down,brake);return}
+if(CITY.board?.holds){up=down=left=right=false;brake=true} // still getting in
 let speedIn=Math.abs(v),f=Number(!!up)-Number(!!down),stopping=f*v<0
 // Adapted to Table's Edge's coordinate convention from vltansky/zp handling.ts.
 // The Golf is a Mk1 with front drive and a 2.40 m wheelbase; `ours` has the numbers of each car. All longitudinal speeds in metres/second.
@@ -7118,15 +7126,15 @@ function draw(now){
  let elapsed=CITY.flow.tick(clock.getDelta(),now),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
  if(mall?.on){mall.frame(elapsed,dt);requestAnimationFrame(draw);return}
  if(!paused){
-  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.police?.step(dt);CITY.stadiumGuards?.step(dt);CITY.patrol?.plan();CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.parkour?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
+  keepHours(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.tempers?.step(dt);driveCity(dt,walk?person.x:pos.x,walk?person.z:pos.z);CITY.response?.step(dt);CITY.police?.step(dt);CITY.stadiumGuards?.step(dt);CITY.patrol?.plan();CITY.riders?.step(dt);CITY.carjack?.step(dt);CITY.bail?.step(dt);CITY.garage?.step(dt);CITY.board?.step(dt);CITY.passenger?.step(dt);CITY.mugging?.step(dt);CITY.guards?.step(dt);CITY.chasers?.step(dt);CITY.parkour?.step(dt);CITY.trainStep?.(dt,walk?person.x:pos.x,walk?person.z:pos.z);as(onfoot.hero.y,onfoot.goAlong);fadeRubber(elapsed)
   let count=Math.ceil(dt*180)
   for(let i=0;i<count;i++)physics(dt/count)
   CITY.combat?.step(dt);CITY.plates?.step();crowdStep(dt)
   exhaust(dt);poseCar(dt);cam.fov=walk?CITY.flow.look(dt):(view===3?65:58)+9*boost;cam.updateProjectionMatrix()
   lawnStep(dt)
   let {x,z}=walk?person:pos
-  intro=Math.max(0,intro-dt);let near=walk||view===3||CITY.carjack?.close?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
-  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));CITY.carjack?.film();CITY.crash?.frame(dt);CITY.knock?.frame(dt);if(walk||measured<3)onfoot.harden(x,z);onfoot.fittings(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);onfoot.hands(dt);CITY.heroLook?.frame(dt);daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
+  intro=Math.max(0,intro-dt);let near=walk||view===3||CITY.carjack?.close||CITY.board?.close?.09:view===2?.11:.24;if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
+  as(walk?onfoot.hero.y:ride.y,()=>cameraFrame(dt,x,z));CITY.board?.camera(dt);CITY.ownDoors?.frame();CITY.carjack?.film();CITY.crash?.frame(dt);CITY.knock?.frame(dt);if(walk||measured<3)onfoot.harden(x,z);onfoot.fittings(x,z);CITY.combat?.draw(dt,elapsed);CITY.glide?.frame(dt,x,z);if(!CITY.board?.draw(dt)){onfoot.hands(dt);CITY.heroLook?.frame(dt)}daylight(launching?0:elapsed,x,z);if(!launching)monitor9(elapsed)
   shadow.visible=!walk||person.distanceTo(pos)<80
   let k=walk?28:34,h_=walk?yaw:followYaw;sunFollows(x-sin(h_)*k,z-cos(h_)*k)
   let km=Math.round(measured*3.6),dist=person.distanceTo(pos)

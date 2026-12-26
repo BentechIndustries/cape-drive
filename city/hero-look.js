@@ -159,18 +159,20 @@ const seated={q:joints,lies:[],hands:[],head:Q()}
 const F=V(),X_=V(),Y_=V(),M_=new T.Matrix4(),knuckle=V(),middle=V(),tip=V(),along=V(),way=V(),CLOSED=[[.8,1.45,.95],[[.4,.2],[.35,-.1],[.25,-.1]]],OPEN=[[.3,.4,.25],[[.1,.2],[.1,0],[.1,0]]]
 const grips=arms.map(m=>[CLOSED,OPEN].map(bends=>FINGERS.map((f,k)=>{
  let q=Q(),e=new T.Euler();return f.map((d,j)=>{q.multiply(Q().setFromEuler(k?e.set(bends[0][j],0,0):e.set(bends[1][j][0],m.s*bends[1][j][1],0)));d=d.clone();if(m.s>0)d.x*=-1;return d.applyQuaternion(q)})})))
+// how the fingers of a hand lie once it is turned, 0 closed round something to 1 open. i: 0 left, 1 right
+function fingers(h,i,loose){let [closed,open]=grips[i];closed.forEach((f,k)=>f.forEach((d,j)=>h.fingers[k][j].copy(d).lerp(open[k][j],loose).applyQuaternion(h.turn)))}
 function sit(){
  let q=joints,trunk_=trunk.quaternion,lean=spot.set(0,.492,.087).applyQuaternion(trunk_)
  q[1].copy(q[0]).add(lean);for(let [j,s] of [[9,1],[12,-1]])q[j].set(s*.19,-.03,0).applyQuaternion(trunk_).add(q[1])
  seated.head.copy(trunk_).multiply(head.quaternion).multiply(AROUND)
  arms.forEach((m,i)=>{
-  let [closed,open]=grips[i],h=seated.hands[i]??={at:V(),turn:Q(),fingers:closed.map(f=>f.map(()=>V()))},loose=sin(PI*m.reach)
+  let [closed]=grips[i],h=seated.hands[i]??={at:V(),turn:Q(),fingers:closed.map(f=>f.map(()=>V()))},loose=sin(PI*m.reach)
   turned.copy(TILTED).multiply(m.hand.quaternion);spot.copy(m.hand.position).applyQuaternion(TILTED).add(HUB)
   // the hand goes on from the forearm: it slants on the rim and turns about it as far as a grip allows
   F.subVectors(spot,m.fore.position).applyQuaternion(bent.copy(turned).invert());let far=Math.max(.05,-F.z)
   F.set(clamp(F.x/far,-.5,.9),m.s*clamp(F.y*m.s/far,-.45,.8),-1).normalize();Y_.set(1,0,0).addScaledVector(F,-F.x).normalize()
   h.turn.setFromRotationMatrix(M_.makeBasis(X_.crossVectors(Y_,F),Y_,F)).premultiply(turned);h.at.set(0,.027,-.106).applyQuaternion(h.turn).add(spot)
-  closed.forEach((f,k)=>f.forEach((d,j)=>h.fingers[k][j].copy(d).lerp(open[k][j],loose).applyQuaternion(h.turn)))
+  fingers(h,i,loose)
   // the thumb lies on the rim, on the driver's side of it, as far along as it reaches
   let {at,long}=rig.thumbs[1-i],[,d1,d2]=h.fingers[0],most=.96*(long[1]+long[2])
   knuckle.copy(at).addScaledVector(closed[0][0],long[0]).applyQuaternion(h.turn).add(h.at)
@@ -179,8 +181,12 @@ function sit(){
   tip.addScaledVector(along,l).addScaledVector(way.set(1,0,0).applyQuaternion(turned),-l*l/2/RIM) // the rim curves towards the hub
   rig.bend(knuckle,tip,long[1],long[2],way.set(.3,0,1).applyQuaternion(turned),middle)
   d1.lerp(way.subVectors(middle,knuckle).normalize(),1-loose);d2.lerp(way.subVectors(tip,middle).normalize(),1-loose)
-  q[i?10:13].copy(m.fore.position)})
- rig.pose(seated);rig.wear(spot.set(0,0,0));root.position.set(0,0,0);root.quaternion.identity()}
+  q[i?10:13].copy(m.fore.position)})}
+function inCar(pose){rig.pose(pose);rig.wear(spot.set(0,0,0));root.position.set(0,0,0);root.quaternion.identity()}
+// Getting in and out, for city/boarding.js: a pose of its own, in the space of `driver`. eyes: seen through their own. out: how far out of the car they are, 0 to 1
+function act(pose,eyes,out){
+ root.visible=true;if(root.parent!==driver)driver.add(root)
+ clear.value=2*out;mesh.castShadow=out>.4;mesh.geometry.setDrawRange(0,eyes?parts.inside:night>.6?parts.bare:parts.all);inCar(pose)}
 
 // ---------------------------------------------------------------- on foot, and in the air
 const standing={q:onfoot.body.q,lies:[],hands:[0,1].map(()=>({at:V(),turn:Q(),fingers:FINGERS.map(f=>f.map(()=>V()))})),head:Q(),loose:false},look={side:0,nod:0},upward=V(),aside=V(),LEVEL=Math.atan2(.03,.25)
@@ -205,6 +211,6 @@ function frame(dt){
  if(!root.visible)return
  let home=seat?driver:drawn.parent||S;if(root.parent!==home)home.add(root)
  clear.value=seat?0:2;mesh.castShadow=!seat;mesh.geometry.setDrawRange(0,inside?parts.inside:night>.6?parts.bare:parts.all) // no sunglasses at night
- if(seat)sit();else stand(dt)}
-const it={root,surface,loading,covered:false,frame,get ready(){return !!mesh}}
+ if(seat){sit();inCar(seated)}else stand(dt)}
+const it={root,surface,loading,covered:false,frame,seated,sit,fingers,act,get ready(){return !!mesh}}
 return it})()

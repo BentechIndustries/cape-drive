@@ -45,9 +45,9 @@ function plan(kind,side){
 
 // ---------------------------------------------------------------- cutting a shape in two
 const read=g=>({parts:g.userData.parts,index:g.index.array,data:NAMES.map(k=>g.attributes[k].array)})
-function split(from,q,taking){
+function split(from,q){
  let {parts,index,data}=from,[P,,,,,HUB]=data,{side,d,belt,W,pieces,box}=q,n=P.length/3,more=[],keep=[],door=[],left=[],top=box[3]
- let vertex=i=>{let v=[];NAMES.forEach((_,k)=>{for(let j=0;j<SIZES[k];j++)v.push(data[k][i*SIZES[k]+j])});return v},put=v=>{more.push(v);return n+more.length-1}
+ let vertex=i=>{let v=[];data.forEach((a,k)=>{for(let j=0;j<SIZES[k];j++)v.push(a[i*SIZES[k]+j])});return v},put=v=>{more.push(v);return n+more.length-1}
  let fan=(list,p)=>{let a=p.map(put);for(let i=2;i<a.length;i++)list.push(a[0],a[i-1],a[i])}
  let inside=y=>(y<belt?W-.2:W-.2+(d.roofW-.09-W+.2)*clamp((y-belt)/(top-belt),0,1)) // seats, wheel and dash are further in than this
  // the mirror goes with the door in one piece: whatever hangs together and lies wholly in a small box by the front post
@@ -57,8 +57,8 @@ function split(from,q,taking){
   for(let i=start;i<start+count;i+=3){
    let t=[index[i],index[i+1],index[i+2]],[X,Y,Z]=[0,1,2].map(k=>t.map(j=>P[j*3+k]))
    if(out.has(t[0])){door.push(...t);continue}
-   if(!can||HUB[t[0]]<90||Math.max(...Z)<=box[0]||Math.min(...Z)>=box[1]||Math.max(...Y)<=box[2]||Math.min(...Y)>=box[3]||side*(X[0]+X[1]+X[2])/-3<inside((Y[0]+Y[1]+Y[2])/3)){keep.push(...t);continue}
-   let rest=[t.map(vertex)],cut=false
+   if(!can||HUB?.[t[0]]<90||Math.max(...Z)<=box[0]||Math.min(...Z)>=box[1]||Math.max(...Y)<=box[2]||Math.min(...Y)>=box[3]||side*(X[0]+X[1]+X[2])/-3<inside((Y[0]+Y[1]+Y[2])/3)){keep.push(...t);continue}
+   let whole=t.map(vertex),rest=[whole],cut=false
    for(let piece of pieces){
     let next=[]
     for(let poly of rest){
@@ -68,13 +68,13 @@ function split(from,q,taking){
       if(D.every(v=>v<=1e-7)){off.push(p);p=null;break}
       let I=[],O=[];p.forEach((v,j)=>{let w=p[(j+1)%p.length],e=D[j],f=D[(j+1)%p.length];if(e>=0)I.push(v);if(e<=0)O.push(v);if(e*f<0){let m=mixed(v,w,e/(e-f));I.push(m);O.push(m)}})
       off.push(O);p=I}
-     if(p){fan(door,p);cut=true;next.push(...off)}else next.push(poly)}
+     if(p){if(p===whole)door.push(...t);else fan(door,p);cut=true;next.push(...off)}else next.push(poly)}
     rest=next}
    if(cut)for(let p of rest)fan(keep,p);else keep.push(...t)}
   left.push([name,was,keep.length-was])}
  return {body:{parts:left,index:keep,data:grow(data,more)},door:{parts:[],index:door,data:grow(data,more)}}}
 function grow(data,more){
- let at=0;return NAMES.map((_,k)=>{let s=SIZES[k],a=new Float32Array(data[k].length+more.length*s);a.set(data[k]);let o=data[k].length;for(let v of more)for(let j=0;j<s;j++)a[o++]=v[at+j];at+=s;return a})}
+ let at=0;return data.map((was,k)=>{let s=SIZES[k],a=new Float32Array(was.length+more.length*s);a.set(was);let o=was.length;for(let v of more)for(let j=0;j<s;j++)a[o++]=v[at+j];at+=s;return a})}
 function hanging({parts,index,data:[P]},{side,d,belt}){
  let up=new Map(),bad=new Set(),find=i=>{while(up.get(i)!==i)i=up.get(i);return i},x0=through(d.side)(belt)-.1,z=d.cowl+.32,ranges=parts.filter(([n])=>/^(trim|paint|chrome)$/.test(n))
  for(let [,start,count] of ranges)for(let i=start;i<start+count;i+=3){let t=[index[i],index[i+1],index[i+2]];if(-side*P[t[0]*3]<x0-.3||Math.abs(P[t[0]*3+2]-z)>.6)continue
@@ -169,4 +169,5 @@ function show(o,put){ // called by showFleet for a car with open doors
 const ahead=[]
 function ready(o,side){let dented=!!o.dents;ahead.push([o.kind,[side],dented]);if(o.kind==='taxi')ahead.push([o.kind,[1,-1],dented])}
 function step(){let next=ahead.shift();if(next)cut(...next)}
-return {show,cut,ready,step,plan,moved}})()
+// plans, split, grow and pieces are for city/own-doors.js
+return {show,cut,ready,step,plan,moved,plans,split,grow,pieces:pieces_}})()
