@@ -86,6 +86,8 @@ def main():
             if not (x < a < x + 14 * w and z < b < z + 14 * n): continue
             d = np.hypot(X - a, Z - b); lift = top - 5.9 - h[d < flat].max(); h += lift * np.exp(-(np.maximum(0, d - flat) / far) ** 2)
         a, b, top, *_ = TOPS[-1]; h = np.minimum(h, top - 5.9 - .13 * np.maximum(0, np.hypot(X - a, Z - b) - 5))  # and nothing on the ridge is higher than the summit
+        for a, b, top, flat, _ in TOPS if ledge < 1000 and z < 4990 else ():  # each top is nearly level where people stand
+            d = np.hypot(X - a, Z - b); t = np.clip((flat + 14 - d) / 14, 0, 1); t = t * t * (3 - 2 * t); h = h * (1 - t) + (top - 5.9 - .06 * d) * t
         area = box(x, z, x + 14 * w, z + 14 * n); P = shapely.points(X, Z); rim = np.minimum.reduce([X - x, Z - z, x + 14 * w - X, z + 14 * n - Z]); free = np.clip(rim / 14, 0, 1) * np.clip((shapely.distance(scene.intersection(area.buffer(60)).simplify(1), P) - 15) / 20, 0, 1)
         mine = [(k, m, g) for k, m, l in every for g in gp.lines(l.intersection(area)) if g.length > 2]
         h, _ = tm.bench(h, mine); q = np.round((h - base) * free / tm.UNIT).astype(np.int64); q[np.abs(q) < 2] = 0

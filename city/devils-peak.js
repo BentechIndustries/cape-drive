@@ -42,7 +42,7 @@ function bridge(a,b,wide=1.7){let x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;put(x,z,200,o=
 function beacon(x,z){put(x,z,FAR,o=>{
  let y=gnd(x,z)-.4,ring=(r0,r1,h0,h1,c)=>{for(let i=0;i<12;i++){let P=(k,r,h)=>[x+r*cos(k*PI/6),y+h,z+r*sin(k*PI/6)];quad4(o.solid,P(i+1,r0,h0),P(i,r0,h0),P(i,r1,h1),P(i+1,r1,h1),c)}}
  ring(.75,.75,0,.62,[.62,.61,.57]);ring(.75,0,.62,.62,[.7,.69,.65]);ring(.23,.2,.62,1.75,PALE);ring(.2,0,1.75,1.75,PALE);crate(o.solid,x,y+1.75,z,.05,1.5,.05,0,DARK);for(let t of [0,PI/2])crate(o.solid,x,y+2.35,z,.85,.85,.03,t,DARK)})}
-const stones=(x,z,r,n,size=1.6)=>put(x,z,REACH,o=>{for(let i=0;i<n;i++){let a=hash(i,x)*6.283,d=r*Math.sqrt(.12+.88*hash(z,i)),X=x+d*cos(a),Z=z+d*sin(a),k=hash(X,Z),w=size*(.45+.9*k*k);if(CITY.clearing?.(X,Z))continue;o.rocks.push([X,gnd(X,Z)+w*.1,Z,w*1.2,w*.62,w,k*6.3,.95+.25*k])}})
+const stones=(x,z,r,n,size=1.6)=>put(x,z,REACH,o=>{for(let i=0;i<n;i++){let a=hash(i,x)*6.283,d=r*Math.sqrt(.12+.88*hash(z,i)),X=x+d*cos(a),Z=z+d*sin(a),k=hash(X,Z),w=size*(.45+.9*k*k);if(CITY.clearing?.(X,Z))continue;o.rocks.push([X,gnd(X,Z)+w*.1,Z,w*1.2,w*.62,w,k*6.3,.5+.2*k])}})
 
 // ---------------------------------------------------------------- the King's Blockhouse of 1796: two floors of rough stone, 11 m
 // square, with loopholes for muskets, a door towards the sea and an open platform for guns on top
