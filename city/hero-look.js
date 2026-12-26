@@ -80,8 +80,10 @@ function skeleton(BONES,joints){
    dir.subVectors(ankle,knee).normalize();frame(shin,dir,hinge).multiply(o.shin);turn[n('knee')].copy(h2).slerp(shin,.5);at[n('knee')].copy(knee);at[n('shin')].copy(knee)
    let foot=turn[n('foot')].copy(lies[1-i]).multiply(o.foot);at[n('foot')].copy(ankle);turn[n('toe')].copy(foot);at[n('toe')].copy(r['ball'+s]).sub(r['ankle'+s]).applyQuaternion(foot).add(ankle)})}
  const bones=BONES.map(()=>{let b=new T.Bone();b.matrixAutoUpdate=false;return b}),still=from.map(p=>new T.Matrix4().makeTranslation(-p.x,-p.y,-p.z))
+ // where each thumb starts, in the frame of its hand, and how long its parts are
+ const thumbs=sides.map(({s,hand})=>({at:sub(r['f11'+s],r['wrist'+s]).applyQuaternion(hand),long:[1,2,3].map(n=>r[`f1${n+1}${s}`].distanceTo(r[`f1${n}${s}`]))}))
  // the bones are given relative to o, which keeps them exact far from the middle of the map
- return{AT,frame,pose,skeleton:new T.Skeleton(bones,still),wear(o){bones.forEach((b,i)=>b.matrixWorld.makeRotationFromQuaternion(turn[i]).setPosition(tmp.copy(at[i]).sub(o)))}}}
+ return{AT,frame,pose,bend,thumbs,skeleton:new T.Skeleton(bones,still),wear(o){bones.forEach((b,i)=>b.matrixWorld.makeRotationFromQuaternion(turn[i]).setPosition(tmp.copy(at[i]).sub(o)))}}}
 
 // ---------------------------------------------------------------- shape and surface
 // The colours are one picture for everything. How rough each place is and how much of the sky it sees come with the corners.
@@ -154,7 +156,7 @@ const seated={q:joints,lies:[],hands:[],head:Q()}
  seated.lies=[lies(-.12,.34,-1),lies(.05,.48,-1)]}
 // The hands close round the rim, which lies across the roots of the fingers, and open on the way to a new grip.
 // Where a hand is on the rim, x points out from the hub, y along the rim and z to the driver.
-const F=V(),X_=V(),Y_=V(),M_=new T.Matrix4(),CLOSED=[[.8,1.45,.95],[[.4,.55],[.35,-.1],[.25,-.1]]],OPEN=[[.3,.4,.25],[[.1,.2],[.1,0],[.1,0]]]
+const F=V(),X_=V(),Y_=V(),M_=new T.Matrix4(),knuckle=V(),middle=V(),tip=V(),along=V(),way=V(),CLOSED=[[.8,1.45,.95],[[.4,.2],[.35,-.1],[.25,-.1]]],OPEN=[[.3,.4,.25],[[.1,.2],[.1,0],[.1,0]]]
 const grips=arms.map(m=>[CLOSED,OPEN].map(bends=>FINGERS.map((f,k)=>{
  let q=Q(),e=new T.Euler();return f.map((d,j)=>{q.multiply(Q().setFromEuler(k?e.set(bends[0][j],0,0):e.set(bends[1][j][0],m.s*bends[1][j][1],0)));d=d.clone();if(m.s>0)d.x*=-1;return d.applyQuaternion(q)})})))
 function sit(){
@@ -169,6 +171,14 @@ function sit(){
   F.set(clamp(F.x/far,-.5,.9),m.s*clamp(F.y*m.s/far,-.45,.8),-1).normalize();Y_.set(1,0,0).addScaledVector(F,-F.x).normalize()
   h.turn.setFromRotationMatrix(M_.makeBasis(X_.crossVectors(Y_,F),Y_,F)).premultiply(turned);h.at.set(0,.027,-.106).applyQuaternion(h.turn).add(spot)
   closed.forEach((f,k)=>f.forEach((d,j)=>h.fingers[k][j].copy(d).lerp(open[k][j],loose).applyQuaternion(h.turn)))
+  // the thumb lies on the rim, on the driver's side of it, as far along as it reaches
+  let {at,long}=rig.thumbs[1-i],[,d1,d2]=h.fingers[0],most=.96*(long[1]+long[2])
+  knuckle.copy(at).addScaledVector(closed[0][0],long[0]).applyQuaternion(h.turn).add(h.at)
+  along.set(0,m.s,0).applyQuaternion(turned);tip.set(0,0,.0225).applyQuaternion(turned).add(spot);way.subVectors(tip,knuckle)
+  let b=way.dot(along),l=Math.sqrt(Math.max(0,b*b-way.lengthSq()+most*most))-b
+  tip.addScaledVector(along,l).addScaledVector(way.set(1,0,0).applyQuaternion(turned),-l*l/2/RIM) // the rim curves towards the hub
+  rig.bend(knuckle,tip,long[1],long[2],way.set(.3,0,1).applyQuaternion(turned),middle)
+  d1.lerp(way.subVectors(middle,knuckle).normalize(),1-loose);d2.lerp(way.subVectors(tip,middle).normalize(),1-loose)
   q[i?10:13].copy(m.fore.position)})
  rig.pose(seated);rig.wear(spot.set(0,0,0));root.position.set(0,0,0);root.quaternion.identity()}
 
