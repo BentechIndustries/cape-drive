@@ -234,10 +234,22 @@ function dropGround(sq){if(!sq.ground)return;S.remove(sq.ground);for(let o of sq
 
 // ---------------------------------------------------------------- far away: blocks and flat colour
 const LAYER=[0x6e6f71,0x9c9184,0xa88a7a,0x9c9184,0x858585,0x9c9184,0xe4dac6,0x5f7440,0x6a6a49,0x3f7480,0xa8492f,0x24444a,0x5f7f45,0x6b645c,0x77797a,0x6e3f38,0x64754a,0x33513f,0x4aa0ae,0x8a6254,0x86888a,0x957d6f,0xb39f83,0x8f745c,0x74726f,0xa8705f,0x8c7462,0x96846c,0x9c9b98,0x8b8078,0x9c968c]
-const flatMat=onLand(new T.MeshLambertMaterial({vertexColors:true}))
+// Open ground (an alpha of 0 in the colour) looks as city/terrain.js draws it, or a hillside in a square would be one shade
+// with a hard edge to the mountain above it. The slope is worked out at the corners, which are 42 m apart at most.
+const flatMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,envMapIntensity:.55})
+flatMat.onBeforeCompile=s=>{
+ s.uniforms.groundPhoto=groundPhoto;s.uniforms.peakPhoto={value:peakPhoto};Object.assign(s.uniforms,NEARBY)
+ s.vertexShader='varying vec3 vUp;\n'+PIN+s.vertexShader.replace('#include <begin_vertex>',PINV+`
+  vAt.y=gnd(vAt.xz);vUp=vec3(gnd(vAt.xz-vec2(14.,0.))-gnd(vAt.xz+vec2(14.,0.)),28.,gnd(vAt.xz-vec2(0.,14.))-gnd(vAt.xz+vec2(0.,14.)));`)
+ s.fragmentShader='varying vec3 vUp;\n'+PIN+NOISE+HILLSIDE+ROCK+OPEN+s.fragmentShader.replace('#include <color_fragment>',`
+  vec3 nu=normalize(vUp);
+  if(vColor.a<.5){float far=length(cameraPosition-vAt);diffuseColor.rgb=openGround(vAt,nu,far,rockAt(vAt,nu));}
+  else diffuseColor.rgb*=vColor.rgb;`)
+ .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(nu,0.)).xyz);')}
+onLand(flatMat)
 function* flatGround(sq){
  let pos=[],tones=[]
- for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(k===8&&(sq.area==='signal'||sq.area==='victoria'||sq.area==='llandudno'||sq.area==='tafelberg'||sq.area==='newlandsforest'||sq.area==='peak')?0x50513a:LAYER[k]),tone=(255<<24|Math.round(c.b*255)<<16|Math.round(c.g*255)<<8|Math.round(c.r*255))>>>0;for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)tones.push(tone);yield}}
+ for(let k=0;k<sq.data.ground.length;k++){let layer=sq.data.ground[k],c=C3(LAYER[k]),tone=((k===8?0:255)<<24|Math.round(c.b*255)<<16|Math.round(c.g*255)<<8|Math.round(c.r*255))>>>0;for(let i=0;i<layer[1].length;i+=1500){let v=drape(unpack(layer,i,Math.min(i+1500,layer[1].length)),42,true);for(let q of v)pos.push(q);for(let n=v.length/2;n--;)tones.push(tone);yield}}
  let o=flatMesh(pos,0,flatMat,tones);o.geometry.boundingSphere=lifted(o,sq.x,sq.z,HALF);o.position.y=-.06
  o.userData.solid=false;sq.flat=o;S.add(o);if(sq.ground)o.visible=false}
 // height and colours of a building as a plain block, or nothing for sheds and roofs on posts. tools/skyline.js asks too.
@@ -273,35 +285,42 @@ function* blocksOf(q){
  standIns(q.sq)}
 
 // ---------------------------------------------------------------- the horizon: squares that are not loaded
-// From a hill or a roof the rest of the city shows as plain boxes, one mesh a square, until its blocks are there.
+// From a hill or a roof the rest of the city shows as plain boxes, one mesh for sixteen squares, until its blocks are there.
 // city/skyline.js has them all; tools/skyline.js makes it and says how it is packed.
 if(CITY.skyline){
  let {colours,squares:packed}=CITY.skyline,box=new T.BoxGeometry(1,1,1).translate(0,.5,0),index=[...box.index.array];index.splice(18,6);box.setIndex(index);box.deleteAttribute('uv') // nobody sees them from below
  let tint=Array.from({length:colours.length/6},(_,i)=>[0,2,4].map(k=>parseInt(colours.substr(i*6+k,2),16)/255*.86)) // windows make a real front a little darker
  let mat=new T.MeshLambertMaterial(),roofs=[FLAT,TILED].map(c=>C3(c).toArray()),e=new Float32Array(16);e[15]=1
  mat.onBeforeCompile=s=>{s.vertexShader='attribute vec3 roof;\n'+s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nif(normal.y>.5)vColor=roof;')}
+ // One mesh for every BLOCK by BLOCK squares: a mesh for each square was some 150 draw calls from anywhere in the city.
+ const BLOCK=4,meshes=new Map()
  for(let [name,text] of Object.entries(packed)){
   let sq=squares.get(name);if(!sq)continue
-  let d=Uint8Array.from(atob(text),c=>c.charCodeAt(0)),n=d.length/11,g=box.clone(),top=new Float32Array(n*3),o=new T.InstancedMesh(g,mat,n),size=v=>(v/255)**2*300;o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3)
-  for(let i=0,q=0;i<n;i++,q+=11){
-   let r=d[q+9]/256*PI,s=sin(r),c=cos(r),w=size(d[q+7]),l=size(d[q+8]),h=d[q+6]/2
-   e[0]=w*c;e[2]=-w*s;e[5]=h+12;e[8]=l*s;e[10]=l*c // the hills under a city that isn't loaded lie up to 10 m low
-   e[12]=(d[q]+256*d[q+1])/10-50+sq.i*SIZE;e[13]=(d[q+2+2]+256*d[q+5])/10-62;e[14]=(d[q+2]+256*d[q+3])/10-50+sq.j*SIZE
-   o.instanceMatrix.array.set(e,i*16);o.instanceColor.array.set(tint[d[q+10]&127],i*3);top.set(roofs[d[q+10]>>7],i*3)}
-  g.setAttribute('roof',new T.InstancedBufferAttribute(top,3));o.computeBoundingSphere();o.userData.still=true;o.userData.solid=false;o.matrixAutoUpdate=false;S.add(o);sq.far=o}
+  let k=Math.floor(sq.i/BLOCK)+','+Math.floor(sq.j/BLOCK),d=Uint8Array.from(atob(text),c=>c.charCodeAt(0));if(!meshes.has(k))meshes.set(k,[]);meshes.get(k).push([sq,d])}
+ for(let list of meshes.values()){
+  let all=list.reduce((n,[,d])=>n+d.length/11,0),g=box.clone(),top=new Float32Array(all*3),o=new T.InstancedMesh(g,mat,all),size=v=>(v/255)**2*300,from=0;o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(all*3),3)
+  for(let [sq,d] of list){
+   let n=d.length/11
+   for(let i=from,q=0;q<d.length;i++,q+=11){
+    let r=d[q+9]/256*PI,s=sin(r),c=cos(r),w=size(d[q+7]),l=size(d[q+8]),h=d[q+6]/2
+    e[0]=w*c;e[2]=-w*s;e[5]=h+12;e[8]=l*s;e[10]=l*c // the hills under a city that isn't loaded lie up to 10 m low
+    e[12]=(d[q]+256*d[q+1])/10-50+sq.i*SIZE;e[13]=(d[q+2+2]+256*d[q+5])/10-62;e[14]=(d[q+2]+256*d[q+3])/10-50+sq.j*SIZE
+    o.instanceMatrix.array.set(e,i*16);o.instanceColor.array.set(tint[d[q+10]&127],i*3);top.set(roofs[d[q+10]>>7],i*3)}
+   sq.far={o,from,n};from+=n}
+  g.setAttribute('roof',new T.InstancedBufferAttribute(top,3));o.computeBoundingSphere();o.userData.still=true;o.userData.solid=false;o.matrixAutoUpdate=false;o.userData.squares=list.map(([sq])=>sq);S.add(o)}
  CITY.skyline=null}
 // Each quarter's boxes go as soon as its own blocks or facades are there. Left up until the whole square is done, they
 // stick out of the finished buildings. They come back when the square is given up.
 function standIns(sq){
- let o=sq.far;if(!o)return
- let done=0;if(sq.data)sq.quarters.forEach((q,k)=>{if(!q.B.length||q.blocks||q.shell)done|=1<<k})
- o.visible=done<15;if(done===(sq.done||0))return
- sq.done=done;let to=o.instanceMatrix.array,all=sq.boxes??=to.slice(),n=o.count,side=null
+ if(!sq.far)return
+ let {o,from,n}=sq.far,done=0;if(sq.data)sq.quarters.forEach((q,k)=>{if(!q.B.length||q.blocks||q.shell)done|=1<<k})
+ if(done===(sq.done||0))return
+ sq.done=done;o.visible=o.userData.squares.some(s=>(s.done||0)<15);let to=o.instanceMatrix.array.subarray(from*16,(from+n)*16),all=sq.boxes??=to.slice(),side=null
  if(done){ // the boxes are in the order of the table; if skyline.js is older than the square, go by where they stand
   side=[];for(let b of sq.data.B)if(CITY.farBlock(b))side.push(sq.quarters.findIndex(q=>q.B.includes(b)))
   if(side.length!==n)side=Array.from({length:n},(_,i)=>(all[i*16+12]>=sq.x?1:0)+(all[i*16+14]>=sq.z?2:0))}
  to.set(all);if(side)for(let i=0;i<n;i++)if(done>>side[i]&1)to.fill(0,i*16,i*16+12)
- o.instanceMatrix.needsUpdate=true}
+ o.instanceMatrix.addUpdateRange(from*16,n*16);o.instanceMatrix.needsUpdate=true}
 
 // ---------------------------------------------------------------- nearer: ground with its real surfaces, and whole facades
 // Two squares have to agree along their border, or paving stops there in a straight line. So the margin takes in all that is
@@ -394,14 +413,16 @@ function plainTree(x,z,h,w){ // back gardens and woods: one crown on a trunk
 // the garden walls of a square, joined up with those of its neighbours, and shared out among its quarters
 const beside=sq=>[...squares.values()].filter(o=>Math.abs(o.x-sq.x)<=SIZE&&Math.abs(o.z-sq.z)<=SIZE)
 // laid out again if more neighbours have arrived since, and not before those next to the quarter are there
-const laid=sq=>beside(sq).filter(o=>o.data).length,settled=q=>beside(q.sq).every(o=>o.data||o.state==='failed'||away(q.x,q.z,o.x,o.z,HALF)>HALF/2+45)
+const laid=sq=>beside(sq).filter(o=>o.data).length,settled=q=>beside(q.sq).every(o=>o.data||o.state==='failed'||away(q.x,q.z,o.x,o.z,HALF)>HALF/2+80)
 function* wallsOf(sq){
- let near=[],edge=HALF+45,count=laid(sq);for(let o of beside(sq))if(o.data?.walls)for(let w of o.data.walls)if(Math.abs(w[0]-sq.x)<edge&&Math.abs(w[1]-sq.z)<edge)near.push(w)
+ let near=[],edge=HALF+80,count=laid(sq);for(let o of beside(sq))if(o.data?.walls)for(let w of o.data.walls)if(Math.abs(w[0]-sq.x)<edge&&Math.abs(w[1]-sq.z)<edge)near.push(w)
  let walls=[[],[],[],[]]
  let {runs,gates}=yield* CITY.joinWalls(near,(x,z)=>x>=sq.x-HALF&&x<sq.x+HALF&&z>=sq.z-HALF&&z<sq.z+HALF,[sq.x-HALF,sq.z-HALF,sq.x+HALF,sq.z+HALF])
  sq.gateway=CITY.gateways(gates)
  for(let w of runs)walls[((w.a[0]+w.b[0])/2>=sq.x?1:0)+((w.a[1]+w.b[1])/2>=sq.z?2:0)].push(w)
  sq.walls=walls;sq.laid=count}
+// Where areas overlap, each has a square of its own in the same place, with the same walls: only the first one draws them
+const drawsWalls=sq=>sq.core||[...squares.values()].find(o=>!o.core&&o.x===sq.x&&o.z===sq.z&&o.state!=='failed')===sq
 function namePlates(list){ // the post stops at the bottom edge of the board, or it shows through the lettering
  let names=[...new Set(list.map(a=>a[3]))],rows=Math.ceil(names.length/2),cv=document.createElement('canvas');cv.width=1024;cv.height=rows*52;let g=cv.getContext('2d')
  names.forEach((s,i)=>{let x=i%2*512,y=(i>>1)*52;g.fillStyle='#f4f2ea';g.fillRect(x,y,512,52);g.strokeStyle='#17372c';g.lineWidth=3;g.strokeRect(x+4,y+4,504,44);g.fillStyle='#17372c';g.font='bold 30px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(s.toUpperCase(),x+256,y+27,484)})
@@ -483,6 +504,7 @@ function fill(o,wanted){ // all of them, or those that `wanted` picks by their p
 // given here, so that nothing jumps while driving. SIMPLE has to end before CLOSE() begins.
 const CAST=140,DETAIL={low:[64,84],standard:[92,116],high:[150,185]},SIMPLE={low:[98,122],standard:[148,180],high:[255,300]}
 const SPARE=15 // both shapes are there this many metres before and after, because arrange() comes round only now and then
+// Trees that stand together change over in a third of that way, some groups early and some late, so that few are speckled at a time.
 const RINGS={detail:{value:new T.Vector2()},simple:{value:new T.Vector2()}}
 // near: goes where the plain shape comes. far: comes there and goes where the single crown comes. only: a near shape that
 // has no plain one. crown: the single crown. A negative red in the instance's colour says that no crown takes over from it.
@@ -498,7 +520,7 @@ function fading(m,role){
 #ifdef USE_INSTANCING_COLOR
  own=step(0.,instanceColor.r);vColor.r=abs(vColor.r);
 #endif
- float d=distance(cameraPosition.xz,instanceMatrix[3].xz),detail_=smoothstep(ringD.x,ringD.y,d),simple_=smoothstep(ringS.x,ringS.y,d);vGrain=vec2(${comes==='0.'?'1.':comes},${goes});}`)
+ float d=distance(cameraPosition.xz,instanceMatrix[3].xz),own_=.35+.35*sin(dot(instanceMatrix[3].xz,vec2(.05,.037))),detail_=smoothstep(own_,own_+.3,(d-ringD.x)/(ringD.y-ringD.x)),simple_=smoothstep(own_,own_+.3,(d-ringS.x)/(ringS.y-ringS.x));vGrain=vec2(${comes==='0.'?'1.':comes},${goes});}`)
   s.fragmentShader='varying vec2 vGrain;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  {float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(grain>=vGrain.x&&vGrain.x<1.||grain<vGrain.y)discard;}`)}
  o.customProgramCacheKey=()=>m.customProgramCacheKey()+role
@@ -553,7 +575,7 @@ function* closeOf(q){
   for(let k in paint){for(let v of lines[k])paint[k].push(v);lines[k].length=0}
   for(let [g,a] of batches){if(!pile.has(g))pile.set(g,[]);let to=pile.get(g);for(let e of a)to.push(e)}batches.clear()}
  for(let b of q.B)if(b[6]!==1){piece(parts,['trim','rail'],...reach(b),()=>work(()=>raise(b)));yield}
- if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=q.sq.walls[q.sq.quarters.indexOf(q)],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
+ if(!q.sq.core&&(!q.sq.walls||q.sq.laid!==laid(q.sq)))yield* wallsOf(q.sq);let walls=drawsWalls(q.sq)?q.sq.walls[q.sq.quarters.indexOf(q)]:[],gateway=q.sq.gateway,walled=CITY.gateways([],q.sq.walls.flat()),trees=(t.trees||[]).filter(r=>!gateway(r[0],r[1],.3));q.grown=trees.map(([x,z])=>[x,z])
  let edges=q.sq.walls.flat().filter(w=>!w.gate).map(({a,b})=>[...a,...b,.15]),posts=beside(q.sq).flatMap(o=>o.data?.posts||[]).filter(p=>Math.abs(p.x-q.x)<HALF/2+30&&Math.abs(p.z-q.z)<HALF/2+30),taken=(skip='-')=>[...posts.filter(p=>!p.kind.endsWith(skip)),...q.placed];q.placed=[]
  let steps=(list,n,fn)=>{let out=[];for(let i=0;i<(list?.length||0);i+=n)out.push(()=>work(()=>{for(let r of list.slice(i,i+n))fn(...r)}));return out}
  for(let run of [...walls.reduce((l,w,i)=>(i%8?l.at(-1).push(w):l.push([w]),l),[]).map(l=>()=>piece(parts,['trim','rail'],...extent(l.flatMap(w=>[w.a,w.b])),()=>work(()=>{for(let w of l)CITY.drawWall(w)}))),...steps(t.cars,20,(...car)=>{let n=standing.length;parked(...car);for(let o of standing.slice(n)){standFleet(o);o.town=true;o.lot=q.sq.area==='signal';o.active=isParked(o);(q.cars??=[]).push(o)}}),...steps(t.lamps,20,(x,z,r,h=7.2,reach=1.5,both=false,slim=false)=>CITY.lampKinds?.[h]?CITY.lampKinds[h](x,z,r):h==='tall'?tallLamp(x,z,r):both==='bow'?CITY.bowLamp(x,z,r,h,reach):lampPost(x,z,r,h,reach,false,both,slim)),...steps(t.signals,20,(x,z,...look)=>toppling('signal',x,z,()=>signal(x,z,...look))),
@@ -621,7 +643,8 @@ const deckMeshes=[]
  let cells9=new Map(),col=C3(0xa7a39a),tar=C3(0xffffff),K=[8,.3,0,0],uv=[[0,5],[6,5],[6,9],[0,9]]
  let part=(x,z)=>{let k=Math.floor(x/250)+','+Math.floor(z/250);if(!cells9.has(k))cells9.set(k,collector('trim','shell','road'));return cells9.get(k)}
  // is there another deck beside this point that a car could drive on to?
- let open=(x,z,y,n)=>deckCells.at(x,z).some(s=>{let t=s.n===n?NaN:along(s,x,z);return t===t&&Math.abs(deckTop(s,clamp(t,0,1),x,z)-y)<1.1})
+ // One that carries on from the end of this road reaches a little into it, which is no reason to stop the wall there. from: the piece
+ let open=(x,z,y,n,from)=>deckCells.at(x,z).some(s=>{let t=s.n===n?NaN:along(s,x,z);return t===t&&!(from&&(t<0||t>1)&&Math.abs(s.dx*from.dx+s.dz*from.dz)>.85)&&Math.abs(deckTop(s,clamp(t,0,1),x,z)-y)<1.1})
  // no lower deck that a pillar would come down on
  let alone=(x,z,y)=>deckCells.at(x,z).every(s=>{let t=along(s,x,z);return t!==t||deckTop(s,clamp(t,0,1),x,z)>y-.1})
  // nor a track that trains run on, with room for somebody on the side of a train
@@ -633,7 +656,7 @@ const deckMeshes=[]
  CITY.islands.draw(part)
  for(let pieces of deckPieces)if(!pieces[0].freeway&&!CITY.land.decks[pieces[0].n][4]?.own){let post=0,run=0,n=pieces.length,[start,end]=CITY.land.decks[pieces[0].n][2]
   pieces.forEach((s,i)=>{let {w}=s,parts=part((s.x+s.u)/2,(s.z+s.v)/2),k=1/Math.max(.7,s.ax*s.dz-s.az*s.dx),m=1/Math.max(.7,s.bx*s.dz-s.bz*s.dx),ends=[[s.x,s.z,[s.ax*k,s.az*k],0],[s.u,s.v,[s.bx*m,s.bz*m],1]]
-   let at=(e,o)=>{let [x,z,q,t]=ends[e],X=x+q[0]*o,Z=z+q[1]*o;return [X,deckTop(s,t,X,Z),Z]},face=(q,m,c=col,k=K,into='trim')=>{let t=[0,1,2].map(i=>q[1][i]-q[0][i]),u=[0,1,2].map(i=>q[3][i]-q[0][i]),r=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]],l=hypot(...r)||1,f=r[0]*m[0]+r[1]*m[1]+r[2]*m[2]<0;r=r.map(v=>v/l*(f?-1:1));quad(store(into,0,0),f?[q[0],q[3],q[2],q[1]]:q,r,c,uv,NOWIN,k)}
+   let at=(e,o)=>{let [x,z,q,t]=ends[e],k=(e?s.w1:s.w0)/w,X=x+q[0]*o*k,Z=z+q[1]*o*k;return [X,deckTop(s,t,X,Z),Z]},face=(q,m,c=col,k=K,into='trim')=>{let t=[0,1,2].map(i=>q[1][i]-q[0][i]),u=[0,1,2].map(i=>q[3][i]-q[0][i]),r=[t[1]*u[2]-t[2]*u[1],t[2]*u[0]-t[0]*u[2],t[0]*u[1]-t[1]*u[0]],l=hypot(...r)||1,f=r[0]*m[0]+r[1]*m[1]+r[2]*m[2]<0;r=r.map(v=>v/l*(f?-1:1));quad(store(into,0,0),f?[q[0],q[3],q[2],q[1]]:q,r,c,uv,NOWIN,k)}
    let move=(p,y)=>[p[0],p[1]+y,p[2]],foot=p=>[p[0],Math.min(gnd(p[0],p[2])-.6,p[1]-.7),p[2]],under=p=>s.fill?foot(p):move(p,-.7)
    piece(parts,['trim','road'],(s.x+s.u)/2,(s.z+s.v)/2,hypot(s.l,w)/2+1,()=>capture(parts,()=>{
     let strips=Math.min(s.h0,s.h1)<1.5?4:1;for(let j=0;j<strips;j++){let a=w*(j/strips-.5),b=w*((j+1)/strips-.5);face([at(0,a),at(1,a),at(1,b),at(0,b)],[0,1,0],tar,[13,0,0,0],'road')}
@@ -649,7 +672,7 @@ const deckMeshes=[]
      // the wall stops where another deck joins, or a road beside a ramp that is still low, checked every metre or so, so that
      // none stands across a lane
      let E=at(0,o-e*.28),F=at(1,o-e*.28),mix=(p,q,t)=>p.map((v,j)=>v+(q[j]-v)*t),cuts=Math.max(1,Math.round(s.l)),shut=[]
-     for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts);if(open(x,z,y,s.n)||CITY.deckGaps?.some(q=>hypot(q[0]-x,q[1]-z)<q[2])||y-gnd(x,z)<1.1&&roadAt(x+out[0]*.6,z+out[2]*.6)[0]<0)continue;shut.at(-1)?.[1]===j?shut.at(-1)[1]=j+1:shut.push([j,j+1])}
+     for(let j=0;j<cuts;j++){let [x,y,z]=mix(A,B,(j+.5)/cuts);if(open(x,z,y,s.n,s)||open(x+out[0]*.25,z+out[2]*.25,y,s.n,s)||CITY.deckGaps?.some(q=>hypot(q[0]-x,q[1]-z)<q[2])||y-gnd(x,z)<1.1&&roadAt(x+out[0]*.6,z+out[2]*.6)[0]<0)continue;shut.at(-1)?.[1]===j?shut.at(-1)[1]=j+1:shut.push([j,j+1])}
      for(let [from,to] of shut){let [A_,B_,C,D]=[mix(A,B,from/cuts),mix(A,B,to/cuts),mix(E,F,from/cuts),mix(E,F,to/cuts)];wall(A_,B_,C,D)}
      function wall(A,B,C,D){
      let [u,v]=[A,B].map(p=>move(p,.85)),[c,d]=[C,D].map(p=>move(p,.85));face([A,B,v,u],out);face([C,D,d,c],out.map(v=>-v));face([u,v,d,c],[0,1,0]);face([A,C,c,u],[-s.dx,0,-s.dz]);face([B,D,d,v],[s.dx,0,s.dz])
@@ -800,9 +823,9 @@ const outlines=list=>{let o=new Path2D();for(let q of list){(area2(q)<0?[...q].r
 // CITY.footprints: outlines of buildings drawn by hand that the map data leaves out (SKIP in tools/city.py), for both maps
 let byHand=null
 CITY.houses=which=>[...[...squares.values()].filter(s=>s.data&&!s.core&&(!which||which(s))).map(s=>s.paths??=outlines(s.data.B.map(b=>b[2]))),...(which?[]:[byHand??=outlines(CITY.footprints||[])])] // which: only the squares it is true of
-const streetList=[...CITY.allStreets(),...CITY.land.decks.filter(d=>!d[4]?.own).map(([w,p,,name])=>[name,w,p])].map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs)-190,Math.min(...zs)-190,Math.max(...xs)+190,Math.max(...zs)+190]}})
-CITY.minimap=(m,x,z)=>{
- m.fillStyle='#48544e';for(let s of squares.values())if(s.data&&!s.core&&away(x,z,s.x,s.z,HALF)<190){CITY.houses();m.fill(s.paths)}
+const streetList=[...CITY.allStreets(),...CITY.land.decks.filter(d=>!d[4]?.own).map(([w,p,,name])=>[name,w,p])].map(([n,w,p])=>{let xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);return {w,p,b:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}})
+CITY.minimap=(m,x,z,r)=>{ // r: how far round the point
+ m.fillStyle='#48544e';for(let s of squares.values())if(s.data&&!s.core&&away(x,z,s.x,s.z,HALF)<r){CITY.houses();m.fill(s.paths)}
  if(byHand)m.fill(byHand)
- m.strokeStyle='#f7ebd5';for(let {w,p,b} of streetList)if(x>b[0]&&z>b[1]&&x<b[2]&&z<b[3]){m.beginPath();for(let q of p)m.lineTo(...q);m.lineWidth=w*.82;m.stroke()}}
+ m.strokeStyle='#f7ebd5';for(let {w,p,b} of streetList)if(x>b[0]-r&&z>b[1]-r&&x<b[2]+r&&z<b[3]+r){m.beginPath();for(let q of p)m.lineTo(...q);m.lineWidth=w*.82;m.stroke()}}
 }

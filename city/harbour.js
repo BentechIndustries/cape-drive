@@ -324,7 +324,8 @@ function octagon(x,z,r,y0,y1,maps,r1=r){ // eight faces, each with its own pictu
  // ---- the container terminal, the quays of Duncan Dock and the ships. Berths and yards follow aerial pictures; which boxes stand where is made up
  const cross=(o,line)=>{let best=1e9;for(let i=1;i<line.length;i++){let [a,b]=line[i-1],[u,v]=line[i],dx=u-a,dz=v-b,t=clamp(((o[0]-a)*dx+(o[1]-b)*dz)/(dx*dx+dz*dz||1),0,1);best=Math.min(best,hypot(o[0]-a-t*dx,o[1]-b-t*dz))}return best}
  const ways=CITY.areas.filter(a=>a.name==='port'||a.name==='waterfront').flatMap(a=>[...a.R.map(r=>[r[1],r[2]]),...a.P.map(r=>[r[1],r[2]])]).filter(([,p])=>p.some(q=>q[0]>3640))
- const onLane=(x,z,r)=>ways.some(([w,p])=>p.some(q=>hypot(q[0]-x,q[1]-z)<700)&&cross([x,z],p)<w/2+r)
+  .map(([w,p])=>[w,p,Math.min(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[0])),Math.max(...p.map(q=>q[1]))])
+ const onLane=(x,z,r)=>ways.some(([w,p,x0,z0,x1,z1])=>x>x0-w/2-r&&x<x1+w/2+r&&z>z0-w/2-r&&z<z1+w/2+r&&p.some(q=>hypot(q[0]-x,q[1]-z)<700)&&cross([x,z],p)<w/2+r)
  const built_=(x,z)=>H.homes.some(p=>hypot(p[0][0]-x,p[0][1]-z)<260&&inside(x,z,p))
  const dryAt=(x,z,r)=>{for(let i=0;i<8;i++)if(inSea(x+r*cos(i*PI/4),z+r*sin(i*PI/4)))return false;return true}
  const steel=picture(256,128,(g,w,h)=>{g.fillStyle='#d8d8d8';g.fillRect(0,0,w,h);for(let i=0;i<32;i++){g.fillStyle='rgba(0,0,0,.24)';g.fillRect(i*8,6,2.4,h-12);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(i*8+4,6,2,h-12)}

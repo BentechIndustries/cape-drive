@@ -10,8 +10,11 @@ const reach=()=>({low:[450,240],standard:[750,380],high:[1200,600]})[quality] //
 
 // South of Observatory the line runs level where the ground does not: its height there is given along its middle
 const far9=[0];for(let i=1;i<line9.length;i++)far9.push(far9[i-1]+hypot(line9[i][0]-line9[i-1][0],line9[i][1]-line9[i-1][1]))
-const bedAt=(x,z)=>{let g=gnd(x,z);if(z<line9[0][1]-20||x<7000)return g
- let best=14*14,y=g;for(let i=1;i<line9.length;i++){let [a,b,h]=line9[i-1],[c,d,k]=line9[i];if(Math.min(b,d)-14>z||Math.max(b,d)+14<z)continue
+// which pieces of it come within 14 m of each strip of 50 m from north to south: asked for all the time while the tracks are laid
+const strips9=[],west9=Math.min(...line9.map(q=>q[0]))-15,east9=Math.max(...line9.map(q=>q[0]))+15,north9=Math.min(...line9.map(q=>q[1]))-15
+for(let i=1;i<line9.length;i++)for(let s=Math.floor((Math.min(line9[i-1][1],line9[i][1])-15-north9)/50);s<=(Math.max(line9[i-1][1],line9[i][1])+15-north9)/50;s++)(strips9[s]??=[]).push(i)
+const bedAt=(x,z)=>{let g=gnd(x,z);if(z<line9[0][1]-20||x<7000||x<west9||x>east9)return g
+ let best=14*14,y=g;for(let i of strips9[Math.floor((z-north9)/50)]||[]){let [a,b,h]=line9[i-1],[c,d,k]=line9[i];if(Math.min(b,d)-14>z||Math.max(b,d)+14<z)continue
   let t=clamp(((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2),0,1),q=(a+t*(c-a)-x)**2+(b+t*(d-b)-z)**2;if(q<best){best=q;y=h+t*(k-h)}}
  return Math.max(g,y)}
 

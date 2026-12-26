@@ -87,6 +87,7 @@ trail
 land
 rondebosch-ground
 uct-junction-ground
+lower-church-street-ground
 uct-footbridge-ground
 stanhope-crossing-ground
 slip-roads
@@ -227,6 +228,8 @@ eased
 `,
 // After it, when the world stands. Here a file can use everything in index.html.
 then:`
+// what never moves is not worked out again
+still
 // the ground and the city as the player comes near
 distance
 terrain

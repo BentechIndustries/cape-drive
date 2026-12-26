@@ -72,7 +72,12 @@ const CITY={areas:[],land:null,
  // not overlap. h is packed by a tool (tools/table_mountain.py): how far the ground lies above or below the 14 m grid, as in
  // tools/island.py, in steps of 4 cm. The beds of the rock are added here from `ledge` metres up, but not across a path: on
  // steep ground the height is drawn together into ledges, with a face between one and the next.
- raiseFine(land,W){if(this.table)this.fine.unshift(this.table);for(let t of this.fine)this.raiseTable(t,land,W)},
+ raiseFine(land,W){if(this.table)this.fine.unshift(this.table);for(let t of this.fine)this.raiseTable(t,land,W)
+  // For each square of 56 m the first of these grids that reaches into it, counted from 1, so that a height elsewhere is found at once
+  let {x,z}=this.grid,w=Math.ceil(W/4)+1,n=Math.ceil(land.length/W/4)+1,at=new Uint8Array(w*n)
+  for(let k=this.fine.length;k--;){let t=this.fine[k]
+   for(let j=Math.max(0,Math.floor((t.z-z)/56));j<=Math.min(n-1,Math.floor((t.Z-z)/56));j++)for(let i=Math.max(0,Math.floor((t.x-x)/56));i<=Math.min(w-1,Math.floor((t.X-x)/56));i++)at[j*w+i]=k+1}
+  this.reach9={x,z,w,n,at,all:this.fine.length}},
  // t.h then holds the heights in steps of 2 cm, and t.i, t.j where its first point is in the grid of city/terrain.js. The points
  // that both grids have are the same in both.
  raiseTable(t,land,W){
@@ -101,12 +106,14 @@ const CITY={areas:[],land:null,
    t.h[o]=Math.round(Math.max(0,y+20)*50)} // no deeper than 20 m under the zero of the game, in the sea
   // a face runs across the squares in steps: taking the edge off them makes it one face
   for(let r=0;r<2;r++){H.set(t.h);for(let j=2;j<n-2;j++)for(let i=2,o=j*w+2;i<w-2;i++,o++){
-   let a=H[o-1],b=H[o+1],c=H[o-w],d=H[o+w],y=H[o];if(Math.max(Math.abs(a-y),Math.abs(b-y),Math.abs(c-y),Math.abs(d-y))<90)continue
+   let a=H[o-1],b=H[o+1],c=H[o-w],d=H[o+w],y=H[o],l=y-90,m=y+90;if(a>l&&a<m&&b>l&&b<m&&c>l&&c<m&&d>l&&d<m)continue
    t.h[o]=(4*y+2*(a+b+c+d)+H[o-w-1]+H[o-w+1]+H[o+w-1]+H[o+w+1])/16}}
   for(let j=0;j<n;j+=4)for(let i=0;i<w;i+=4)land[(J+j/4)*W+I+i/4]=t.h[j*w+i]/50-20},
  // the height at a point that lies in one of these grids, on the very triangles that city/terrain.js draws. NaN elsewhere
  tableAt(x,z){
-  let t;for(let q of this.fine)if(x>=q.x&&z>=q.z&&x<=q.X&&z<=q.Z){t=q;break}
+  let t,fine=this.fine,r=this.reach9,k0=0
+  if(r?.all===fine.length){let i=Math.floor((x-r.x)/56),j=Math.floor((z-r.z)/56);if(i>=0&&j>=0&&i<r.w&&j<r.n){k0=r.at[j*r.w+i]-1;if(k0<0)return NaN}}
+  for(let k=k0;k<fine.length;k++){let q=fine[k];if(x>=q.x&&z>=q.z&&x<=q.X&&z<=q.Z){t=q;break}}
   if(!t)return NaN
   let u=(x-t.x)/3.5,v=(z-t.z)/3.5,i=Math.floor(u),j=Math.floor(v);if(i>t.w-2)i=t.w-2;if(j>t.n-2)j=t.n-2
   let f=u-i,g=v-j,k=j*t.w+i,h=t.h,a=h[k+1],b=h[k+t.w]

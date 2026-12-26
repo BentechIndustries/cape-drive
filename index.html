@@ -99,7 +99,7 @@ nav button[data-press] span{display:inline}nav button[data-press] svg{display:no
 body.loading #splash{display:grid}body.loading :is(#splash button,#back9){display:none}
 #splash h1{margin:25px 0 26px}#splash .logo{width:min(86vw,860px);--ridge:#2cb67d}
 #splash button{width:auto;border:0;padding:0 21px;font-size:14px;border-radius:9px;margin:6px 6px 0 0;background:#ffffff1c}
-#splash #startDrive{background:#007749;color:#fff9ea}
+#splash #startDrive,#splash #continue9{background:#007749;color:#fff9ea}#splash #continue9:not([hidden])~#startDrive{background:#ffffff1c;color:inherit}#splash #unsaved9{margin:22px 0 0;max-width:52ch;font-size:13px;line-height:1.5}
 #splash small{letter-spacing:3px;color:#b9ead2}
 #splash p{font:normal 16px Arial;color:#e5eff2;margin-bottom:24px}
 #stats9{position:absolute;right:3%;top:85px;background:#081419da;border-radius:6px;padding:8px;font:12px monospace;pointer-events:none}
@@ -110,7 +110,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 #back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
 @media(max-height:500px){#splash{padding:4vw}#splash h1{margin:12px 0}#splash .logo{width:min(80vw,480px)}}
 </style>
-<section id="splash"><small>CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
+<section id="splash"><small>CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="continue9" hidden>Continue　→</button><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div><p id="unsaved9" hidden>This browser is not keeping your game. Allow cookies and site data for this page, or play in another browser, and it is saved by itself.</p></section>
 <output id="hour9"></output><div id="stats9" hidden></div>
 <div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching','loading')</script>
@@ -121,13 +121,14 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <section data-page="settings" hidden><h3>Settings</h3><div id="prefs">
 <fieldset><legend>Graphics</legend><div id="levels"><button data-quality="auto" title="Starts on Low and goes up to Standard when your computer has power to spare">Auto</button><button data-quality="low">Low</button><button data-quality="standard">Standard</button><button data-quality="high">High</button></div>
 <label>Frame monitor<input id="meter9" type="checkbox"></label></fieldset>
-<fieldset><legend>Time of day <output id="clock9"></output></legend><div id="hours9"></div><select id="time9" autocomplete="off" hidden><option value="6.3">Sunrise</option><option value="15" selected>Afternoon</option><option value="17.8">Sunset</option><option value="23">Night</option></select>
+<fieldset><legend>Time of day <output id="clock9"></output></legend><div id="hours9"></div><select id="time9" autocomplete="off" hidden><option value="6">Sunrise</option><option value="15" selected>Afternoon</option><option value="19.6">Sunset</option><option value="23">Night</option></select>
 <label>Day cycles<input id="cycle9" type="checkbox" autocomplete="off" checked></label></fieldset>
 <fieldset><legend>Sound</legend><label>Sound<input id="loud9" type="checkbox" autocomplete="off"></label>
 <label>Car<input id="motor9" type="range" value="65"></label>
 <label>Surroundings<input id="ambient9" type="range" value="65"></label></fieldset>
 <fieldset><legend>Game</legend><label>City traffic<input id="traffic9" type="checkbox" checked></label>
-<label>Touch controls<input id="showTouch" type="checkbox"></label></fieldset></div></section>
+<label>Touch controls<input id="showTouch" type="checkbox"></label>
+<label for="afresh9"><span>Saved game<small id="saved9"></small></span><button id="afresh9">Start afresh</button></label></fieldset></div></section>
 <section data-page="controls" hidden><h3>Controls</h3><div id="ways9"></div><dl id="keys9"></dl></section>
 <section data-page="credits" hidden><h3>Credits</h3><p>Streets, building outlines and street names are mapped. Shop names are invented outside the mall, and heights are worked out where the map has none.</p>
 <p id="credits">Streets, buildings and coast: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, under the Open Database License. Shapes from Green Point and Clifton to Observatory: <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a>, with building heights from <a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings 2.5D Temporal</a>, CC BY 4.0. Distant hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> from Mapzen and its data providers. City Bowl, Woodstock, Observatory, Camps Bay, Signal Hill and Lion's Head: Copernicus DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved, and modified Copernicus Sentinel data 2022-2024. Textures and sky: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>, CC0. 3D engine: <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a>, MIT. Driving model adapted from <a href="https://github.com/vltansky/zp" target="_blank" rel="noopener">vltansky/zp</a>. Tree positions and heights: <a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/" target="_blank" rel="noopener">Canopy Height Maps v2</a> by Meta and the World Resources Institute, 2026, under CC BY 4.0, source imagery © 2016 Vantor.</p></section></div></div>
@@ -614,10 +615,11 @@ const landDepth=depthFor(''),rockDepth=depthFor('baked'),groundDepth=depthFor('t
 
 // Glass, cars and shop fronts mirror a photographed midday sky. In the city that mirror darkens with the evening, in every material
 // at once: they all share this one value, which daylight() sets. Indoors has a scene and a light of its own, and keeps the full mirror.
-const skyShine=Object.assign(new T.Vector2(1,1),{clone(){return this},city:1})
+// The same photograph also lights every matt surface of a standard material (y). Left out, houses stand there as bright as by day.
+const skyShine=Object.assign(new T.Vector2(1,1),{clone(){return this},city:1,cityMatt:1})
 for(let k of ['standard','physical'])T.ShaderLib[k].uniforms.skyShine={value:skyShine}
-T.ShaderChunk.envmap_physical_pars_fragment=T.ShaderChunk.envmap_physical_pars_fragment.replace('vec3 getIBLRadiance(','uniform vec2 skyShine;\n\tvec3 getIBLRadiance(').replace('return envMapColor.rgb * envMapIntensity;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\t#ifdef USE_ANISOTROPY','return envMapColor.rgb * envMapIntensity * skyShine.x;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\t#ifdef USE_ANISOTROPY')
-S.onBeforeRender=()=>{skyShine.x=skyShine.city};S.onAfterRender=()=>{skyShine.x=1}
+T.ShaderChunk.envmap_physical_pars_fragment=T.ShaderChunk.envmap_physical_pars_fragment.replace('vec3 getIBLIrradiance(','uniform vec2 skyShine;\n\tvec3 getIBLIrradiance(').replace('return PI * envMapColor.rgb * envMapIntensity;','return PI * envMapColor.rgb * envMapIntensity * skyShine.y;').replace('return envMapColor.rgb * envMapIntensity;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\t#ifdef USE_ANISOTROPY','return envMapColor.rgb * envMapIntensity * skyShine.x;\n\t\t#else\n\t\t\treturn vec3( 0.0 );\n\t\t#endif\n\t}\n\t#ifdef USE_ANISOTROPY')
+S.onBeforeRender=()=>skyShine.set(skyShine.city,skyShine.cityMatt);S.onAfterRender=()=>skyShine.set(1,1)
 T.ShaderChunk.shadowmap_pars_fragment=T.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(',CITY.look.FINE.trim()+'\n'+CITY.look.SOFT+'#endif\n\tfloat getShadow(')
 // Light: the sun as it stands over Sea Point at about quarter past five on a December afternoon.
 // One soft shadow map follows the player. A second covers the whole district and is drawn once.
@@ -676,7 +678,9 @@ const deckPieces=CITY.land.decks.map(([w,p,[start,end,up,down],name,more],n)=>{
 {let tips=deckPieces.flatMap(l=>[l[0],l.at(-1)].map((s,e)=>({s,e,x:e?s.u:s.x,z:e?s.v:s.z,y:e?s.y1:s.y0,d:e?[-s.dx,-s.dz]:[s.dx,s.dz]})))
  while(tips.length){
   let a=tips.pop(),all=[a,...tips.filter(b=>hypot(a.x-b.x,a.z-b.z)<.1&&Math.abs(a.y-b.y)<.2)];tips=tips.filter(b=>!all.includes(b))
-  let one=all.length>1&&all.find(q=>all.every(o=>o===q||o.d[0]*q.d[0]+o.d[1]*q.d[1]<-.8));if(!one)continue
+  let facing=(q,o)=>q.d[0]*o.d[0]+q.d[1]*o.d[1],one=all.length>1&&all.find(q=>all.every(o=>o===q||facing(q,o)<-.8))
+  if(!one&&all.length>2){one=all.find(q=>all.some(o=>facing(q,o)<-.98));if(one)all=[one,all.find(o=>facing(one,o)<-.98)]} // a side road comes in where a road runs straight on
+  if(!one)continue
   let fork=all.length>2,o=all.find(o=>o!==one),x=one.d[0]-(fork?0:o.d[0]),z=one.d[1]-(fork?0:o.d[1]),l=hypot(x,z)
   for(let {s,e} of all){let c=(x*s.dx+z*s.dz)/l,k=Math.sign(c)/l;s[e?'bx':'ax']=z*k;s[e?'bz':'az']=-x*k;if(fork){s[e?'w1':'w0']*=Math.abs(c);s.w=(s.w0+s.w1)/2}}}}
 // distance to the edge of the nearest road within 26 m
@@ -974,19 +978,20 @@ vec3 stoneAt(vec3 p,vec3 veld,float far){
 const OPEN=`uniform sampler2D groundPhoto;
 float rockAt(vec3 p,vec3 nu){float here=apostles(p.xz);return smoothstep(.86-.05*here,.68-.03*here,nu.y+.22*(fbm(p.xz*.23+5.)-.5))*smoothstep(50.,130.,p.y+60.*(fbm(p.xz*.05)-.5));}
 vec3 openGround(vec3 p,vec3 nu,float far,float rock){
- vec3 seen=texture2D(groundPhoto,(p.xz-vec2(${HX}.,${HZ}.)+7.)/vec2(${HW*HC}.,${HN*HC}.)).rgb;
+ vec2 at=(p.xz-vec2(${HX}.,${HZ}.)+7.)/vec2(${HW*HC}.,${HN*HC}.);vec3 seen=texture2D(groundPhoto,at).rgb;
  float grey=dot(seen,vec3(.333)),rough_=fbm(p.xz*.05),fineN=fbm(p.xz*.23+5.),close=exp(-far*.0006);
  float sand=smoothstep(.0,-2.2,p.y+1.2*(rough_-.5));
  float steep=smoothstep(.86,.68,nu.y+.22*(fineN-.5));
  // roofs and streets in the picture, where a suburb is not built yet, become grass
- seen=mix(seen,vec3(.115,.125,.062)*(.8+.5*fineN),smoothstep(.13,.2,grey)*(1.-sand)*smoothstep(150.,90.,p.y));
+ float built=smoothstep(.13,.2,grey)*(1.-sand)*smoothstep(150.,90.,p.y);
+ seen=mix(seen,vec3(.115,.125,.062)*(.8+.5*fineN),built);
  vec3 veld=mix(vec3(.085,.095,.045),seen,mix(.72,1.,sand))*mix(vec3(.84,1.,.74),vec3(1.02,1.,.92),rough_)*(.72+.5*fbm(p.xz*.016+2.));
  float bush=smoothstep(.45,.62,fbm(p.xz*.085)+.3*(fineN-.5));
  veld=mix(veld,veld*vec3(.46,.56,.42),bush*.65*smoothstep(.5,.2,grey)*(1.-sand)*close);
  veld*=1.+(.44*vn(p.xz*.6)-.2)*close;
  // single plants, from some 300 m on
- float plants=vn(p.xz*.42+7.)+.45*vn(p.xz*1.5)+.25*vn(p.xz*3.7);
- veld*=mix(1.,mix(1.22,.5,smoothstep(.72,1.05,plants)),exp(-far*.005)*(.35+.65*smoothstep(15.,70.,far))*(1.-sand)); // real bushes stand near the player
+ if(far<1000.){float plants=vn(p.xz*.42+7.)+.45*vn(p.xz*1.5)+.25*vn(p.xz*3.7);
+ veld*=mix(1.,mix(1.22,.5,smoothstep(.72,1.05,plants)),exp(-far*.005)*(.35+.65*smoothstep(15.,70.,far))*(1.-sand));} // real bushes stand near the player
  // Under the Twelve Apostles the plants near the player are real ones (city/fynbos.js), and here is the earth between them.
  // Further off fewer, bigger ones stand for them, and this is what one sees of the slope between those.
  float coast=smoothstep(-950.,-1150.,p.x)*smoothstep(5350.,5600.,p.z)*smoothstep(420.,300.,p.y)*(1.-sand);
@@ -1002,14 +1007,25 @@ vec3 openGround(vec3 p,vec3 nu,float far,float rock){
   veld=mix(veld,earth,coast);}
  // flat grey rock between the plants on top of the mountains
  float slab=smoothstep(.10,.22,grey+.10*(fineN-.5))*smoothstep(220.,330.,p.y)*(1.-steep);
- veld=mix(veld,vec3(.33,.31,.28)*(.5+.7*fineN),slab*.6*smoothstep(.4,.6,fbm(p.xz*.12+3.)));
+ if(slab>0.)veld=mix(veld,vec3(.33,.31,.28)*(.5+.7*fineN),slab*.6*smoothstep(.4,.6,fbm(p.xz*.12+3.)));
  // the very top of Table Mountain: low grey-green heath between flat slabs, paler where the rock lies bare
  float summit=smoothstep(960.,1015.,p.y)*(1.-steep);
+ if(summit>0.){
  veld=mix(veld,mix(vec3(.105,.118,.062),vec3(.185,.17,.10),rough_)*(.62+.8*fineN),summit*.62);
- veld=mix(veld,vec3(.30,.288,.262)*(.55+.75*vn(p.xz*1.1)),summit*.85*smoothstep(.60,.70,fbm(p.xz*.19+11.)+.12*(vn(p.xz*2.1)-.5)));
+ veld=mix(veld,vec3(.30,.288,.262)*(.55+.75*vn(p.xz*1.1)),summit*.85*smoothstep(.60,.70,fbm(p.xz*.19+11.)+.12*(vn(p.xz*2.1)-.5)));}
+ // From afar all of that melts into one shade. What is left of a real slope there: greener and drier heath, thickets, and
+ // the gullies and bare spots of the satellite picture, which stand out from what lies round them. Roofs and roads in it are
+ // paler than any slope, so what is very pale is held back.
+ float off=smoothstep(250.,900.,far)*(1.-sand)*(1.-coast);
+ if(off>0.){
+  float heath=fbm(p.xz*.0085+4.),clump=vn(p.xz*.05+3.),tuft=mix(.5,vn(p.xz*.15+7.),exp(-far*.0002)),thick=smoothstep(.30,.66,.62*clump+.38*tuft+.35*(heath-.5));
+  float round_=dot(texture2D(groundPhoto,at,4.5).rgb,vec3(.333)),stands=clamp((grey+.012)/(round_+.012),.6,1.6);
+  vec3 slope=veld*mix(stands,1.,built)*min(1.,.15/(grey+.001)+.12)*mix(vec3(1.24,1.06,.84),vec3(.80,.96,.76),smoothstep(.36,.62,heath))*mix(1.28,.60,thick);
+  float stone=smoothstep(.60,.72,vn(p.xz*.041+9.)+.7*(tuft-.5)+.25*(stands-1.))*smoothstep(90.,170.,p.y)*(1.-thick*.7);
+  veld=mix(veld,mix(slope,vec3(.175,.165,.14)*(.6+.8*tuft),stone*.5),off);}
  float beach=sand*smoothstep(.12,.22,seen.r);
  veld=mix(veld*underfoot(p.xz),vec3(.62,.55,.43)*(.86+.22*rough_)*(.94+.12*vn(p.xz*2.3)*close)*mix(vec3(.62,.58,.54),vec3(1.),smoothstep(-3.6,-3.,p.y+.3*(rough_-.5))),beach);
- return mix(veld,stoneAt(p,veld,far),rock);}
+ return rock>0.||far<160.?mix(veld,stoneAt(p,veld,far),rock):veld;}
 `
 </script><script>CITY.loaded(16)
 const peakPhoto=loader.load(PEAK.c);peakPhoto.colorSpace=T.SRGBColorSpace;peakPhoto.anisotropy=4;peakPhoto.flipY=false
@@ -1869,11 +1885,14 @@ class Packed{
   let k=this.corners,ends=(q.length-2)*3
   if((k+q.length)*3>this.p.length)this.room(Math.ceil(this.p.length/3*1.6),0)
   if(this.ends+ends>this.i.length)this.room(0,Math.ceil(this.i.length*1.6))
-  let c=[col.r,col.g,col.b],half=T.DataUtils.toHalfFloat,b=win.map(v=>half(v)),t=kind.map(v=>half(v))
-  for(let i=0;i<q.length;i++){let at=(k+i)*4
-   this.p.set(q[i],(k+i)*3);for(let j=0;j<3;j++){this.n[at+j]=Math.round(n[j]*127);this.c[at+j]=Math.round(clamp(c[j],0,1)*255)}this.c[at+3]=255
-   for(let j=0;j<4;j++)this.a[at+j]=uv[i][j]??1
-   this.b.set(b,at);this.t.set(t,at)}
+  // hundreds of thousands of these are made while the game loads, so no small lists here
+  let half=T.DataUtils.toHalfFloat,{p,n:N,c:C,a,b,t}=this
+  for(let i=0;i<q.length;i++){let at=(k+i)*4,to=(k+i)*3,w=q[i],u=uv[i]
+   p[to]=w[0];p[to+1]=w[1];p[to+2]=w[2];for(let j=0;j<3;j++)N[at+j]=Math.round(n[j]*127)
+   C[at]=Math.round(clamp(col.r,0,1)*255);C[at+1]=Math.round(clamp(col.g,0,1)*255);C[at+2]=Math.round(clamp(col.b,0,1)*255);C[at+3]=255
+   for(let j=0;j<4;j++)a[at+j]=u[j]??1
+   if(i)for(let j=0;j<4;j++){b[at+j]=b[k*4+j];t[at+j]=t[k*4+j]}
+   else{for(let j=0;j<win.length;j++)b[at+j]=half(win[j]);for(let j=0;j<kind.length;j++)t[at+j]=half(kind[j])}}
   for(let i=2;i<q.length;i++){this.i[this.ends++]=k;this.i[this.ends++]=k+i-1;this.i[this.ends++]=k+i}
   this.corners+=q.length}
  geometry(){
@@ -1896,19 +1915,19 @@ function quad(s,q,n,col,uv,win,kind){
 // What can be held on a facade: the window sills, which are only painted, and the drainpipes. raise() fills the list that
 // is set here while the walls are built, and onfoot draws both near the player and climbs them.
 // {pipe:true,x,z,nx,nz,y0,y1,off} (free: it can be reached from any side, rope: drawn without clamps, drawn: something else draws it) or {pipe:false, a panel's own numbers}, in squares of HOLD metres.
-const HOLD=12
+const HOLD=12,holdKey=(i,j)=>i*65536+j
 let holds=null
 const holdSets=new Set(),holdSet=()=>({cells:new Map(),x0:1e9,x1:-1e9,z0:1e9,z1:-1e9})
 function addHold(o,to=holds){
  if(!to)return
  let w=o.pipe?0:o.w/2,ax=Math.abs(o.nz)*w,az=Math.abs(o.nx)*w
  to.x0=Math.min(to.x0,o.x-ax);to.x1=Math.max(to.x1,o.x+ax);to.z0=Math.min(to.z0,o.z-az);to.z1=Math.max(to.z1,o.z+az)
- for(let i=Math.floor((o.x-ax)/HOLD);i<=Math.floor((o.x+ax)/HOLD);i++)for(let j=Math.floor((o.z-az)/HOLD);j<=Math.floor((o.z+az)/HOLD);j++){let k=i+','+j,c=to.cells.get(k);c?c.push(o):to.cells.set(k,[o])}}
+ for(let i=Math.floor((o.x-ax)/HOLD);i<=Math.floor((o.x+ax)/HOLD);i++)for(let j=Math.floor((o.z-az)/HOLD);j<=Math.floor((o.z+az)/HOLD);j++){let k=holdKey(i,j),c=to.cells.get(k);c?c.push(o):to.cells.set(k,[o])}}
 function holdsNear(x,z,r,sets=mall?.on?[mall.holds].filter(Boolean):holdSets){
  let out=new Set()
  for(let q of sets){ // a scene of its own, like the mall, may bring its own set as .holds
   if(x+r<q.x0||x-r>q.x1||z+r<q.z0||z-r>q.z1)continue
-  for(let i=Math.floor((x-r)/HOLD);i<=Math.floor((x+r)/HOLD);i++)for(let j=Math.floor((z-r)/HOLD);j<=Math.floor((z+r)/HOLD);j++){let c=q.cells.get(i+','+j);if(c)for(let o of c)out.add(o)}}
+  for(let i=Math.floor((x-r)/HOLD);i<=Math.floor((x+r)/HOLD);i++)for(let j=Math.floor((z-r)/HOLD);j<=Math.floor((z+r)/HOLD);j++){let c=q.cells.get(holdKey(i,j));if(c)for(let o of c)out.add(o)}}
  return out}
 // The sills of a panel between two places along it and two heights: f(middle along the panel, half width, height).
 // The same sums as windowed() in the shader, so that they lie under the painted windows.
@@ -1932,7 +1951,7 @@ function sillsAt(o,a0,a1,y0,y1,f){
    f(at,half,Y)}}
 // Would a pipe at this point of a wall run over a painted window? a pipe is some 6 cm to either side
 function onWindow(x,z,nx,nz,y0,y1,on=holds){
- for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let q of on.cells.get((Math.floor(x/HOLD)+i)+','+(Math.floor(z/HOLD)+j))||[]){
+ for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let q of on.cells.get(holdKey(Math.floor(x/HOLD)+i,Math.floor(z/HOLD)+j))||[]){
   if(q.pipe||q.nx*nx+q.nz*nz<.9)continue
   let u=x-q.x,v=z-q.z,a=u*q.nz-v*q.nx,hit=false;if(Math.abs(u*q.nx+v*q.nz)>.5||Math.abs(a)>q.w/2+.1)continue
   sillsAt(q,a-3,a+3,y0,y1,(at,half)=>{if(Math.abs(a-at)<half-.02)hit=true});if(hit)return true}
@@ -1970,7 +1989,8 @@ function pipeFits(e,a,on=holds){
  let {x,z,l,nx,nz,uw,top}=e,X=x+a*nz,Z=z-a*nx
  if(e.name&&Math.abs(a-e.name[0])<e.name[1])return false
  if(e.shop&&Math.abs(a+l/2-Math.round((a+l/2)/uw)*uw)>uw*.035-.04&&l/2-Math.abs(a)>.13||e.way!==undefined&&!e.shop&&Math.abs(a-e.way)<Math.max(1.05,(e.gate||0)+.12))return false
- for(let q of holdsNear(X,Z,APART_,[on]))if(q.pipe&&hypot(q.x-X,q.z-Z)<(q.on?.of===e.of?APART_:1.3))return false // also the one round the corner, and one on the building next door
+ for(let i=Math.floor((X-APART_)/HOLD);i<=Math.floor((X+APART_)/HOLD);i++)for(let j=Math.floor((Z-APART_)/HOLD);j<=Math.floor((Z+APART_)/HOLD);j++)for(let q of on.cells.get(holdKey(i,j))||[])
+  if(q.pipe&&hypot(q.x-X,q.z-Z)<(q.on?.of===e.of?APART_:1.3))return false // also the one round the corner, and one on the building next door
  return !onWindow(X,Z,nx,nz,gnd(X,Z),top,on)&&!pipeBlocked(X,Z,nx,nz,gnd(X,Z)-.2,top,e.off)}
 function setPipe(e,a,on=holds){
  let {x,z,nx,nz,off,high}=e,X=x+a*nz,Z=z-a*nx,g=Math.min(gnd(X+nx*.3,Z+nz*.3),gnd(X,Z))
@@ -1981,7 +2001,7 @@ function settlePipes(on,near=null){
  doorsLaid++
  let bad=new Set();for(let l of on.cells.values())for(let o of l)if(o.pipe&&o.on&&!(near&&(o.x<near.x0-2||o.x>near.x1+2||o.z<near.z0-2||o.z>near.z1+2))&&pipeBlocked(o.x,o.z,o.nx,o.nz,o.y0,o.y1,o.off))bad.add(o)
  for(let o of bad){
-  let l=on.cells.get(Math.floor(o.x/HOLD)+','+Math.floor(o.z/HOLD)),e=o.on,half=e.l/2-e.side,at=(o.x-e.x)*e.nz-(o.z-e.z)*e.nx;l.splice(l.indexOf(o),1)
+  let l=on.cells.get(holdKey(Math.floor(o.x/HOLD),Math.floor(o.z/HOLD))),e=o.on,half=e.l/2-e.side,at=(o.x-e.x)*e.nz-(o.z-e.z)*e.nx;l.splice(l.indexOf(o),1)
   search:for(let d=.1;d<e.l;d+=.1)for(let a of [at-d,at+d,-at-d,-at+d])if(Math.abs(a)<=half&&pipeFits(e,a,on)&&setPipe(e,a,on))break search}
  pipesMoved+=bad.size}
 // upright panel; (x,z) is its middle, n the way it faces
@@ -3579,8 +3599,11 @@ for(let [g,a] of batches){
 // The wide shadow map is drawn once and kept, so it is drawn with everything in place, off screen.
 // The picture itself is not wanted: an empty view and one plain material keep it from preparing every real one.
 const spare=new T.WebGLRenderTarget(1,1),blind=new T.PerspectiveCamera(1,1,.1,.2),blank=new T.MeshBasicMaterial();blind.position.y=9e4
+// Every frame looks after this, but it is only gone through when the player has moved a little, or half a second later.
+let culled=[1e9,1e9,0,0]
 function cullSectors(x,z){
- if(wideSun.shadow.needsUpdate&&wideSun.castShadow){
+ let redraw=wideSun.shadow.needsUpdate&&wideSun.castShadow
+ if(redraw){
   for(let [o] of sectors)o.visible=o.castShadow=true
   for(let [o] of cells.meshes)o.visible=true
   let skip=[...CITY.noWideShadow||[]].filter(o=>o.castShadow);let extra=[...CITY.onlyWideShadow||[]];for(let o of extra)o.castShadow=true
@@ -3589,12 +3612,16 @@ function cullSectors(x,z){
   for(let o of skip)o.castShadow=true
   for(let o of extra)o.castShadow=false}
  CITY.distance?.(x,z)
+ let now=performance.now(),reach=reachOf();if(!redraw&&hypot(x-culled[0],z-culled[1])<1.5&&reach===culled[2]&&now-culled[3]<500)return
+ culled=[x,z,reach,now]
  for(let [o,d,tree] of sectors){
  let {center:p,radius}=o.boundingSphere,dist=hypot(p.x-x,p.z-z)-radius
  o.visible=dist<(tree?Math.max(900,reachOf()):d*reachOf());o.castShadow=dist<170
  let far=o.userData.far;if(far){ // trees are seen from far down the road, in a plainer shape, which city/city.js makes
-  let [from,to]=CITY.treeRing();far.visible=o.visible&&dist+2*radius>from;o.visible=o.visible&&dist<to;far.castShadow=dist<170&&!o.visible}}
- for(let [o,kind] of cells.meshes)if(kind==='shell'){let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<2300}else{let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<reachOf()*(kind==='rail'?.8:1.3)}}
+  let [from,to]=CITY.treeRing();far.visible=o.visible&&dist+2*radius>from;o.visible=o.visible&&dist<to;far.castShadow=dist<170&&!o.visible;CITY.hide?.(far,!far.visible)}
+ CITY.hide?.(o,!o.visible)}
+ for(let [o,kind] of cells.meshes)if(kind==='shell'){let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<2300}else{let {center:p,radius}=o.geometry.boundingSphere;o.visible=hypot(p.x-x,p.z-z)-radius<reachOf()*(kind==='rail'?.8:1.3)}
+ for(let [o] of cells.meshes)CITY.hide?.(o,!o.visible)}
 const reachOf=()=>LEVELS[quality].view
 
 // ---------------------------------------------------------------- Mk1 Golf GTI
@@ -5201,7 +5228,7 @@ steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
 pos.set(home.x,0,home.z);a=travel=followYaw=home.r;reversing.on=reversing.auto=reversing.peek=reversing.swing=false;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+8*sin(a),3.1,pos.z+8*cos(a));document.exitPointerLock?.();if(cityReady)clearStart();setDown()
 if(cityReady&&!launching&&CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 restart();intro=0
-function toggle(){if(launching){driveOff9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused){showHour9();CITY.menu?.show()}paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart();if(mouseUsed)takeMouse()}}
+function toggle(){if(launching){play9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused){showHour9();CITY.menu?.show()}paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart();if(mouseUsed)takeMouse()}}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
 function enter(returnToGolf=false){
 if(CITY.glide?.key(returnToGolf))return
@@ -5228,7 +5255,7 @@ exitCar.onclick=()=>enter(true)
 onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(mall?.mapKey(k,e))return;if(atlasOpen){atlasKey(k,e);return}
 if(arriving)return
 if(e.repeat)return
-if(launching){if(CITY.chooser?.on){if(k==='escape')CITY.chooser.close();return}if(k==='enter')driveOff9();if(k==='escape'){help.hidden=true;splash.hidden=false}return}
+if(launching){if(CITY.chooser?.on){if(k==='escape')CITY.chooser.close();return}if(k==='enter')play9();if(k==='escape'){help.hidden=true;splash.hidden=false}return}
 if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 if(mouseWanted)takeMouse()
@@ -5528,11 +5555,12 @@ function patches(s){
   let X=[],Z=[];for(let k=0;k<3;k++){let v=(ix?ix[i*3+k]:i*3+k)*3,x=a[v],y=a[v+1],z=a[v+2];X.push(e[0]*x+e[4]*y+e[8]*z+e[12]);Z.push(e[2]*x+e[6]*y+e[10]*z+e[14])}
   put(i,Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z))}
  return [...by.values()].map(q=>[{mesh:o,list:q.list},(q.x0+q.x1)/2,(q.z0+q.z1)/2,hypot(q.x1-q.x0,q.z1-q.z0)/2])}
-let looked=-1e9
+let looked=-1e9,searched=-1e9,drawn9=[]
 function solidSources(){
  let now=performance.now();if(solids.waiting&&now-looked<500)return solids.waiting
  looked=now
- return solids.waiting=[...standing.filter(o=>!o.town).map(o=>[o,o.x,o.z,2.7]),...S.children.flatMap(o=>drawnThings(o,[]))]}
+ if(now-searched>2500){searched=now;drawn9=S.children.flatMap(o=>drawnThings(o,[]))} // takes a while, with 10,000 things in the scene
+ return solids.waiting=[...standing.filter(o=>!o.town).map(o=>[o,o.x,o.z,2.7]),...drawn9]}
 // how far the drawing lowers things that stand on the sea side of the wall
 const sunkAt=(x,z)=>seaMask(x,z)?sinkAt(x,z):0
 function hardenSource(o){
@@ -5559,6 +5587,8 @@ function hardenSource(o){
 // all: everything within reach now. Otherwise one source per frame, further ahead.
 function harden(x,z,all){
  if(mall?.on)return
+ // all of it was solid a moment ago and right here
+ let {idle}=solids,now=performance.now();if(!all&&idle&&now-idle[2]<350&&hypot(x-idle[0],z-idle[1])<3)return
  if(solids.n>6e5){solids.n=0;solids.cells.clear();solids.done.clear();all=true} // a long walk: start again from what is here
  let next=null,best=all?14:60,near=[]
  for(let s of solidSources()){if(hypot(s[1]-x,s[2]-z)-s[3]>best)continue;if(s.length<5)near.push(s);else for(let p of s[4]??=patches(s))near.push(p)}
@@ -5566,6 +5596,7 @@ function harden(x,z,all){
   let d=hypot(s[1]-x,s[2]-z)-s[3];if(d>best)continue
   if(all){solids.done.add(s[0]);hardenSource(s[0])}else{best=d;next=s[0]}}
  solids.sure=[x,z,best] // all that is within so many metres of here is solid by now
+ solids.idle=next?null:[x,z,now]
  if(next){solids.done.add(next);hardenSource(next)}}
 // a parked car that has driven off: its triangles are sunk out of reach
 function soften(o){
@@ -7345,6 +7376,26 @@ function aimCam(x,y,z,dt=0){
  for(let i=1;i<4;i++){let q=i/5,need=footing(p.x+(x-p.x)*q,p.z+(z-p.z)*q)+.35-(steadyB+y)*q;p.y=Math.max(p.y,need/(1-q))}
  p.y=Math.min(p.y,deckOver(p.x,p.z,aloft)-.3)
  cam.lookAt(x,y+steadyB,z)}
+// What stays the same on the small map (land, buildings, streets, water) is drawn on a sheet that reaches SHEET metres each way
+// from the player, at twice the size so that it is still sharp when turned. The map only turns and moves the sheet. It is
+// drawn again when the player nears its edge, and every few seconds because parts of the city arrive.
+const SHEET=250,sheet9={el:null,x:1e9,z:1e9,at:0};let tipShown=null
+function drawSheet(map,x,z){
+ let now=performance.now(),s=sheet9,off=Math.max(Math.abs(x-s.x),Math.abs(z-s.z))
+ if(!s.el||off>55||now-s.at>4000){
+  s.el??=Object.assign(document.createElement('canvas'),{width:SHEET*2.68,height:SHEET*2.68})
+  let m=s.el.getContext('2d');Object.assign(s,{x,z,at:now})
+  m.setTransform(1,0,0,1,0,0);m.clearRect(0,0,s.el.width,s.el.height);m.setTransform(1.34,0,0,1.34,s.el.width/2-1.34*x,s.el.height/2-1.34*z)
+  sheetOn(m,x,z)}
+ map.drawImage(s.el,s.x-SHEET,s.z-SHEET,SHEET*2,SHEET*2)}
+function sheetOn(m,x,z){
+ let path=p=>{m.beginPath();for(let q of p)m.lineTo(...q)}
+ m.fillStyle='#2b3b37';m.fill(CITY.landPath());m.fillStyle='#214a57';for(let q of CITY.water||[]){path(q);m.fill()}CITY.minimap?.(m,x,z,SHEET+10);m.fillStyle='#48544e'
+ for(let [,,p] of B)if(Math.hypot(p[0][0]-x,p[0][1]-z)<SHEET+20){path(p);m.fill()}
+ for(let [n,w,p] of R){path(p);m.strokeStyle='#f7ebd5';m.lineWidth=w*.82;m.stroke()}
+ m.strokeStyle='#6be4da';m.lineWidth=5;for(let [,,p] of promenades){path(p);m.stroke()}
+ for(let q of [...pools,...CITY.ponds.map(p=>p.shape)]){path(q);m.fillStyle='#58bcd4';m.fill()}
+ path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke()}
 function draw(now){
  CITY.thumbs?.frame()
  let elapsed=CITY.flow.tick(clock.getDelta(),now),dt=launching?0:Math.min(elapsed,.12)*(paused?1:CITY.combat?.tempo(elapsed)??1);if(launching&&(!help.hidden||CITY.chooser?.covers)){requestAnimationFrame(draw);return}
@@ -7379,25 +7430,22 @@ let coastDist=Math.max(0,nearest(x,z,promenadeEdges)[0])
 surf.volume=gain*.92/(1+(coastDist/24)**2)
 city9.volume=gain*(.23+.29*clamp(coastDist/45,0,1))*(CITY.danger?.hush??1)
 passing9.volume+=((traffic9.checked?gain*passing*.94:0)-passing9.volume)*Math.min(1,dt*6)
-let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round((CITY.glide?.speed??hypot(vx,vz))*3.6):km;dial.hidden=!onDial;dial.style.display=onDial?'flex':'none'
+let onDial=!walk||CITY.glide?.flying;let kmh=String(walk?Math.round((CITY.glide?.speed??hypot(vx,vz))*3.6):km);if(speed.textContent!==kmh)speed.textContent=kmh;dial.hidden=!onDial;dial.style.display=onDial?'flex':'none'
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||walk&&CITY.police?.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.baboons?.hint?CITY.baboons.hint:walk&&CITY.danger?.hint?CITY.danger.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':CITY.ladders.ahead()?'ladder'+CITY.ladders.ahead():onfoot.hero.tuck?.edge?'tipping':onfoot.hero.beam?onfoot.hero.shaken?'shaken':'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode==='foot'&&!onfoot.hero.grounded&&onfoot.hero.air>.2?'air':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
-if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
-m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
-function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
+let tip=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||walk&&CITY.police?.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.baboons?.hint?CITY.baboons.hint:walk&&CITY.danger?.hint?CITY.danger.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':CITY.ladders.ahead()?'ladder'+CITY.ladders.ahead():onfoot.hero.tuck?.edge?'tipping':onfoot.hero.beam?onfoot.hero.shaken?'shaken':'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode==='foot'&&!onfoot.hero.grounded&&onfoot.hero.air>.2?'air':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+if(CITY.guards?.hint)tip=CITY.guards.hint+'　 ·　'+tip.split('　 ·　')[0]
+if(tip!==tipShown)hint.innerHTML=tipShown=tip // setting it lays the page out again, the same words too
+let heading=walk?yaw:travel
+m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 CITY.gps?.step(elapsed,x,z)
-m.fillStyle='#2b3b37';m.fill(CITY.landPath());m.fillStyle='#214a57';for(let q of CITY.water||[]){path(q);m.fill()}CITY.minimap?.(m,x,z);m.fillStyle='#48544e'
-for(let [,,p] of B)if(Math.hypot(p[0][0]-x,p[0][1]-z)<200){path(p);m.fill()}
-for(let [n,w,p] of R){path(p);m.strokeStyle='#f7ebd5';m.lineWidth=w*.82;m.stroke()}
-m.strokeStyle='#6be4da';m.lineWidth=5;for(let [,,p] of promenades){path(p);m.stroke()}
-for(let q of [...pools,...CITY.ponds.map(p=>p.shape)]){path(q);m.fillStyle='#58bcd4';m.fill()}
+drawSheet(m,x,z)
 for(let [a,b,name] of [[518,-711,'R'],[1105,-1044,'G'],[-32,254,'P']]){
  if(hypot(x-a,z-b)>115||hypot(x-a,z-b)<19)continue
  m.save();m.translate(a,b);m.rotate(-heading);m.fillStyle='#f4dbab';m.beginPath();m.arc(0,0,10,0,7);m.fill();m.fillStyle='#212f32';m.textAlign='center';m.font='bold 14px Arial';m.fillText(name,0,5);m.restore()}
 for(let [x,z,c] of CITY.garage?.dots()??(walk?[[pos.x,pos.z,'#ff593b']]:[])){m.fillStyle=c;m.beginPath();m.arc(x,z,7,0,7);m.fill()}
-path(bounds);m.strokeStyle="#ff8053";m.lineWidth=3;m.stroke();CITY.entrances?.mini(m,x,z,heading);CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);CITY.police?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
+CITY.entrances?.mini(m,x,z,heading);CITY.gps?.mini(m,x,z,heading);CITY.response?.mini(m);CITY.police?.mini(m);m.restore();m.save();m.translate(90,90);m.beginPath();m.moveTo(0,-14);m.lineTo(10,11);m.lineTo(0,6);m.lineTo(-10,11);m.closePath();m.strokeStyle='#142b33';m.lineWidth=3;m.stroke();m.fillStyle='#60ffcb';m.fill();m.restore()
 m.save();m.translate(90+sin(heading)*75,90-cos(heading)*75);m.fillStyle='#112328';m.beginPath();m.arc(0,0,12,0,7);m.fill();m.textAlign='center';m.fillStyle='#fff';m.font='bold 15px Arial';m.fillText('N',0,5);m.restore()
 CITY.step?.(x,z,elapsed);if(arriving&&!paused)uncoverJump(elapsed,x,z)
 mall?.watch(elapsed,x,z)
@@ -7669,8 +7717,11 @@ function sunFollows(x,z,ahead=0){
  let t=onTexels(sun,sun.target.position.set(x,footing(x,z),z));sun.position.copy(t).addScaledVector(sunDir,150)}
 function composeFrame(){
  townUniform.clockT.value=performance.now()/1000
- CITY.look.reflect(LEVELS[quality].mirror&&!mall?.on)
- LEVELS[quality].post&&film?film.render():CITY.depth.draw(mall?.on?mall.scene:S,cam,null)}
+ let all=S.children;if(!mall?.on)S.children=CITY.inSight?.()||all // see city/still.js
+ try{
+  CITY.look.reflect(LEVELS[quality].mirror&&!mall?.on)
+  LEVELS[quality].post&&film?film.render():CITY.depth.draw(mall?.on?mall.scene:S,cam,null)
+ }finally{S.children=all}}
 // Picking the level by itself, only while nothing is picked in the menu. Frames are judged eight seconds at a time.
 // Up to standard: the buildings went up fast while loading, and three times running nearly every frame was on time.
 // Down to low, and not tried again for three days: twice running too slow. It never goes to high.
@@ -7722,13 +7773,14 @@ function trafficHit(x,z,a,half=GOLF.half){
 // ---------------------------------------------------------------- how busy the hour is
 // [hour, share of the daytime number], joined by straight lines round the clock. Shopping streets are also
 // the streets with bars and restaurants, so they stay up latest; the seafront wakes first, with the joggers.
+// Along the sea and among the homes people stay out until the summer sun has set.
 // These are estimates, not counts.
 const busyHours={
  always:[[0,1]],
  shops:[[0,.05],[1,.03],[2.5,.012],[4.5,.012],[6,.1],[8,.6],[10.5,1],[18.5,1],[20,.65],[21.5,.3],[23,.08]],
- sea:[[0,.012],[2,.004],[4.5,.01],[5.3,.12],[6.3,.55],[9,.75],[12,.8],[15,1],[18.5,1],[20,.5],[21.5,.12],[23,.025]],
- homes:[[0,.012],[2,.004],[4.5,.008],[6,.2],[8,.85],[15,1],[18.5,1],[20,.45],[21.5,.12],[23,.025]],
- resting:[[0,0],[8,0],[11,.8],[13,1],[18.3,1],[20,.2],[20.7,0]]}
+ sea:[[0,.012],[2,.004],[4.5,.01],[5.3,.12],[6.3,.55],[9,.75],[12,.8],[15,1],[20,1],[21,.5],[22,.12],[23,.025]],
+ homes:[[0,.012],[2,.004],[4.5,.008],[6,.2],[8,.85],[15,1],[19.5,1],[21,.45],[22,.12],[23,.025]],
+ resting:[[0,0],[8,0],[11,.8],[13,1],[19.6,1],[20.6,.2],[21.2,0]]}
 const busyAt=(kind,h)=>shareAt(busyHours[kind],h)
 function shareAt(k,h){
  let i=k.length-1;while(i>0&&k[i][0]>h)i--
@@ -7808,6 +7860,16 @@ function keepHours(dt,x,z){
  let eye=cam.position;keepParked(jump,(X,Z,far)=>{let u=X-eye.x,w=Z-eye.z,d=hypot(u,w);return d>far||d>30&&(u*lookingAt.x+w*lookingAt.z)<-.2*d})}
 const lookingAt=new T.Vector3()
 
+// ---------------------------------------------------------------- the sun
+// Cape Town in the last week of December. It rises at 5:34 in the south-east, stands 79 degrees high in the north at 12:46 and
+// sets at 19:59 in the south-west. The street lamps are fully on at about 20:25, and by 21:00 only a glow is left in the west.
+// Whatever needs daylight or darkness asks sunAt(hour), `night` or SUN, and not the clock.
+const SUN={lat:-33.93*PI/180,tilt:-23.37*PI/180,noon:12.77,rise:5.57,set:19.98} // latitude, how far south the sun stands, and hours
+// x, y, z: the way to the sun, east, up and south. day and night: from 0 to 1. warm: the glow while it is low
+function sunAt(h){
+ let t=(h-SUN.noon)*PI/12,a=sin(SUN.lat),b=cos(SUN.lat),c=sin(SUN.tilt),d=cos(SUN.tilt),y=a*c+b*d*cos(t)
+ return {x:-d*sin(t),y,z:a*d*cos(t)-b*c,warm:Math.exp(-36*y*y),day:T.MathUtils.smoothstep(y,-.17,.29),night:1-T.MathUtils.smoothstep(y,-.095,.115)}}
+
 const skyTex=env.clone();skyTex.mapping=T.UVMapping;skyTex.minFilter=T.LinearFilter // smaller copies would show a dashed line where the picture meets itself
 const sky9=new T.Mesh(new T.SphereGeometry(4500,40,20),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,uniforms:{photo:{value:skyTex},solar:{value:new T.Vector3()},day:{value:1},warm:{value:0}},
@@ -7834,15 +7896,15 @@ function daylight(dt,x,z){
  if(cycle9.checked)hour=(hour+dt/60)%24
  let minute=Math.floor(hour*60+1e-7)%1440
  hour9.textContent=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0')
- let angle=(hour-6)*PI/12,y=sin(angle),warm=Math.exp(-36*y*y),day=T.MathUtils.smoothstep(y,-.17,.29)
- facadeNight.value=night=1-T.MathUtils.smoothstep(y,-.095,.115)
- skyU.day.value=day;skyU.warm.value=warm;skyU.solar.value.set(cos(angle),y,-.09).normalize()
+ let {x:east,y,z:south,warm,day,night:dark}=sunAt(hour)
+ facadeNight.value=night=dark
+ skyU.day.value=day;skyU.warm.value=warm;skyU.solar.value.set(east,y,south)
  sky9.position.copy(cam.position);skyTex.image=env.image
  if(env.image?.width&&!skyTex.userData.ready){skyTex.needsUpdate=true;skyTex.userData.ready=true}
- S.backgroundIntensity=.035+day;skyShine.city=.05+.95*day;for(let [m,strength] of wet)m.envMapIntensity=strength*(.03+.97*day)
- sunDir.set(cos(angle),Math.max(.19,y),-.12).normalize()
+ S.backgroundIntensity=.035+day;skyShine.city=.05+.95*day;skyShine.cityMatt=.08+.92*day;for(let [m,strength] of wet)m.envMapIntensity=strength*(.03+.97*day)
+ sunDir.set(east,Math.max(.19,y),south).normalize()
  sun.color.setHex(0xffe0b8).lerp(new T.Color(0xff782e),warm);sun.intensity=3.7*day
- ambientLight.intensity=(.18+.85*day)*(CITY.danger?.gloom??1);ambientLight.color.setHex(0x8095cf).lerp(new T.Color(0xcfe0f2),day)
+ ambientLight.intensity=(.8+.23*day)*(CITY.danger?.gloom??1);ambientLight.color.setHex(0x8095cf).lerp(new T.Color(0xcfe0f2),day)
  haze.color.setHex(0x13223b).lerp(new T.Color(0xa9bccb),day)
  let localLights=[],n=0
  if(night>.01)for(let o of lights9){let [X,Z,H,,deck]=o // deck: the height of the raised road a lamp stands on
@@ -7867,20 +7929,28 @@ function start9(){
  CITY.chooser?.leave();launching=false;document.body.classList.remove('launching');splash.hidden=true;help.hidden=true;paused=false;clock.getDelta();audioStart();paintControls()}
 // back to the start screen, from wherever the player was. A page that opens after this starts there too.
 function titleScreen(){
- silence();document.exitPointerLock?.();keys={};paused=false;help.hidden=true;launching=true;document.body.classList.add('launching');splash.hidden=false;CITY.chooser?.show()
- try{localStorage.removeItem('cape-drive-place')}catch{}}
-// Main menu in the pause menu ends the drive, or the mission. From the settings on the start screen it only closes them.
+ silence();document.exitPointerLock?.();keys={};paused=false;help.hidden=true;launching=true;document.body.classList.add('launching');splash.hidden=false;CITY.chooser?.show();title9()}
+// With a saved game Continue comes first. The game already stands where it goes on, so the streets there load behind the start screen
+function title9(){
+ continue9.hidden=!goesOn;startDrive.textContent=goesOn?'Start somewhere else':'Start driving　→'
+ splash.querySelector('p').textContent=goesOn?goesOn:'Golf GTI Mk1　 /　 Free drive';unsaved9.hidden=save9.works}
+// Main menu in the pause menu ends the drive, which Continue goes on with, or the mission. From the settings on the start screen it only closes them.
 toMenu.onclick=()=>{
  if(launching)return titleScreen()
  if(mall?.mission)return CITY.warehouse.leave()
  // nobody goes on fighting or looking for the player, who is well again
  let {combat,response,police,gps}=CITY;for(let h of [...combat?.brawlers||[]])combat.release(h)
  for(let i=0;i<400&&combat&&(combat.state().out||combat.state().health<1);i++)combat.step(.05)
- response?.stir(0);police?.stir(0);gps?.stop();onfoot.clearCheckpoint();titleScreen();beginSomewhere();CITY.hurry?.()}
+ response?.stir(0);police?.stir(0);gps?.stop();onfoot.clearCheckpoint()
+ save9.note(false,true);launching=true;if(!save9.again())beginSomewhere();titleScreen();CITY.hurry?.()}
 // from the start screen into the city, by way of the picture from above in city/chooser.js. The plain renderer only knows Sea Point.
-function driveOff9(){if(isGL&&CITY.starts.length>1&&CITY.chooser)CITY.chooser.open();else leave9()}
-function leave9(){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
+function driveOff9(){if(isGL&&CITY.starts.length>1&&CITY.chooser)CITY.chooser.open();else{if(goesOn)elsewhere9();leave9()}}
+function leave9(name=home.name){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(name)}
 startDrive.onclick=driveOff9
+continue9.onclick=()=>{let [name]=goesOn.split('　');goesOn='';leave9(name)}
+const play9=()=>goesOn?continue9.onclick():driveOff9()
+// a new start in the suburb of that name, or a random one, when the saved game waits behind the start screen
+function elsewhere9(at){goesOn='';at?beginAt(at):beginSomewhere()}
 configure9.onclick=()=>{splash.hidden=true;help.hidden=false;paused=true;CITY.menu?.show('settings')}
 time9.onchange=()=>{hour=+time9.value}
 // The clock may have moved on from the time picked. Then none of them is marked in the menu, so any can be picked again.
@@ -7889,16 +7959,22 @@ if(CITY.touch)showTouch.checked=true // there is no keyboard to drive with
 for(let el of [cycle9,motor9,ambient9,traffic9,meter9,showTouch,time9]){
  try{let key='cape-'+el.id,v=localStorage.getItem(key)
  if(el===cycle9&&v!==null)v=String(v!=='false'&&v!=='0') // it used to hold the minutes in a day, 0 for none
+ if(el===time9)v={6.3:'6',17.8:'19.6'}[v]??v // sunrise and sunset before the game had summer hours
  if(v!==null){if(el.type==='checkbox')el.checked=v==='true';else el.value=v}
  el.addEventListener('change',()=>{if(mall?.mission&&(el===cycle9||el===time9))return;try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
 hour=+time9.value
-// ---------------------------------------------------------------- carrying on after a refresh
-// The page can be reloaded under the player: by them, by a new version of the game, or by a browser that ran out
-// of memory. The spot is noted every second, and a page that opens soon afterwards goes on from there.
-const resume9=(()=>{
- const KEY='cape-drive-place',KEEP=10*60e3,born=Date.now()
+// ---------------------------------------------------------------- the saved game
+// The game saves itself every second, and when the page closes: where the player is, on foot or in which car, the cars they left
+// somewhere, the weapon they carry and the time of day. What they own besides is kept by the files that deal with it, such as
+// city/garage.js. A page that opens within ten minutes was reloaded under the player: by them, by a new version of the game, or by a
+// browser that ran out of memory. It goes on at once. After that, or after Main menu, the start screen offers to continue.
+// All of it is in the browser's storage, which belongs to one browser and one address. To keep it somewhere else, change store9 only.
+const store9={read:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},drop(k){try{localStorage.removeItem(k)}catch{}}}
+let goesOn='' // where the saved game is, while it waits behind the start screen
+const save9=(()=>{
+ const KEY='cape-drive-place',KEEP=10*60e3,born=Date.now(),works=store9.write('cape-drive-works',1)
  let foot=null,fails=0
- function note(left=false){
+ function note(left=false,menu=false){
   if(launching||mall?.mission)return // a mission starts from the beginning, on the start screen
   // on a roof or a wall, remember the last spot on the ground: the building may not be there yet after a reload
   let shop=mall?.note()||resumeMall // inside the mall the place on the street is its door
@@ -7906,23 +7982,30 @@ const resume9=(()=>{
   else if(!walk)foot=null
   else if(!foot||Math.abs(person.y)<.3)foot=[person.x,person.z,yaw,pitch,onfoot.hero.y]
   if(Date.now()-born>6e4)fails=0
-  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],own:CITY.garage?.note(),foot,shop,view:CITY.camera?.own??view,home:home.name,hour,still:!cycle9.checked,muted,paused}))}catch{}}
- function back(){
-  let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(!p||!(Date.now()-p.at<KEEP)||![...p.car||[NaN],...p.foot||[],p.hour].every(Number.isFinite)||p.car.length<3)return
-  // left is only set when the page was closed or reloaded in the normal way
-  fails=p.left?0:(p.fails||0)+1
-  if(fails>2){try{localStorage.removeItem(KEY)}catch{}return} // it keeps stopping here, so start afresh
+  store9.write(KEY,{at:Date.now(),left,menu,fails,car:[pos.x,pos.z,a,ride.y],own:CITY.garage?.note(),holds:CITY.weapons?.note(),foot,shop,view:CITY.camera?.own??view,home:home.name,near:district.textContent,hour,still:!cycle9.checked,muted,paused})}
+ function saved(){
+  let p=store9.read(KEY)
+  return p&&Array.isArray(p.car)&&p.car.length>2&&[p.at,...p.car,...p.foot||[],p.hour].every(Number.isFinite)?p:null}
+ // The car and the player where they were
+ function place(p){
   home=startIn(p.home)||home
   pos.set(p.car[0],0,p.car[1]);a=car.rotation.y=travel=followYaw=p.car[2];clearStart();setDown(p.car[3])
   cam.position.set(pos.x+8*sin(a),3,pos.z+8*cos(a))
-  if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];onfoot.hero.y=p.foot[4]??GROUNDED;walk=true
-   let q=p.shop;if(Array.isArray(q?.at)&&q.at.length===5&&q.at.every(Number.isFinite))resumeMall=q}
-  CITY.drove=p.own // the end of city/garage.js puts it back
+  if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];onfoot.hero.y=p.foot[4]??GROUNDED;walk=true}
   view=[0,1,2,3].includes(p.view)?p.view:0
   // an hour the moving clock had reached is not one to stand still at
-  if(cycle9.checked||p.still)hour=p.hour
-  muted=!!p.muted
+  if(cycle9.checked||p.still)hour=p.hour}
+ const waits=p=>{let m=Math.floor(p.hour*60)%1440,name=String(p.near||p.home||'').toLowerCase().replace(/(^|[ -])[a-z]/g,q=>q.toUpperCase());goesOn=(name?name+'　 /　 ':'')+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+ function back(){
+  let p=saved();if(!p)return
+  CITY.drove=p.own;CITY.held=p.holds // the ends of city/garage.js and city/firearm.js put them back
+  let soon=Date.now()-p.at<KEEP&&!p.menu
+  // left is only set when the page was closed or reloaded in the normal way
+  if(soon)fails=p.left?0:(p.fails||0)+1
+  if(fails>2)return // it keeps stopping here, so start somewhere else, with everything the player has
+  place(p);muted=!!p.muted
+  if(!soon){waits(p);return}
+  let q=p.shop;if(p.foot&&Array.isArray(q?.at)&&q.at.length===5&&q.at.every(Number.isFinite))resumeMall=q
   start9();note();window.focus()
   back9.firstElementChild.textContent=p.left?'The game refreshed. You are back where you were.':'The game stopped and restarted. You are back where you were.'
   back9.lastElementChild.hidden=document.hasFocus();back9.hidden=false
@@ -7930,18 +8013,26 @@ const resume9=(()=>{
   let hide=()=>{if(!document.hasFocus())return setTimeout(hide,500);back9.lastElementChild.hidden=true;setTimeout(()=>back9.hidden=true,6e3)}
   CITY.playable.then(()=>{CITY.hurry?.();hide()})
   return p.paused}
+ // after Main menu: the same without a reload. False if there is nothing to go on with
+ function again(){
+  let p=saved();if(!p)return false
+  home=startIn(p.home)||home;restart();CITY.garage.clear();place(p);CITY.garage.resume(p.own);waits(p);return true}
+ // Nothing is left of the saved game, and what the player owned is gone too. Settings stay
+ function forget(){
+  store9.drop(KEY);goesOn='';foot=null;resumeMall=null;CITY.weapons.empty();CITY.garage.forget();CITY.suit?.forget();CITY.guards?.forget();CITY.warehouse?.forget()
+  launching=true;onfoot.clearCheckpoint();CITY.gps?.stop();mall?.leave();hour=+time9.value||15;beginSomewhere();titleScreen();CITY.hurry?.()}
  setInterval(note,1000);addEventListener('pagehide',()=>note(true))
- return back})()
-
+ return {back,note,again,forget,works}})()
 
 </script><script>CITY.loaded(71)
 setQuality(quality,false)
 onfoot.sampleGolf()
-const wasPaused9=resume9()
+const wasPaused9=save9.back()
 // ---------------------------------------------------------------- where a new game begins
 // In a random one of CITY.starts in city/places.js, and in none again before all have had their turn. Another one can be
 // picked on the picture from above.
-if(launching)beginSomewhere()
+if(launching&&!goesOn)beginSomewhere()
+if(launching)title9()
 function beginAt(at){home=at;restart()}
 function beginSomewhere(){
  const KEY='cape-drive-starts'
