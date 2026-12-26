@@ -27,6 +27,7 @@ bakoven
 llandudno
 victoria
 houtbay
+tafelberg
 newlands-cricket
 railway
 signal
@@ -65,6 +66,7 @@ trail
 land
 rondebosch-ground
 island
+table-data
 edge
 map-view
 bakoven-land
@@ -72,6 +74,7 @@ llandudno-land
 victoria-land
 east-land
 houtbay-land
+tafelberg-land
 houtbay-harbour-data
 kirstenbosch-land
 ground
@@ -164,6 +167,8 @@ near 6560 6800 7100 7290: place-kit vineyard feldhausen st-bernards
 bowl-towers
 camps-beach
 atlantic
+table
+cableway
 roadside
 fynbos
 chapmans-peak

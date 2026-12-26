@@ -18,7 +18,7 @@ line with it and tell that thread.
 | Hout Bay, harbour, Heights, Imizamo Yethu, Chapman's Peak Drive | `houtbay` | Hout Bay thread |
 | Kirstenbosch, Bishopscourt, Constantia, the Nek, **the whole M3 with its ramps** | `kirstenbosch`, `constantia` | Constantia thread |
 | Kenilworth, Wynberg, Plumstead and Diep River, the M5 and Prince George Drive south of z 8130 | `kenilworth`, `wynberg`, `plumstead` | Wynberg thread |
-| Table Mountain above about 250 m, Devil's Peak south and west of the campus, Tafelberg Road, both cable stations | add `tafelberg` for the road | Table Mountain thread |
+| Table Mountain above about 250 m, Devil's Peak south and west of the campus, Tafelberg Road, both cable stations | `tafelberg` for the road. It is made with `CITY_CACHE` on the data of `city4-north.tgz`; run `tools/table_mountain.py` after `area_land.py tafelberg` | Table Mountain thread |
 | Ground heights, sea, beaches, outline, Twelve Apostles and Constantiaberg as open ground | `tools/island.py`, `city/terrain.js` | coast thread |
 
 North of z 4300 by the campus is the Rhodes Memorial thread's. Everything north of z 5345 in Camps Bay is the Camps Bay thread's.
