@@ -33,10 +33,11 @@ const WORK=[43,51,2,4],OFFICE=[42,42,1,15] // those who come in to work in shops
 const OUT=[16,18,6,60] // out for the day, and tourists: an estimate
 const DRIVE=[25,27,3,45] // at the wheel of a private car: an estimate, by what the households of each group live on. city/riders.js and fleetPaint in index.html have it too
 // Why people are on a street, by the hour: they live there, work there, are out for fun, or have nowhere to be. For streets
-// with shops, streets with homes, and the seafront. The four are only compared with each other. How many there are is up to busyHours in index.html.
+// with shops, streets with homes, malls and the seafront. The four are only compared with each other. How many there are is up to busyHours in index.html.
 const WHY={
  shops:{lives:[[0,30],[4,20],[5,8],[8,20],[12,32],[18,40],[22,34]],works:[[0,18],[3,14],[4.5,66],[7.5,70],[10,40],[15,40],[17.5,55],[19.5,22],[22,20]],out:[[0,24],[3,14],[4,0],[9,3],[11,16],[18,20],[20,30]],drifts:[[0,16],[4,16],[5,8],[12,9],[19,8],[22,13]]},
  homes:{lives:[[0,58],[4,40],[5,25],[8,34],[10,42],[16,48],[18.5,74],[22,66]],works:[[0,10],[3,8],[4.8,60],[8,56],[10,46],[15,46],[17,44],[19,14],[22,12]],out:[[0,4],[4,0],[10,2],[19,5]],drifts:[[0,16],[4,14],[5,6],[12,5],[19,6],[22,13]]},
+ mall:{lives:[[0,38]],works:[[0,26]],out:[[0,14]],drifts:[[0,0]]}, // guards see to it that nobody hangs about inside
  sea:{lives:[[0,48],[4,40],[5,64],[8,56],[11,42],[17,50],[21,46]],works:[[0,10],[3.5,8],[5,26],[9,16],[17,16],[19,8]],out:[[0,18],[4,4],[9,26],[11,38],[18,36],[21,34]],drifts:[[0,14],[5,4],[12,4],[21,10]]}}
 // and where a suburb is unlike others: an estimate too
 const PLACE={'City Centre':{works:1.3},Foreshore:{works:1.5},'V&A Waterfront':{out:3},'Camps Bay':{out:1.6},Clifton:{out:1.6},'Glen Beach':{out:1.6},'Paarden Eiland':{works:2.5},Maitland:{works:1.4},'University of Cape Town':{lives:3},
