@@ -175,7 +175,6 @@ const MALL=[
  [274,-1,{...glassy,floors:8,wall:0x5a7086,trim:0x8fa1ae,bay:1.7,board:0x2b3036,slab:0x9aa6ad,cover:1,shops:['Bank']}],
  [316,-1,{...late,floors:7,high:3.7,wall:0xa3a29c,trim:0x94938d,kind:1,bay:1.8,frac:.34,sill:.2,head:3.6,ribs:0xadaca5,board:0x26282a,slab:0x83827d,cover:1,shops:['Bank','Office Suites']}],
  [340,-1,{...old,look:'manor',floors:4,high:4.1,wall:0xb5aea1,trim:0xc6bfb2,bay:3.1,frac:.42,board:0x35393c,shops:['Coffee Bar','Curios']}],
- [380,-1,{...glassy,floors:32,high:3.2,wall:0xdfe2e2,trim:0xdfe2e2,bay:3.2,frac:.8,sill:.8,head:2.6,board:0x2f4a6a,slab:0xdfe2e2,cover:1,shops:['Cape Sun Hotel','Coffee Bar']}],
  // the right-hand side, where Adderley Street has not dressed them
  [38,1,{...glassy,floors:13,wall:0xd5dcdc,trim:0xe6eaea,bay:2.6,frac:.6,sill:.7,head:2.6,board:0x9aa39a,slab:0xe2e6e6,cover:1,shops:['Mint','Coffee Bar']}],
  [61,1,{...old,look:'manor',floors:3,high:4,wall:0xd9cdb6,trim:0xe9e0cc,stoep:deck(0x35393c,{column:false,rail:'bars',deep:1.2}),board:0x4a4038,shops:['Bistro','Wine Bar']}],
