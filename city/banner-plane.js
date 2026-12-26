@@ -146,7 +146,7 @@ function advance(dt){
  let go=o.speed*dt;o.x-=sin(o.heading)*go;o.z-=cos(o.heading)*go;o.y+=o.vy*dt;o.over+=go;while(o.over>=STEP_){o.over-=STEP_;note(o.x+sin(o.heading)*o.over,o.y,o.z+cos(o.heading)*o.over)}
  o.wag=Math.max(0,o.wag-dt)
  // it is only there for paragliders: gone once nobody flies and nobody looks, and at dusk
- let over=!flying||hour<7||hour>18.6;if(!riding&&(over||far>2600)&&(far>3000||!seen(o.x,o.y,o.z,80)))leave()}
+ let over=!flying||hour<7||hour>SUN.set+.6;if(!riding&&(over||far>2600)&&(far>3000||!seen(o.x,o.y,o.z,80)))leave()}
 
 // ---------------------------------------------------------------- holding on
 // How far along the cloth the player can take hold, or null
@@ -221,7 +221,7 @@ function frame(dt){
  let flying=CITY.glide.paragliding
  if(flying&&!flight){let due=Math.random()<EVERY||without>=LATEST-1;flight={t:0,at:due?SOON[0]+Math.random()*(SOON[1]-SOON[0]):Infinity};without=due?without:without+1}
  else if(!flying&&flight&&!CITY.glide.falling)flight=null
- if(flight&&!on&&(flight.t+=dt)>flight.at&&hour>7.5&&hour<18){if(closest(person.x,person.z)[1]<1500){flight.at=Infinity;without=0;come()}else flight.t=flight.at-3}
+ if(flight&&!on&&(flight.t+=dt)>flight.at&&hour>7.5&&hour<SUN.set){if(closest(person.x,person.z)[1]<1500){flight.at=Infinity;without=0;come()}else flight.t=flight.at-3}
  if(on&&!riding)advance(dt)
  drone();if(on)draw_()}
 return {frame,come,within,hold,carry,letGo,arm,leave,lanes:LANES,get riding(){return riding},get state(){return on}}})()

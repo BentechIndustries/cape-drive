@@ -276,9 +276,9 @@ function light(){
  let p=sky9.position;p.copy(cam.position)
  scene.fog=S.fog // the haze of the city, which is only set where the picture is not worked over afterwards
  if(Math.abs(hour-litAt)<.02)return;litAt=hour
- let angle=(hour-6)*PI/12,y=sin(angle),warm=Math.exp(-36*y*y),day=T.MathUtils.smoothstep(y,-.17,.29);night=1-T.MathUtils.smoothstep(y,-.095,.115)
- skyU.day.value=day;skyU.warm.value=warm;skyU.solar.value.set(cos(angle),y,-.09).normalize()
- sun_.color.setHex(0xffe0b8).lerp(new T.Color(0xff782e),warm);sun_.intensity=3.1*day;sun_.position.copy(sun_.target.position).addScaledVector(new T.Vector3(cos(angle),Math.max(.3,y),-.35).normalize(),80)
+ let {x,y,z,warm,day,night:dark}=sunAt(hour);night=dark
+ skyU.day.value=day;skyU.warm.value=warm;skyU.solar.value.set(x,y,z)
+ sun_.color.setHex(0xffe0b8).lerp(new T.Color(0xff782e),warm);sun_.intensity=3.1*day;sun_.position.copy(sun_.target.position).addScaledVector(new T.Vector3(x,Math.max(.3,y),-.35).normalize(),80)
  hemi.intensity=.5+.7*day;hemi.color.setHex(0x8095cf).lerp(new T.Color(0xcfe0f2),day)
  for(let l of lamps_)l.intensity=l.userData.always?30*l.userData.always*(.45+.55*night)+4*night:10*night
  for(let [m,k] of shiny)m.envMapIntensity=k*(.4+.6*day)
@@ -653,5 +653,5 @@ el('noMission').onclick=()=>menu.hidden=true
 menu.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')menu.hidden=true};menu.onkeyup=e=>e.stopPropagation()
 el('goWarehouse').onclick=choose;el('again').onclick=()=>{begin();audioStart();takeMouse()};el('toStart').onclick=toTitle
 // for tools and tests
-CITY.warehouse={wireOn,choose,start,leave:toTitle,chart,gang,state:()=>({round,phase,toCome,downs,on:arena.on}),at,back,nodeAt,set(n){round=n-1;for(let h of people.splice(0))h.brawl=null;newRound()}}
+CITY.warehouse={forget(){try{localStorage.removeItem(SAVE)}catch{}},wireOn,choose,start,leave:toTitle,chart,gang,state:()=>({round,phase,toCome,downs,on:arena.on}),at,back,nodeAt,set(n){round=n-1;for(let h of people.splice(0))h.brawl=null;newRound()}}
 })()

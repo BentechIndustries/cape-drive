@@ -99,7 +99,7 @@ nav button[data-press] span{display:inline}nav button[data-press] svg{display:no
 body.loading #splash{display:grid}body.loading :is(#splash button,#back9){display:none}
 #splash h1{margin:25px 0 26px}#splash .logo{width:min(86vw,860px);--ridge:#2cb67d}
 #splash button{width:auto;border:0;padding:0 21px;font-size:14px;border-radius:9px;margin:6px 6px 0 0;background:#ffffff1c}
-#splash #startDrive{background:#007749;color:#fff9ea}
+#splash #startDrive,#splash #continue9{background:#007749;color:#fff9ea}#splash #continue9:not([hidden])~#startDrive{background:#ffffff1c;color:inherit}#splash #unsaved9{margin:22px 0 0;max-width:52ch;font-size:13px;line-height:1.5}
 #splash small{letter-spacing:3px;color:#b9ead2}
 #splash p{font:normal 16px Arial;color:#e5eff2;margin-bottom:24px}
 #stats9{position:absolute;right:3%;top:85px;background:#081419da;border-radius:6px;padding:8px;font:12px monospace;pointer-events:none}
@@ -110,7 +110,7 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 #back9{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;max-width:80%;box-sizing:border-box;background:#14252aee;color:#fffcf4;border-radius:10px;padding:10px 14px;font:500 14px Arial;text-align:center;pointer-events:none}#back9[hidden],#back9 [hidden]{display:none}@media(max-width:1000px){#back9{top:190px;width:max-content}}
 @media(max-height:500px){#splash{padding:4vw}#splash h1{margin:12px 0}#splash .logo{width:min(80vw,480px)}}
 </style>
-<section id="splash"><small>CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div></section>
+<section id="splash"><small>CAPE TOWN</small><h1><svg class="logo" role="img" aria-label="Table's Edge"><use href="#logo"/></svg></h1><p>Golf GTI Mk1　 /　 Free drive</p><div><button id="continue9" hidden>Continue　→</button><button id="startDrive">Start driving　→</button><button id="configure9">Settings & controls</button></div><p id="unsaved9" hidden>This browser is not keeping your game. Allow cookies and site data for this page, or play in another browser, and it is saved by itself.</p></section>
 <output id="hour9"></output><div id="stats9" hidden></div>
 <div id="back9" role="status" hidden><span></span> <b>Click the game to carry on.</b></div>
 <script>document.body.classList.add('launching','loading')</script>
@@ -121,13 +121,14 @@ body:has(#cycle9:not(:checked)) #hour9{display:none}body:has(#cycle9:not(:checke
 <section data-page="settings" hidden><h3>Settings</h3><div id="prefs">
 <fieldset><legend>Graphics</legend><div id="levels"><button data-quality="auto" title="Starts on Low and goes up to Standard when your computer has power to spare">Auto</button><button data-quality="low">Low</button><button data-quality="standard">Standard</button><button data-quality="high">High</button></div>
 <label>Frame monitor<input id="meter9" type="checkbox"></label></fieldset>
-<fieldset><legend>Time of day <output id="clock9"></output></legend><div id="hours9"></div><select id="time9" autocomplete="off" hidden><option value="6.3">Sunrise</option><option value="15" selected>Afternoon</option><option value="17.8">Sunset</option><option value="23">Night</option></select>
+<fieldset><legend>Time of day <output id="clock9"></output></legend><div id="hours9"></div><select id="time9" autocomplete="off" hidden><option value="6">Sunrise</option><option value="15" selected>Afternoon</option><option value="19.6">Sunset</option><option value="23">Night</option></select>
 <label>Day cycles<input id="cycle9" type="checkbox" autocomplete="off" checked></label></fieldset>
 <fieldset><legend>Sound</legend><label>Sound<input id="loud9" type="checkbox" autocomplete="off"></label>
 <label>Car<input id="motor9" type="range" value="65"></label>
 <label>Surroundings<input id="ambient9" type="range" value="65"></label></fieldset>
 <fieldset><legend>Game</legend><label>City traffic<input id="traffic9" type="checkbox" checked></label>
-<label>Touch controls<input id="showTouch" type="checkbox"></label></fieldset></div></section>
+<label>Touch controls<input id="showTouch" type="checkbox"></label>
+<label for="afresh9"><span>Saved game<small id="saved9"></small></span><button id="afresh9">Start afresh</button></label></fieldset></div></section>
 <section data-page="controls" hidden><h3>Controls</h3><div id="ways9"></div><dl id="keys9"></dl></section>
 <section data-page="credits" hidden><h3>Credits</h3><p>Streets, building outlines and street names are mapped. Shop names are invented outside the mall, and heights are worked out where the map has none.</p>
 <p id="credits">Streets, buildings and coast: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, under the Open Database License. Shapes from Green Point and Clifton to Observatory: <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps</a>, with building heights from <a href="https://sites.research.google/gr/open-buildings/temporal/" target="_blank" rel="noopener">Google Open Buildings 2.5D Temporal</a>, CC BY 4.0. Distant hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> from Mapzen and its data providers. City Bowl, Woodstock, Observatory, Camps Bay, Signal Hill and Lion's Head: Copernicus DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA, all rights reserved, and modified Copernicus Sentinel data 2022-2024. Textures and sky: <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a>, CC0. 3D engine: <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a>, MIT. Driving model adapted from <a href="https://github.com/vltansky/zp" target="_blank" rel="noopener">vltansky/zp</a>. Tree positions and heights: <a href="https://registry.opendata.aws/dataforgood-fb-forestsv2/" target="_blank" rel="noopener">Canopy Height Maps v2</a> by Meta and the World Resources Institute, 2026, under CC BY 4.0, source imagery © 2016 Vantor.</p></section></div></div>
@@ -5202,7 +5203,7 @@ steeringVelocity=sideways=slip=shown=0;lastTrack=null;currentStreet="";
 pos.set(home.x,0,home.z);a=travel=followYaw=home.r;reversing.on=reversing.auto=reversing.peek=reversing.swing=false;v=boost=steer=orbit=pitch=0;car.rotation.y=a;walk=false;intro=0;cam.position.set(pos.x+8*sin(a),3.1,pos.z+8*cos(a));document.exitPointerLock?.();if(cityReady)clearStart();setDown()
 if(cityReady&&!launching&&CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
 restart();intro=0
-function toggle(){if(launching){driveOff9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused){showHour9();CITY.menu?.show()}paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart();if(mouseUsed)takeMouse()}}
+function toggle(){if(launching){play9();return}samples9=[];paused=!paused;help.hidden=!paused;if(paused){showHour9();CITY.menu?.show()}paintControls();keys={};if(paused){silence();document.exitPointerLock?.()}else{clock.getDelta();audioStart();if(mouseUsed)takeMouse()}}
 reset.onclick=restart;pause.onclick=resume.onclick=toggle
 function enter(returnToGolf=false){
 if(CITY.glide?.key(returnToGolf))return
@@ -5229,7 +5230,7 @@ exitCar.onclick=()=>enter(true)
 onkeydown=e=>{let k=e.key.toLowerCase();if(k===" ")e.preventDefault();if(mall?.mapKey(k,e))return;if(atlasOpen){atlasKey(k,e);return}
 if(arriving)return
 if(e.repeat)return
-if(launching){if(CITY.chooser?.on){if(k==='escape')CITY.chooser.close();return}if(k==='enter')driveOff9();if(k==='escape'){help.hidden=true;splash.hidden=false}return}
+if(launching){if(CITY.chooser?.on){if(k==='escape')CITY.chooser.close();return}if(k==='enter')play9();if(k==='escape'){help.hidden=true;splash.hidden=false}return}
 if(k=='p'||k=='escape'){toggle();return}
 if(paused)return
 if(mouseWanted)takeMouse()
@@ -5470,7 +5471,7 @@ atlasIn.onclick=()=>zoomAtlas(1.5);atlasOut.onclick=()=>zoomAtlas(1/1.5);atlasMe
  addEventListener('resize',()=>{if(atlasOpen){fitAtlas();zoomAtlas(1)}})}
 let m=map.getContext('2d'),clock=new T.Clock()
 </script><script>CITY.loaded(62)
-const HOLDING={ladderUp:'W　Climb the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　F　Punch',ladderHigh:'Space　Climb the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　F　Punch',ladderDown:'W　Down the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　F　Punch',ladder:'W　Up　 ·　S　Down　 ·　Shift　Faster　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　Space　Leap off　 ·　C　Let go',climb:'W　Climb　 ·　S　Down　 ·　A D　Round it　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off　 ·　C　Let go',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Let go',hangPipe:'Space　Across to the pipe　 ·　W　Pull up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Let go',perchPipe:'Space　Across to the pipe　 ·　W + Space　Leap up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Hang down',footPipe:'Space　Across to the pipe　 ·　C　Crouch　 ·　F　Punch',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Hang down',bar:'S　Back to the pole　 ·　A D　Along　 ·　Space　Leap off　 ·　C　Let go',edge:'C　Crouch　 ·　then W over the edge　Hang from it',low:'W over the edge　Hang from it　 ·　C　Stand up',tipping:'Space　Grab the edge',shaken:'A D W S　Lean the other way',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
+const HOLDING={ladderUp:'W　Climb the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　F　Punch',ladderHigh:'Space　Climb the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　F　Punch',ladderDown:'W　Down the ladder　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　F　Punch',ladder:'W　Up　 ·　S　Down　 ·　Shift　Faster　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　Space　Leap off　 ·　C　Let go',climb:'W　Climb　 ·　S　Down　 ·　A D　Round it　 ·　Shift + S　Slide down　 ·　F　Kick down　 ·　A D + Space　Leap sideways　 ·　Space　Leap off　 ·　C　Let go',hang:'W　Pull up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Let go',hangPipe:'Space　Across to the pipe　 ·　W　Pull up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Let go',perchPipe:'Space　Across to the pipe　 ·　W + Space　Leap up　 ·　A D　Along　 ·　F　Kick down　 ·　S　Hang down',footPipe:'Space　Across to the pipe　 ·　C　Crouch　 ·　F　Punch',perch:'Space　Leap up　 ·　A D　Along　 ·　A D + Space　Leap sideways　 ·　F　Kick down　 ·　S　Hang down',bar:'S　Back to the pole　 ·　A D　Along　 ·　Space　Leap off　 ·　C　Let go',edge:'C　Crouch　 ·　then W over the edge　Hang from it',low:'W over the edge　Hang from it　 ·　C　Stand up',tipping:'Space　Grab the edge',shaken:'A D W S　Lean the other way',air:'C　Slide kick　 ·　Space　Grab an edge or pole　 ·　F　Punch　 ·　 M　Map',beam:'A D　Keep your balance　 ·　W　Walk　 ·　C　Hang or climb down　 ·　Space　Jump'}
 const onfoot=(()=>{
 // ---------------------------------------------------------------- on foot: solid shapes
 // Walking and climbing collide with the triangles that are drawn, not with outlines on the map. Whatever
@@ -7384,7 +7385,7 @@ let onDial=!walk||CITY.glide?.flying;speed.textContent=walk?Math.round((CITY.gli
 roadLabel(x,z,dt)
 paintControls()
 
-hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||walk&&CITY.police?.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.baboons?.hint?CITY.baboons.hint:walk&&CITY.danger?.hint?CITY.danger.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':CITY.ladders.ahead()?'ladder'+CITY.ladders.ahead():onfoot.hero.tuck?.edge?'tipping':onfoot.hero.beam?onfoot.hero.shaken?'shaken':'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　C in the air　Slide kick　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
+hint.innerHTML=walk&&CITY.glide?.flying&&CITY.glide.hint()?CITY.glide.hint():CITY.passenger?.hint||CITY.buses.hint||walk&&CITY.police?.hint||(walk&&CITY.carjack?.hint?CITY.carjack.hint:walk&&CITY.riders?.hint?CITY.riders.hint:walk&&CITY.combat?.hint?CITY.combat.hint:walk&&CITY.baboons?.hint?CITY.baboons.hint:walk&&CITY.danger?.hint?CITY.danger.hint:walk&&CITY.glide?.hint()?CITY.glide.hint():walk&&CITY.trainHint?.()?CITY.trainHint():walk?HOLDING[CITY.climbing.near()?onfoot.hero.mode+'Pipe':CITY.ladders.ahead()?'ladder'+CITY.ladders.ahead():onfoot.hero.tuck?.edge?'tipping':onfoot.hero.beam?onfoot.hero.shaken?'shaken':'beam':onfoot.atEdge()?onfoot.hero.sneak?'low':'edge':onfoot.hero.pipe?onfoot.hero.pipe.ladder?'ladder':'climb':onfoot.hero.grip?.beam?.mast?'bar':onfoot.hero.mode==='foot'&&!onfoot.hero.grounded&&onfoot.hero.air>.2?'air':onfoot.hero.mode]||(CITY.garage?.hint??(canEnter()?'E　Enter Golf':'Golf　'+Math.round(dist)+' m'+(CITY.garage?.missed?'　 ·　H　Call it':'')))+'　 ·　Shift　Run　 ·　C　Crouch or slide　 ·　Space　Jump　 ·　W + Space　Climb　 ·　 F　Punch　 ·　 M　Map':'WASD　Drive'+(ours.nitro?'　 ·　 Shift　Nitro':'　 ·　 H　Back into your Golf')+'　 ·　 C　Camera　 ·　 E　Walk　 ·　 G　Horn　 ·　 B　Look behind　 ·　 M　Map and fast travel　 ·　 P　Pause')
 if(CITY.guards?.hint)hint.innerHTML=CITY.guards.hint+'　 ·　'+hint.innerHTML.split('　 ·　')[0]
 m.fillStyle='#214a57';m.fillRect(0,0,180,180);m.save();m.translate(90,90);let heading=walk?yaw:travel;m.rotate(heading);m.scale(.67,.67);m.translate(-x,-z)
 function path(p){m.beginPath();for(let q of p)m.lineTo(...q)}
@@ -7723,13 +7724,14 @@ function trafficHit(x,z,a,half=GOLF.half){
 // ---------------------------------------------------------------- how busy the hour is
 // [hour, share of the daytime number], joined by straight lines round the clock. Shopping streets are also
 // the streets with bars and restaurants, so they stay up latest; the seafront wakes first, with the joggers.
+// Along the sea and among the homes people stay out until the summer sun has set.
 // These are estimates, not counts.
 const busyHours={
  always:[[0,1]],
  shops:[[0,.05],[1,.03],[2.5,.012],[4.5,.012],[6,.1],[8,.6],[10.5,1],[18.5,1],[20,.65],[21.5,.3],[23,.08]],
- sea:[[0,.012],[2,.004],[4.5,.01],[5.3,.12],[6.3,.55],[9,.75],[12,.8],[15,1],[18.5,1],[20,.5],[21.5,.12],[23,.025]],
- homes:[[0,.012],[2,.004],[4.5,.008],[6,.2],[8,.85],[15,1],[18.5,1],[20,.45],[21.5,.12],[23,.025]],
- resting:[[0,0],[8,0],[11,.8],[13,1],[18.3,1],[20,.2],[20.7,0]]}
+ sea:[[0,.012],[2,.004],[4.5,.01],[5.3,.12],[6.3,.55],[9,.75],[12,.8],[15,1],[20,1],[21,.5],[22,.12],[23,.025]],
+ homes:[[0,.012],[2,.004],[4.5,.008],[6,.2],[8,.85],[15,1],[19.5,1],[21,.45],[22,.12],[23,.025]],
+ resting:[[0,0],[8,0],[11,.8],[13,1],[19.6,1],[20.6,.2],[21.2,0]]}
 const busyAt=(kind,h)=>shareAt(busyHours[kind],h)
 function shareAt(k,h){
  let i=k.length-1;while(i>0&&k[i][0]>h)i--
@@ -7809,6 +7811,16 @@ function keepHours(dt,x,z){
  let eye=cam.position;keepParked(jump,(X,Z,far)=>{let u=X-eye.x,w=Z-eye.z,d=hypot(u,w);return d>far||d>30&&(u*lookingAt.x+w*lookingAt.z)<-.2*d})}
 const lookingAt=new T.Vector3()
 
+// ---------------------------------------------------------------- the sun
+// Cape Town in the last week of December. It rises at 5:34 in the south-east, stands 79 degrees high in the north at 12:46 and
+// sets at 19:59 in the south-west. The street lamps are fully on at about 20:25, and by 21:00 only a glow is left in the west.
+// Whatever needs daylight or darkness asks sunAt(hour), `night` or SUN, and not the clock.
+const SUN={lat:-33.93*PI/180,tilt:-23.37*PI/180,noon:12.77,rise:5.57,set:19.98} // latitude, how far south the sun stands, and hours
+// x, y, z: the way to the sun, east, up and south. day and night: from 0 to 1. warm: the glow while it is low
+function sunAt(h){
+ let t=(h-SUN.noon)*PI/12,a=sin(SUN.lat),b=cos(SUN.lat),c=sin(SUN.tilt),d=cos(SUN.tilt),y=a*c+b*d*cos(t)
+ return {x:-d*sin(t),y,z:a*d*cos(t)-b*c,warm:Math.exp(-36*y*y),day:T.MathUtils.smoothstep(y,-.17,.29),night:1-T.MathUtils.smoothstep(y,-.095,.115)}}
+
 const skyTex=env.clone();skyTex.mapping=T.UVMapping;skyTex.minFilter=T.LinearFilter // smaller copies would show a dashed line where the picture meets itself
 const sky9=new T.Mesh(new T.SphereGeometry(4500,40,20),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,uniforms:{photo:{value:skyTex},solar:{value:new T.Vector3()},day:{value:1},warm:{value:0}},
@@ -7835,13 +7847,13 @@ function daylight(dt,x,z){
  if(cycle9.checked)hour=(hour+dt/60)%24
  let minute=Math.floor(hour*60+1e-7)%1440
  hour9.textContent=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0')
- let angle=(hour-6)*PI/12,y=sin(angle),warm=Math.exp(-36*y*y),day=T.MathUtils.smoothstep(y,-.17,.29)
- facadeNight.value=night=1-T.MathUtils.smoothstep(y,-.095,.115)
- skyU.day.value=day;skyU.warm.value=warm;skyU.solar.value.set(cos(angle),y,-.09).normalize()
+ let {x:east,y,z:south,warm,day,night:dark}=sunAt(hour)
+ facadeNight.value=night=dark
+ skyU.day.value=day;skyU.warm.value=warm;skyU.solar.value.set(east,y,south)
  sky9.position.copy(cam.position);skyTex.image=env.image
  if(env.image?.width&&!skyTex.userData.ready){skyTex.needsUpdate=true;skyTex.userData.ready=true}
  S.backgroundIntensity=.035+day;skyShine.city=.05+.95*day;skyShine.cityMatt=.08+.92*day;for(let [m,strength] of wet)m.envMapIntensity=strength*(.03+.97*day)
- sunDir.set(cos(angle),Math.max(.19,y),-.12).normalize()
+ sunDir.set(east,Math.max(.19,y),south).normalize()
  sun.color.setHex(0xffe0b8).lerp(new T.Color(0xff782e),warm);sun.intensity=3.7*day
  ambientLight.intensity=(.8+.23*day)*(CITY.danger?.gloom??1);ambientLight.color.setHex(0x8095cf).lerp(new T.Color(0xcfe0f2),day)
  haze.color.setHex(0x13223b).lerp(new T.Color(0xa9bccb),day)
@@ -7868,20 +7880,28 @@ function start9(){
  CITY.chooser?.leave();launching=false;document.body.classList.remove('launching');splash.hidden=true;help.hidden=true;paused=false;clock.getDelta();audioStart();paintControls()}
 // back to the start screen, from wherever the player was. A page that opens after this starts there too.
 function titleScreen(){
- silence();document.exitPointerLock?.();keys={};paused=false;help.hidden=true;launching=true;document.body.classList.add('launching');splash.hidden=false;CITY.chooser?.show()
- try{localStorage.removeItem('cape-drive-place')}catch{}}
-// Main menu in the pause menu ends the drive, or the mission. From the settings on the start screen it only closes them.
+ silence();document.exitPointerLock?.();keys={};paused=false;help.hidden=true;launching=true;document.body.classList.add('launching');splash.hidden=false;CITY.chooser?.show();title9()}
+// With a saved game Continue comes first. The game already stands where it goes on, so the streets there load behind the start screen
+function title9(){
+ continue9.hidden=!goesOn;startDrive.textContent=goesOn?'Start somewhere else':'Start driving　→'
+ splash.querySelector('p').textContent=goesOn?goesOn:'Golf GTI Mk1　 /　 Free drive';unsaved9.hidden=save9.works}
+// Main menu in the pause menu ends the drive, which Continue goes on with, or the mission. From the settings on the start screen it only closes them.
 toMenu.onclick=()=>{
  if(launching)return titleScreen()
  if(mall?.mission)return CITY.warehouse.leave()
  // nobody goes on fighting or looking for the player, who is well again
  let {combat,response,police,gps}=CITY;for(let h of [...combat?.brawlers||[]])combat.release(h)
  for(let i=0;i<400&&combat&&(combat.state().out||combat.state().health<1);i++)combat.step(.05)
- response?.stir(0);police?.stir(0);gps?.stop();onfoot.clearCheckpoint();titleScreen();beginSomewhere();CITY.hurry?.()}
+ response?.stir(0);police?.stir(0);gps?.stop();onfoot.clearCheckpoint()
+ save9.note(false,true);launching=true;if(!save9.again())beginSomewhere();titleScreen();CITY.hurry?.()}
 // from the start screen into the city, by way of the picture from above in city/chooser.js. The plain renderer only knows Sea Point.
-function driveOff9(){if(isGL&&CITY.starts.length>1&&CITY.chooser)CITY.chooser.open();else leave9()}
-function leave9(){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(home.name)}
+function driveOff9(){if(isGL&&CITY.starts.length>1&&CITY.chooser)CITY.chooser.open();else{if(goesOn)elsewhere9();leave9()}}
+function leave9(name=home.name){start9();if(CITY.ready&&!CITY.ready(pos.x,pos.z))coverJump(name)}
 startDrive.onclick=driveOff9
+continue9.onclick=()=>{let [name]=goesOn.split('　');goesOn='';leave9(name)}
+const play9=()=>goesOn?continue9.onclick():driveOff9()
+// a new start in the suburb of that name, or a random one, when the saved game waits behind the start screen
+function elsewhere9(at){goesOn='';at?beginAt(at):beginSomewhere()}
 configure9.onclick=()=>{splash.hidden=true;help.hidden=false;paused=true;CITY.menu?.show('settings')}
 time9.onchange=()=>{hour=+time9.value}
 // The clock may have moved on from the time picked. Then none of them is marked in the menu, so any can be picked again.
@@ -7890,16 +7910,22 @@ if(CITY.touch)showTouch.checked=true // there is no keyboard to drive with
 for(let el of [cycle9,motor9,ambient9,traffic9,meter9,showTouch,time9]){
  try{let key='cape-'+el.id,v=localStorage.getItem(key)
  if(el===cycle9&&v!==null)v=String(v!=='false'&&v!=='0') // it used to hold the minutes in a day, 0 for none
+ if(el===time9)v={6.3:'6',17.8:'19.6'}[v]??v // sunrise and sunset before the game had summer hours
  if(v!==null){if(el.type==='checkbox')el.checked=v==='true';else el.value=v}
  el.addEventListener('change',()=>{if(mall?.mission&&(el===cycle9||el===time9))return;try{localStorage.setItem(key,el.type==='checkbox'?el.checked:el.value)}catch{}})}catch{}}
 hour=+time9.value
-// ---------------------------------------------------------------- carrying on after a refresh
-// The page can be reloaded under the player: by them, by a new version of the game, or by a browser that ran out
-// of memory. The spot is noted every second, and a page that opens soon afterwards goes on from there.
-const resume9=(()=>{
- const KEY='cape-drive-place',KEEP=10*60e3,born=Date.now()
+// ---------------------------------------------------------------- the saved game
+// The game saves itself every second, and when the page closes: where the player is, on foot or in which car, the cars they left
+// somewhere, the weapon they carry and the time of day. What they own besides is kept by the files that deal with it, such as
+// city/garage.js. A page that opens within ten minutes was reloaded under the player: by them, by a new version of the game, or by a
+// browser that ran out of memory. It goes on at once. After that, or after Main menu, the start screen offers to continue.
+// All of it is in the browser's storage, which belongs to one browser and one address. To keep it somewhere else, change store9 only.
+const store9={read:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}},drop(k){try{localStorage.removeItem(k)}catch{}}}
+let goesOn='' // where the saved game is, while it waits behind the start screen
+const save9=(()=>{
+ const KEY='cape-drive-place',KEEP=10*60e3,born=Date.now(),works=store9.write('cape-drive-works',1)
  let foot=null,fails=0
- function note(left=false){
+ function note(left=false,menu=false){
   if(launching||mall?.mission)return // a mission starts from the beginning, on the start screen
   // on a roof or a wall, remember the last spot on the ground: the building may not be there yet after a reload
   let shop=mall?.note()||resumeMall // inside the mall the place on the street is its door
@@ -7907,23 +7933,30 @@ const resume9=(()=>{
   else if(!walk)foot=null
   else if(!foot||Math.abs(person.y)<.3)foot=[person.x,person.z,yaw,pitch,onfoot.hero.y]
   if(Date.now()-born>6e4)fails=0
-  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),left,fails,car:[pos.x,pos.z,a,ride.y],own:CITY.garage?.note(),foot,shop,view:CITY.camera?.own??view,home:home.name,hour,still:!cycle9.checked,muted,paused}))}catch{}}
- function back(){
-  let p=null;try{p=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(!p||!(Date.now()-p.at<KEEP)||![...p.car||[NaN],...p.foot||[],p.hour].every(Number.isFinite)||p.car.length<3)return
-  // left is only set when the page was closed or reloaded in the normal way
-  fails=p.left?0:(p.fails||0)+1
-  if(fails>2){try{localStorage.removeItem(KEY)}catch{}return} // it keeps stopping here, so start afresh
+  store9.write(KEY,{at:Date.now(),left,menu,fails,car:[pos.x,pos.z,a,ride.y],own:CITY.garage?.note(),holds:CITY.weapons?.note(),foot,shop,view:CITY.camera?.own??view,home:home.name,near:district.textContent,hour,still:!cycle9.checked,muted,paused})}
+ function saved(){
+  let p=store9.read(KEY)
+  return p&&Array.isArray(p.car)&&p.car.length>2&&[p.at,...p.car,...p.foot||[],p.hour].every(Number.isFinite)?p:null}
+ // The car and the player where they were
+ function place(p){
   home=startIn(p.home)||home
   pos.set(p.car[0],0,p.car[1]);a=car.rotation.y=travel=followYaw=p.car[2];clearStart();setDown(p.car[3])
   cam.position.set(pos.x+8*sin(a),3,pos.z+8*cos(a))
-  if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];onfoot.hero.y=p.foot[4]??GROUNDED;walk=true
-   let q=p.shop;if(Array.isArray(q?.at)&&q.at.length===5&&q.at.every(Number.isFinite))resumeMall=q}
-  CITY.drove=p.own // the end of city/garage.js puts it back
+  if(p.foot){person.set(p.foot[0],0,p.foot[1]);yaw=p.foot[2];pitch=p.foot[3];onfoot.hero.y=p.foot[4]??GROUNDED;walk=true}
   view=[0,1,2,3].includes(p.view)?p.view:0
   // an hour the moving clock had reached is not one to stand still at
-  if(cycle9.checked||p.still)hour=p.hour
-  muted=!!p.muted
+  if(cycle9.checked||p.still)hour=p.hour}
+ const waits=p=>{let m=Math.floor(p.hour*60)%1440,name=String(p.near||p.home||'').toLowerCase().replace(/(^|[ -])[a-z]/g,q=>q.toUpperCase());goesOn=(name?name+'　 /　 ':'')+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+ function back(){
+  let p=saved();if(!p)return
+  CITY.drove=p.own;CITY.held=p.holds // the ends of city/garage.js and city/firearm.js put them back
+  let soon=Date.now()-p.at<KEEP&&!p.menu
+  // left is only set when the page was closed or reloaded in the normal way
+  if(soon)fails=p.left?0:(p.fails||0)+1
+  if(fails>2)return // it keeps stopping here, so start somewhere else, with everything the player has
+  place(p);muted=!!p.muted
+  if(!soon){waits(p);return}
+  let q=p.shop;if(p.foot&&Array.isArray(q?.at)&&q.at.length===5&&q.at.every(Number.isFinite))resumeMall=q
   start9();note();window.focus()
   back9.firstElementChild.textContent=p.left?'The game refreshed. You are back where you were.':'The game stopped and restarted. You are back where you were.'
   back9.lastElementChild.hidden=document.hasFocus();back9.hidden=false
@@ -7931,18 +7964,26 @@ const resume9=(()=>{
   let hide=()=>{if(!document.hasFocus())return setTimeout(hide,500);back9.lastElementChild.hidden=true;setTimeout(()=>back9.hidden=true,6e3)}
   CITY.playable.then(()=>{CITY.hurry?.();hide()})
   return p.paused}
+ // after Main menu: the same without a reload. False if there is nothing to go on with
+ function again(){
+  let p=saved();if(!p)return false
+  home=startIn(p.home)||home;restart();CITY.garage.clear();place(p);CITY.garage.resume(p.own);waits(p);return true}
+ // Nothing is left of the saved game, and what the player owned is gone too. Settings stay
+ function forget(){
+  store9.drop(KEY);goesOn='';foot=null;resumeMall=null;CITY.weapons.empty();CITY.garage.forget();CITY.suit?.forget();CITY.guards?.forget();CITY.warehouse?.forget()
+  launching=true;onfoot.clearCheckpoint();CITY.gps?.stop();mall?.leave();hour=+time9.value||15;beginSomewhere();titleScreen();CITY.hurry?.()}
  setInterval(note,1000);addEventListener('pagehide',()=>note(true))
- return back})()
-
+ return {back,note,again,forget,works}})()
 
 </script><script>CITY.loaded(71)
 setQuality(quality,false)
 onfoot.sampleGolf()
-const wasPaused9=resume9()
+const wasPaused9=save9.back()
 // ---------------------------------------------------------------- where a new game begins
 // In a random one of CITY.starts in city/places.js, and in none again before all have had their turn. Another one can be
 // picked on the picture from above.
-if(launching)beginSomewhere()
+if(launching&&!goesOn)beginSomewhere()
+if(launching)title9()
 function beginAt(at){home=at;restart()}
 function beginSomewhere(){
  const KEY='cape-drive-starts'
