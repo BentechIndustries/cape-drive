@@ -5107,7 +5107,7 @@ return next}
 function skid(active){
 if(!active){lastTrack=null;return}
 let c=Math.cos(a),s=Math.sin(a),back=ours.axles[1]+.03
-lastTrack=rub(lastTrack,pos.x+back*s,pos.z+back*c,s,c,ours.half[0]-.12,ride.y)}
+lastTrack=rub(lastTrack,pos.x+back*s,pos.z+back*c,s,c,ours.bike?.02:ours.half[0]-.12,ride.y)}
 // A car of the traffic or of the armed response that slows down by `drop` m/s in dt. Only an emergency stop leaves marks.
 function skidOther(o,drop,dt){
 if(drop<5.2*dt||o.speed<1.5||o.kind==='bus'||o.kind==='sixty60'||!o.matrix||!o.rubber&&o.speed<5){o.rubber=null;o.locked=0;return}
@@ -7328,7 +7328,7 @@ else travel=a
 carVX=dx/dt;carVZ=dz/dt;if(measured>.5)pedestrianContact((a-prevAngle)/dt)
 let marks=paved&&!air&&measured>3.1&&(brake||(stopping&&speedIn>10)||(slip>.28&&Math.abs(sideways)>3.4))
 skid(marks);CITY.carSounds?.feel(marks,brake,stopping,air,v*yawSpeed)
-let {body,sway}=ours;body.rotation.order="YXZ";body.rotation.z+=(clamp(yawSpeed*v*.003,-.048,.048)*sway-body.rotation.z)*(1-Math.exp(-dt*9))
+let {body,sway}=ours;body.rotation.order="YXZ";if(!ours.bike)body.rotation.z+=(clamp(yawSpeed*v*.003,-.048,.048)*sway-body.rotation.z)*(1-Math.exp(-dt*9))
 body.rotation.x+=(clamp((v-prior)/dt*.002,-.036,.023)*sway-body.rotation.x)*(1-Math.exp(-dt*9))
 car.rotation.y=a
 ours.braking=brake||stopping;if(ours===GOLF)lamps.forEach(o=>o.material.emissive.setHex(ours.braking?0xff1805:0))}

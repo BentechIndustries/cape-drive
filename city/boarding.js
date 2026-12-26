@@ -29,9 +29,9 @@ const last={p:new V3(),q:new T.Quaternion(),fov:60},home={p:new V3(),q:new T.Qua
 const carOf=o=>o?{kind:o.golf?'golf':o.kind,x:o.x,z:o.z,a:o.golf?o.r:o.r+PI,half:o.half||FLEET[o.kind].half}:{kind:ours===GOLF?'golf':ours.kind,x:pos.x,z:pos.z,a,half:ours.half}
 const there=(c,X,Z)=>[c.x+X*cos(c.a)+Z*sin(c.a),c.z-X*sin(c.a)+Z*cos(c.a)]
 const own=(c,x,z)=>{let u=x-c.x,w=z-c.z;return [u*cos(c.a)-w*sin(c.a),u*sin(c.a)+w*cos(c.a)]}
-const beside=(c,side)=>{let p=plan(c.kind,side);return p.slide?null:[-side*(c.half[0]+ASIDE),p.z1+BACK,side]} // nobody gets to the wheel through the sliding door of a minibus
+const beside=(c,side)=>{if(FLEET[c.kind]&&!FLEET[c.kind].side)return null;let p=plan(c.kind,side);return p.slide?null:[-side*(c.half[0]+ASIDE),p.z1+BACK,side]} // nobody gets to the wheel through the sliding door of a minibus
 // for enter() in index.html: where to get out, metres to the right and backwards, and by which door. The driver's own comes first
-const spots=()=>{let c=carOf();return [-1,1].map(side=>beside(c,side)).filter(Boolean)}
+const spots=()=>{let c=carOf();if(ours.bike)return [[-.85,.15,0],[.85,.15,0]];return [-1,1].map(side=>beside(c,side)).filter(Boolean)}
 // How far a door can swing here, 0 to 1, up to a wall or another car
 function swing(c,side){
  let p=plan(c.kind,side),[hx,hz]=p.hinge,from=there(c,hx-side*.12,hz+.1);for(let k of [1,.8,.62,.48]){
@@ -110,7 +110,7 @@ function step(dt){
  if(q.t>=q.end)stop()}
 // The shapes of a car with its door open are made ahead, as somebody slows down to get out
 let asked=''
-function ready9(){let mine=CITY.garage.mine;if(!mine||walk||measured>6)return;let key=mine.kind+!!mine.dents;if(key!==asked){asked=key;CITY.doors.ready(mine,-1)}}
+function ready9(){let mine=CITY.garage.mine;if(!mine||ours.bike||walk||measured>6)return;let key=mine.kind+!!mine.dents;if(key!==asked){asked=key;CITY.doors.ready(mine,-1)}}
 // E while it lasts: they stop on the way to the door. After that there is no going back
 function press(){if(way?.list){letGo();return true}return busy()}
 
