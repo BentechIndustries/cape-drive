@@ -8,6 +8,7 @@
 //   node tools/site_fences.js folder join file...       puts such files together
 //   node tools/site_fences.js folder add file...        puts them in with the places that are there already
 //   node tools/site_fences.js folder houses             after new tables for the map: which houses stand in the grounds
+//   node tools/site_fences.js gate x,z ...              cuts a gate into the fence nearest to a spot, for a place nobody can get into
 // With ONLY='Police|Malta|substation 5203,1200' set, only the places whose name and middle match are worked out.
 // Look at the result with tools/check_fences.js, which also reports a place on this list that has no fence.
 const fs=require('fs'),path=require('path'),{watch,prepare}=require('./check_fences.js')
@@ -58,6 +59,15 @@ function write(sites){
  houses(sites).sort((a,b)=>a[2][0][0][0]-b[2][0][0][0]||0)
  fs.writeFileSync(OUT,'// Made by tools/site_fences.js, not by hand. Outlines: Overture Maps, OpenStreetMap contributors (ODbL).\n// [kind, name, lines, gates: x, z, x, z and the way in, outline, the houses inside]\nCITY.sites=[\n'+sites.map(s=>JSON.stringify(s)).join(',\n')+']\n')
  console.log(sites.length+' places, '+Math.round(sites.reduce((a,s)=>a+s[2].reduce((b,l)=>b+l.slice(1).reduce((c,q,i)=>c+Math.hypot(q[0]-l[i][0],q[1]-l[i][1]),0),0),0)/1000)+' km of fence')}
+
+// a gate of 4.6 m in a fence that is there already, in line with it
+function cut(sites,at){
+ let best=[1e9];for(const s of sites)s[2].forEach((p,l)=>p.slice(1).forEach((b,i)=>{const a=p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),d=[(b[0]-a[0])/L,(b[1]-a[1])/L];if(L<5.6)return
+  const t=Math.max(2.8,Math.min(L-2.8,(at[0]-a[0])*d[0]+(at[1]-a[1])*d[1])),m=[a[0]+d[0]*t,a[1]+d[1]*t],far=Math.hypot(m[0]-at[0],m[1]-at[1]);if(far<best[0])best=[far,s,l,i,m,d]}))
+ const [far,s,l,i,m,d]=best,go=t=>[m[0]+d[0]*t,m[1]+d[1]*t],p=s[2][l],tenth=q=>q.map(v=>+v.toFixed(1)),n=within([m[0]-d[1]*2,m[1]+d[0]*2],s[4])?[-d[1],d[0]]:[d[1],-d[0]]
+ if(far>10)throw Error('no fence near '+at)
+ s[2].splice(l,1,[...p.slice(0,i+1),tenth(go(-2.3))],[tenth(go(2.3)),...p.slice(i+1)]);s[3].push([...go(-2.3),...go(2.3),...n].map(v=>+v.toFixed(2)))
+ console.log('a gate in the fence of '+(s[1]||s[0])+' at '+tenth(m))}
 
 // ---- in the page
 function lay([sites,seg]){
@@ -184,7 +194,8 @@ async function work(k,parts){
  await browser.close();return out}
 const within=([x,z],p)=>{let hit=false;for(let i=0,k=p.length-1;i<p.length;k=i++){const [u,v]=p[i],[a,b]=p[k];if((v>z)!==(b>z)&&x<(a-u)*(z-v)/(b-v)+u)hit=!hit}return hit}
 
-if(part==='houses'){const CITY={};new Function('CITY',fs.readFileSync(OUT,'utf8'))(CITY);write(CITY.sites)}
+if(folder==='gate'){const CITY={};new Function('CITY',fs.readFileSync(OUT,'utf8'))(CITY);for(const q of [part,...more])cut(CITY.sites,q.split(',').map(Number));write(CITY.sites)}
+else if(part==='houses'){const CITY={};new Function('CITY',fs.readFileSync(OUT,'utf8'))(CITY);write(CITY.sites)}
 else if(part==='join')write(more.flatMap(f=>JSON.parse(fs.readFileSync(f))))
 else if(part==='add'){const fresh=more.flatMap(f=>JSON.parse(fs.readFileSync(f))),CITY={};new Function('CITY',fs.readFileSync(OUT,'utf8'))(CITY);write([...CITY.sites.filter(s=>!fresh.some(f=>f[1]===s[1]&&Math.hypot(...middle(f[4]).map((v,i)=>v-middle(s[4])[i]))<30)),...fresh])}
 else if(part){const [k,n]=part.split('/').map(Number);work(k,n).then(o=>fs.writeFileSync(more[0],JSON.stringify(o)))}
