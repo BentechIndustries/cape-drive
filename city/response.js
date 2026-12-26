@@ -127,7 +127,6 @@ function uniform(from){
 for(let h of crew)h.move=(h,dt)=>climbers.move(h,dt,climbTo,h=>h.brawl.pace)
 crew.forEach((h,i)=>h.manner={
  bones:fight.grip,
- hold(h){
  hold(h){names[i](h);if(h.baton)fight.held(h,batons[i])}})
 folkLoading?.then(()=>{if(folk.ready){folk[CREW]=uniform(folk[4]);for(let h of crew)h.look=CREW}})
 return {step,hit,corner,lay:p.lay,tell,inside:inside_,callOff,crew,mini:m=>p.mini(m,AMBER,'#fff9ea'),
