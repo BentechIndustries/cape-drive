@@ -1,16 +1,17 @@
 'use strict' // keeps the names of the functions below out of the game's own
-// Berkley Road below Strathmore Lane and the lower part of Sedgemoor Road in Camps Bay, from Camps Bay Drive up to the public steps.
+// Berkley Road below Strathmore Lane and Sedgemoor Road in Camps Bay.
 // The plots, roofs, pools and yards are laid out by eye from aerial pictures of September 2026, which were looked at only, on the
 // open outlines of the map, and the heights are those of the City's laser survey (city/heights.js). THE FRONTS ARE GUESSED:
 // nobody has looked at them from the street yet, so doors, windows and the colours of walls are plain on purpose.
 // city/lincoln-park.js has the notation of these tables and puts them into the squares.
 //
 // B is Berkley Road, where d runs down to Camps Bay Drive. The upper end of it belongs to the corner plots in city/strathmore.js.
-// W, M and U are Sedgemoor Road. W starts at the bend and runs down to Camps Bay Drive with the sea on the right, M starts at the
-// same bend and climbs to Berkley Road, U goes on from there. In M and U the mountain is on the side below zero.
+// W, M, U, T and L are Sedgemoor Road. W starts at the bend and runs down to Camps Bay Drive with the sea on the right, M starts at the
+// same bend and climbs to Berkley Road, U goes on from
+// there to the public steps, T past Shanklin Crescent and L up to the last house. From M on the mountain is on the side below zero.
 {
 const kit=(O,U)=>{let l=Math.hypot(...U);return CITY.kit(O,U.map(v=>v/l),{sparse:1})}
-const KB=kit([-432.6,3589.6],[-84.6,104.7]),KW=kit([-471.5,3458.7],[-93.7,20.8]),KM=kit([-471.5,3458.7],[87,75]),KU=kit([-384.5,3533.7],[102.4,86.2])
+const KB=kit([-432.6,3589.6],[-84.6,104.7]),KW=kit([-471.5,3458.7],[-93.7,20.8]),KM=kit([-471.5,3458.7],[87,75]),KU=kit([-384.5,3533.7],[102.4,86.2]),KT=kit([-282.1,3619.9],[124.4,102.1]),KL=kit([-145,3735.5],[37.4,45.9])
 const {garage,w,side,leaf,bars,slats}=CITY.sideStreets.words
 const WHITE=0xf1efe9,CREAM=0xe6d9bd,GREY=0xa9abaa,COAL=0x43474a,TEAK=0x7a5234,DARKWOOD=0x4c3a2c,SLATE=0x5b6068,ZINC=0x9ba2a5,WATER=0x4fa9b4,BLUE=0x8d9ca2,PALE=0xdedfdc,TERRA=0xa3573f,BROWN=0x7d5a4c,RED=0xb4552f
 const BRICKS=2,TILE=3,TAR=4,COBBLE=5
@@ -28,7 +29,7 @@ const berkley={K:KB,name:'Berkley Road',from:50,length:128,zones:[[38,96,-37.6,-
   {tall:1.1,stand:[44,-11],wings:[{r:[39.4,45,-19.6,-11.6],h:5.8,f:2,roof:'hip',pitch:.4,over:.3,col:ZINC,win:TALL,front:[[R,43.6,DARKWOOD]]},{r:[45,49.8,-19.6,-12.6],h:5.8,f:2,roof:'flat',rail:'glass',rim:.2,col:PALE,win:WIDE},{r:[39.8,49.6,-23.6,-19.6],h:5.8,f:2,roof:'lean',to:['o-'],pitch:.08,col:ZINC,win:SMALL}]},
   {stand:[43,-29],wings:[{r:[39.6,47.6,-35.4,-29.4],h:5.8,f:2,roof:'flat',rim:.25,col:ZINC,win:TALL}]},
   {tall:1.2,stand:[57,-11],wings:[{r:[51.8,57,-19.6,-11.4],h:5.6,f:2,roof:'hip',pitch:.4,over:.3,col:ZINC,win:TALL,front:[[R,55.6,DARKWOOD]]},{r:[57,60.4,-19.6,-14],h:3,f:1,roof:'flat',rail:'bars',rim:.15,col:TERRA,win:WIDE},{r:[60.4,62.8,-19.6,-11.4],h:5.6,f:2,roof:'hip',pitch:.4,over:.3,col:ZINC,win:TALL},{r:[52.4,62.6,-23.6,-19.6],h:5.8,f:2,roof:'lean',to:['o-'],pitch:.08,col:ZINC,win:SMALL}]},
-  {stand:[58,-31],wings:[{r:[54.8,60.4,-36.8,-32],h:5.8,f:2,roof:'flat',rim:.25,col:ZINC,win:TALL},{r:[60.4,63.8,-36.8,-30],h:5.8,f:2,roof:'flat',rim:.2,col:ZINC,win:SMALL}]},
+  {stand:[58,-31],wings:[{r:[54.8,60.4,-36.8,-32],h:3.4,f:1,roof:'flat',rim:.25,col:ZINC,win:TALL},{r:[60.4,63.8,-36.8,-30],h:3.4,f:1,roof:'flat',rim:.2,col:ZINC,win:SMALL}]},
   // two old houses under big hip roofs, a drive between them
   {tall:1.1,stand:[71,-9],wings:[{r:[65.8,76.6,-26,-9.6],h:3.1,f:1,roof:'hip',pitch:.4,over:.5,col:0x7b7176,win:TALL,front:[[R,71,DARKWOOD]]},{r:[76.6,79,-14.4,-10.4],h:2.7,f:1,roof:'flat',col:ZINC,win:SMALL}]},
   {stand:[80,-18],wings:[{r:[77.2,81.4,-23,-18.4],h:2.6,post:1,col:0xb4b8b9}]},
@@ -197,5 +198,107 @@ const upper={K:KU,name:'Sedgemoor Road, upper end',from:6,length:132,zones:[[7.4
   [57,11,{h:7,w:6.4}],[62,26,{h:6,w:5}],[66,20,{h:5.4,w:4.4}],[78,33,{h:7,w:4.4}],[86.6,18.4,{h:6.4,w:5}],[56,20,{h:6,w:4}],[130.6,8,{h:4.4,w:2.6}]],
  palms:[[26.6,-10.4,1,6.4],[75.4,-20.6,1,7.4],[49,-38,1,6.6]]}
 
-CITY.sideStreets('berkleySedgemoor',[berkley,west,middle,upper])
+// ---------------------------------------------------------------- Sedgemoor Road from the public steps past Shanklin Crescent
+const top={K:KT,name:'Sedgemoor Road, above the steps',from:6,length:166,zones:[[-4,9.4,-36,-4.8],[9.4,30,-39,-4.8],[30,62,-38,-4.8],[82,108,-46,-16],[101,108,-16,-5],[108,130,-43,-4.8],[130,157,-42,-4.8],[157,178,-38,-7],[2,25,5,34.6],[25.4,172,4.8,34.6]],
+ kerbs:[{'-1':[[0,-3.5],[61.2,-3.5]],1:[[0,3.5],[61.2,3.5]]},{'-1':[[69,-3.6],[91.6,-3.9]],1:[[69,3.4],[91.6,3.1]]},{'-1':[[102.9,-4],[161.3,-3.4]],1:[[101.7,3],[160.7,3.5]]}],
+ houses:[
+  {tall:1.05,stand:[1,-14],wings:[{r:[-4,6.8,-28.6,-13],h:7,f:2,roof:'flat',rim:.25,col:PALE,win:WIDE,doors:[garage(R,2,5,WHITE)]}]},
+  // white, with many small roofs, above red terraces and a green carport
+  {tall:1.1,stand:[22,-21],wings:[{r:[14.4,29.4,-31,-24.4],h:6.4,f:2,roof:'hip',pitch:.3,over:.3,col:0xd9dcdc,win:TALL},{r:[16,27.4,-37.4,-31],h:6.2,f:2,roof:'flat',rim:.2,col:PALE,win:TALL},{r:[20.4,28,-24.4,-19.2],h:6.4,f:2,roof:'gable',run:'o',pitch:.3,over:.3,col:0xd9dcdc,win:TALL,wins:{[R]:WIDE}},{r:[14.4,20.4,-24.4,-21],h:3.2,f:1,roof:'flat',rail:'bars',rim:.15,col:TERRA,win:WIDE}]},
+  {stand:[25,-13],wings:[{r:[21.8,28.2,-18.4,-12.4],h:2.6,post:1,col:0x5b7a63}]},
+  // grey and flat in steps on the corner of Shanklin Crescent
+  {tall:1.2,stand:[41,-16],wings:[{r:[35.6,43.4,-21.6,-14.4],h:8.4,f:3,roof:'flat',rim:.3,col:0x85898b,win:WIDE,doors:[garage(R,38.6,4.8,COAL)],decks:[[R,35.8,43.2,3.1,1.4,'glass'],[R,35.8,43.2,5.9,1.4,'glass']]},{r:[43.4,48.8,-21.6,-15],h:5.8,f:2,roof:'flat',rail:'glass',rim:.25,col:0x74797c,win:WIDE},{r:[35.6,47,-30.8,-21.6],h:8.4,f:3,roof:'flat',rim:.3,col:0x85898b,win:TALL,on:[[36.4,46,-29.8,-23,'solar']]}]},
+  // slate hip roof above a long lawn and a pool
+  {stand:[148,-26],wings:[{r:[140.4,154.6,-40.6,-25],h:5.4,f:2,roof:'hip',pitch:.36,over:.4,col:0x7f8386,win:TALL,wins:{[R]:WIDE},front:[[R,144.4,DARKWOOD]]}]},
+  {stand:[143,-9],wings:[{r:[141.2,145.4,-14.6,-9],h:2.6,post:1,slats:1,col:0xb79a72}]},
+  // dark, with a terrace above the street
+  {tall:1.25,stand:[168,-20],wings:[{r:[161.4,174.6,-35.4,-20],h:5.8,f:2,roof:'hip',pitch:.36,over:.4,col:0x5d5c5b,win:TALL,wins:{[R]:WIDE},decks:[[R,162,174,3,1.5,'glass']]}]},
+  // a brown tiled house with a pool, lower than the street
+  {tall:1.25,stand:[14,16],wings:[{r:[9.6,19.6,11.4,20],h:3.7,f:1,roof:'hip',pitch:.42,over:.4,col:BROWN,win:TALL,front:[[L,14.6,DARKWOOD]]},{r:[7.4,9.6,13.4,18],h:3.4,f:1,roof:'lean',to:['d-'],pitch:.3,col:BROWN,win:SMALL},{r:[9.8,21,20,25],h:3,f:1,roof:'lean',to:['o+'],pitch:.1,over:.2,col:0x4f7c5c,win:WIDE},{r:[19.6,23.8,15.6,20],h:2.7,f:1,roof:'flat',col:ZINC,win:SMALL}]},
+  {stand:[21,8],wings:[{r:[18,24.2,6.4,9.8],h:2.6,post:1,col:ZINC}]},
+  // new and dark, a small top floor in the middle of a paved roof
+  {tall:1.15,stand:[35,17],wings:[{r:[27.2,42.6,13,24],h:3.4,f:1,roof:'flat',rail:'glass',rim:.3,col:0xc3c1ba,win:WIDE},{y:3.4,r:[30,39.4,13.4,21.6],h:3.4,f:1,roof:'flat',rim:.3,col:COAL,win:WIDE},{r:[27,32,24,28.2],h:3.2,f:1,roof:'flat',rim:.2,col:COAL,win:WIDE},{r:[38,43,24,27.2],h:3.2,f:1,roof:'flat',rim:.2,col:COAL,win:WIDE}]},
+  {stand:[42,7],wings:[{r:[39.8,44.6,6.8,11],h:2.8,f:1,roof:'flat',rim:.2,col:0xc3c1ba,win:NONE,doors:[garage(L,42.2,4.2,COAL)]}]},
+  // grey metal roofs side by side
+  {stand:[57,16],wings:[{r:[55.4,66.2,10.4,23],h:5.8,f:2,roof:'lean',to:['d+'],pitch:.08,over:.3,col:0x7d858b,win:TALL,wins:{[R]:WIDE},front:[[L,57.4,DARKWOOD]]},{r:[46.4,53.4,15.8,23.4],h:5.6,f:2,roof:'lean',to:[R],pitch:.08,over:.2,col:0x6d757b,win:WIDE},{r:[53.4,55.4,16,22],h:5,f:2,roof:'flat',col:0x8d9498,win:SMALL},{r:[57,66.6,23,28],h:3.2,f:1,roof:'flat',rail:'glass',rim:.2,col:0x8d9498,win:WIDE}]},
+  {stand:[50,9],wings:[{r:[46.4,53.4,8.4,15.8],h:3.2,f:1,roof:'flat',rim:.25,col:0xaeb3b6,win:SMALL,doors:[garage(L,50,5,COAL)]}]},
+  // brown tiles and wide white terraces
+  {stand:[78,13],wings:[{r:[74.2,88.4,10.6,17.4],h:3.7,f:1,roof:'gable',run:'d',pitch:.36,over:.3,col:BROWN,win:TALL,front:[[L,79,DARKWOOD]]},{r:[69,74.2,10.6,17.4],h:3,f:1,roof:'lean',to:['d-'],pitch:.12,over:.2,col:BROWN,win:SMALL,doors:[garage(L,71.6,4.4,WHITE)]},{r:[74.2,83.4,17.4,21.4],h:3.6,f:1,roof:'flat',rim:.2,col:PALE,win:WIDE},{r:[83.4,88.4,17.4,28],h:3,f:1,roof:'flat',rail:'glass',rim:.2,col:PALE,win:WIDE}]},
+  {stand:[97,13],wings:[{r:[91,103.2,12,20.4],h:5.7,f:2,roof:'hip',pitch:.42,over:.4,col:BROWN,win:TALL,wins:{[R]:WIDE},decks:[[R,91.4,103,3,1.2,'bars']]},{r:[95.8,99.4,10.2,12],h:5.5,f:2,roof:'gable',run:'o',pitch:.42,over:.3,col:BROWN,win:TALL,front:[[L,97.6,DARKWOOD]]}]},
+  // a wide grey-brown hip roof with a blue garage beside it
+  {tall:1.08,stand:[116,13],wings:[{r:[110.8,122.2,11.8,28.6],h:5.5,f:2,roof:'hip',pitch:.4,over:.4,col:0x746a64,win:TALL,wins:{[R]:WIDE},front:[[L,118.6,DARKWOOD]],on:[[113.4,116,17.6,22.6,'solar']]},{r:[106.2,110.8,12,16.4],h:2.8,f:1,roof:'flat',col:0x85898b,win:SMALL}]},
+  {stand:[125,11],wings:[{r:[122.2,127.4,11.2,18],h:2.8,f:1,roof:'flat',rim:.15,col:0x7690a0,win:NONE,doors:[garage(L,124.8,4.4,WHITE)]}]},
+  // white, with a vaulted roof on one side and a pool on the terrace
+  {tall:1.12,stand:[138,15],more:(y,F)=>{F.box(134.8,28.6,y-2.8,2.9,8.8,8.4,WHITE,{kind:'shell'});basin(F,130.8,138.4,29.4,32.4,y)},wings:[{r:[131.2,139.6,15.6,23.8],h:6.6,f:2,roof:'lean',to:[R],pitch:.05,over:.2,col:PALE,win:WIDE},{r:[129.6,139.6,11.8,15.6],h:3.2,f:1,roof:'flat',rail:'glass',rim:.2,col:PALE,win:TALL,doors:[garage(L,133.4,5,WHITE)]},{r:[139.6,143,11.8,22.6],h:6.2,f:2,roof:'flat',rim:.2,col:PALE,win:SMALL,front:[[L,141.2,DARKWOOD]]},{r:[143,148.2,11.4,20.4],h:6.6,f:2,roof:'gable',run:'o',pitch:.16,over:.2,col:PALE,win:WIDE},{r:[143,147.2,20.4,33],h:3.2,f:1,roof:'flat',rim:.2,col:0x6f7476,win:WIDE}]},
+  // black and flat
+  {stand:[159,15],wings:[{r:[154.4,163.6,12.4,28.8],h:6.5,f:2,roof:'flat',rim:.3,col:0x35383b,wall:0x85898b,win:WIDE,front:[[L,157,TEAK]]},{r:[163.6,171,12.6,20],h:3.3,f:1,roof:'flat',rim:.25,col:0x35383b,wall:0x85898b,win:SMALL,doors:[garage(L,167.4,5,COAL)]}]},
+ ],
+ angled:[
+  // a flat white house turned towards the sea, and its terrace
+  [[91,-31],[101.4,-43.4],[{stand:[8,12],wings:[{r:[0,16,0,11],h:7.4,f:2,roof:'flat',rim:.35,col:0xd6d8d6,win:WIDE,on:[[6,12,2,7,'solar']],decks:[[R,.4,15.6,3.5,1.6,'glass']]},{r:[4,16,11,14],h:3.4,f:1,roof:'flat',rail:'glass',rim:.2,col:PALE,win:WIDE}]}]],
+  // dark metal roofs at an angle, a white deck in front of them
+  [[116.4,-28.4],[123,-43],[{stand:[4,14],wings:[{r:[0,15.4,1.4,12.6],h:8.6,f:3,roof:'gable',run:'d',pitch:.2,over:.3,col:0x4b5054,win:TALL}]}]],
+  [[110.6,-20.4],[124,-13.8],[{stand:[8,-1],wings:[{r:[.4,18,-11.4,-3],h:8.6,f:3,roof:'gable',run:'d',pitch:.2,over:.3,col:0x4b5054,win:WIDE},{r:[.4,17,-3,0],h:3.2,f:1,roof:'flat',rail:'glass',rim:.2,col:PALE,win:WIDE}]}]]],
+ lines:[
+  // towards the mountain
+  [[-4.4,-7.6,...slats(WHITE,1.8)],[4.6,-7.6,...w(1.8)],foot(6.6,-7.6,GREY,1.8),[7.8,-7.6,...w(1.8)],[9.4,-7.6]],[[9.4,-7.6,...side],[9.4,-38.4]],[[-4.2,-36,...side],[9.4,-36]],
+  [[9.4,-7.6,...w(1.9)],foot(19,-7.6,TEAK),[20.2,-7.6,...w(1.9)],[22,-7.6,...slats(TEAK,1.9)],[28,-7.6,...w(1.9)],[30,-7.6]],[[30,-7.6,...side],[30,-38.4]],[[9.4,-38.4,...side],[30,-38.4,...side],[43.4,-38.4]],
+  [[30,-7.6,...slats(GREY,1.9)],[38.6,-7.6,...w(1.8)],[46,-7.6,...bars(1.8,WHITE)],[58.2,-7.4,...bars(1.8,WHITE)],[62.4,-21.8,...bars(1.8,WHITE)],[60.6,-24,...w(1.8)],[50,-32.8,...w(1.8)],[43.4,-38.4]],
+  [[82.4,-24,...w(1.7)],[90,-18.2,...w(1.7)],[99.8,-10.6,...w(1.7)],[101.6,-8.4,...w(1.7)],foot(105,-7.6,TEAK,1.7),[106.2,-7.6,...w(1.7)],[109,-7.6]],[[82.4,-24,...side],[92,-37,...side],[98,-45.4]],[[98,-45.4,...side],[109,-45.4]],[[109,-7.6,...side],[109,-45.4]],
+  [[109,-7.6,...w(1.8)],[112.6,-7.6,...bars(1.8,WHITE)],[120.4,-7.6,...w(1.8)],foot(123,-7.6,GREY,1.8),[124.2,-7.6,...w(1.8)],[130,-7.6]],[[130,-7.6,...side],[138,-26,...side],[137.6,-45.4]],[[109,-45.4,...side],[137.6,-45.4]],
+  [[130,-7.6,...w(1.8)],[139.4,-7.6,...slats(TEAK,1.9)],[145.6,-7.6,...w(1.8)],foot(148,-7.6,TEAK,1.8),[149.2,-7.6,...w(1.8)],[157,-7.6]],[[157,-7.6,...side],[157,-45.4]],[[137.6,-45.4,...side],[157,-45.4]],
+  [[157,-7.6,...slats(COAL,1.8)],[164,-7.6,...w(1.8)],foot(168,-7.4,COAL,1.8),[169.2,-7.2,...w(1.8)],[175.8,-5.6]],[[157,-38.6,...side],[173,-38.6,...side],[180.6,-34.2]],
+  // towards the sea
+  [[25.6,5,...w(1.9)],foot(29,5,COAL),[30.2,5,...w(1.9)],[39.4,5,...slats(COAL,1.9)],[45,5,...w(1.8)],[45.4,5]],[[45.4,5,...side],[45.4,35.2]],
+  [[45.4,5,...bars(1.8,COAL)],[53.6,5,...w(1.8)],foot(57,5,TEAK,1.8),[58.2,5,...w(1.8)],[67.6,5]],[[67.6,5,...side],[67.6,35.2]],
+  [[67.6,5,...slats(WHITE,1.8)],[75.6,5,...w(1.8)],foot(80,5,TEAK,1.8),[81.2,5,...w(1.8)],[89.4,5]],[[89.4,5,...side],[89.4,35.2]],
+  [[89.4,5,...w(1.7)],foot(97,4.8,TEAK,1.7),[98.2,4.8,...w(1.7)],[102,4.8,...bars(1.7,WHITE)],[105.4,4.8,...w(1.7)],[105.8,4.8]],[[105.8,4.8,...side],[105.8,35.2]],
+  [[105.8,4.8,...leaf(1.7,1)],foot(118,5,TEAK,1.7),[119.2,5,...w(1.7)],[121.4,5,...slats(WHITE,1.8)],[127.6,5,...w(1.8)],[128.2,5]],[[128.2,5,...side],[128.2,35.2]],
+  [[128.2,5,...w(1.8)],[129.4,5,...slats(WHITE,1.8)],[137.4,5,...w(1.8)],foot(141,5,GREY,1.8),[142.2,5,...w(1.8)],[149.6,5.1]],[[149.6,5.1,...side],[149.6,35.2]],
+  [[149.6,5.1,...leaf(1.8,1)],foot(157,5.2,TEAK,1.8),[158.2,5.2,...w(1.8)],[163.4,5.4,...slats(COAL,1.8)],[170.8,6.4,...w(1.8)],[172.6,7]],[[172.6,7,...side],[172.6,30,...side],[167,35.3]]],
+ beside:[[-5.2,-3.6,-8.4,-6.8],[-5,-3.4,-36.8,-35.2],[25,26.2,4,6],[44.8,46,34,36],[67,68.2,34,36],[88.8,90,34,36],[105.2,106.4,34,36],[127.6,128.8,34,36],[149,150.2,34,36],[166,168,34,36.4],[180,181.4,-35.4,-33.4],[175,176.6,-6.4,-4.8]],
+ pools:[[14.6,18.6,-14.6,-10],[84.8,90.6,-28.4,-25],[110.6,113,-15.8,-12],[134,137.6,-17,-10],[12.8,17,27,32],[27.8,40.6,29,31.4],[57,62,29.8,33.2],[70.6,78.4,31,34],[98,101.4,22.6,27],[107.4,110.4,28,33.6],[165.4,168.4,28.6,33.6]],
+ floors:[[-4.4,4.6,-12.8,COBBLE],[4.6,22,-7.4,TAR],[22,28,-18,COBBLE],[28,30,-7.4,TAR],[30,38.6,-13.8,COBBLE],[38.6,58,-7.4,TAR],[104,112.6,-7.4,TAR],[112.6,120.4,-12,COBBLE],[120.4,130,-7.4,TAR],[130,157,-7.4,BRICKS],[157,161.2,-19,COBBLE],
+  [1.8,18,4.4,TAR],[18,24.4,6.4,COBBLE],[24.4,39.4,4.8,TAR],[39.4,45,6.7,COBBLE],[45,46,4.8,TAR],[46,53.6,8.3,COBBLE],[53.6,67.6,4.8,TAR],[67.6,75.6,10.4,COBBLE],[75.6,102,4.7,TAR],[102,105.4,11,BRICKS],[105.4,121.4,4.8,TAR],[121.4,127.6,11,BRICKS],[127.6,129.4,4.8,TAR],[129.4,137.4,11.6,TAR],[137.4,160.6,4.9,TAR]],
+ yards:[[13,21.6,-20.8,-15,BRICKS],[[[161.2,-7.4],[164,-7.4],[164,-19],[161.2,-19]],COBBLE],[[[163.4,5.4],[170.8,6.4],[170.8,12.4],[163.6,12.4]],COBBLE],[9,21.4,25.2,26.8,BRICKS],[26.4,43.6,27.4,33,TILE],[56,66.4,28.2,34,TILE],[74.4,83,21.6,29,TILE],[91,104.6,21,31,BRICKS],[106.6,110.6,17,27.6,TILE],[140,145.4,-24.6,-15,TILE],[164.6,171.4,20.4,34.4,COBBLE],[132.8,139.6,-9.6,-7.8,BRICKS],[110,114,-17,-10,TILE]],
+ corners:[[[[58,-7.2],[62.2,-21.6]],[[60.6,-3.8],[65.2,-22]]],[[[82.4,-23.8],[90,-18],[99.8,-10.4],[104,-7.4]],[[85,-18.4],[90.4,-14.4],[102.6,-4.4],[104,-4]]]],
+ lamps:[],lampSide:-1,cars:[[60,1],[12,-1],[111,1],[145,1]],
+ green:[[20,16,F=>{F.bed(10.4,18.6,-9.6,-8.4,1.3,DARK);F.bed(28.6,29.6,-30,-12,1.6,DARK)}],[52,18,F=>{F.bed(47,57,-10,-8.4,1.7,DARK);F.bed(59.6,66.6,6,8,1.5,LUSH)}],[80,14,F=>F.bed(79,87,6.4,8.4,1.2,LUSH)],[110,18,F=>{F.bed(106.8,111,6,8.6,1.5,DARK);F.bed(121,128.6,-12,-9.4,1.4,DARK)}],[148,14,F=>{F.bed(146,154,-9.6,-8.6,1,LUSH);F.bed(150.6,154.2,8,30,1.7,DARK)}]],
+ trees:[[-1,-10.4,{h:5,w:4}],[12.4,-17,{h:7.4,w:6}],[13,-6,{h:4,w:3}],[27,-10,{h:6,w:4.6}],[42.6,-10.6,{h:7.6,w:7}],[49,-11,{h:7.4,w:7}],[58,-17,{h:5.6,w:4.4}],[54,-26,{h:6,w:5}],[73,-13,{h:7,w:6.4,low:.4}],[72.4,-7,{h:6.4,w:5.6,low:.4}],[81,-7.6,{h:6.6,w:5.6,low:.4}],[104,-18,{h:7.4,w:6}],[107,-32,{h:8,w:6}],[104.6,-24,{h:6.6,w:5}],[132.6,-20,{h:7,w:5.4}],[134.6,-34,{h:7,w:4.4}],[159.4,-28,{h:7,w:3.6}],[126,-10.6,{h:5,w:3.6}],
+  [4.6,11,{h:6,w:4.6}],[5,20,{h:7.4,w:6}],[5,29,{h:7,w:6}],[48.6,29,{h:7,w:6}],[53,33,{h:6,w:3.6}],[70,25,{h:5.6,w:4.4}],[86,31.6,{h:6,w:5}],[92,24,{h:6,w:4}],[95,33,{h:5.6,w:3.6}],[107.6,9,{h:6,w:4.4}],[117.6,8.4,{h:6,w:4.6}],[125,24,{h:7,w:5}],[151.8,16,{h:7.6,w:4.6}],[152.4,9,{h:7,w:5.6}],[160,8.6,{h:6,w:4.6}],[157.6,32,{h:6,w:4}]],
+ palms:[[31.6,-34,1,7],[82,33,1,6.4],[89,-21.4,1,6]]}
+
+// ---------------------------------------------------------------- the last houses of Sedgemoor Road, below the open ground
+const last={K:KL,name:'Sedgemoor Road, top',from:4,length:62,zones:[[-5,17,-37,-4.8],[17,47,-34,-4.8],[-6,16,5,31],[16,62,5,22]],
+ kerbs:{'-1':[[0,-3.5],[58.9,-3.5]],1:[[.1,3.5],[59.2,3.5]]},
+ houses:[
+  // slate and white flat roofs round a court
+  {stand:[32,-16],wings:[{r:[23.8,29.6,-21.4,-13],h:3.9,f:1,roof:'flat',rim:.25,col:0xc9cccb,win:WIDE,front:[[R,28,DARKWOOD]]},{r:[29.6,39.4,-21.4,-15],h:4.4,f:1,roof:'lean',to:[R],pitch:.08,over:.4,col:0x4f565c,win:WIDE},{r:[24,39.4,-30.2,-24.4],h:4,f:1,roof:'gable',run:'d',pitch:.24,over:.3,col:SLATE,win:TALL},{r:[32,37,-24.4,-21.4],h:3.2,f:1,roof:'flat',col:0x85898b,win:SMALL}]},
+  {stand:[43,-13],wings:[{r:[40.6,45.8,-20.6,-11.8],h:3.6,f:1,roof:'gable',run:'o',pitch:.3,over:.3,col:SLATE,win:TALL,doors:[garage(R,43.2,3.8,COAL)]},{r:[40.6,46.4,-29.6,-21.6],h:3.8,f:1,roof:'gable',run:'d',pitch:.3,over:.3,col:SLATE,win:TALL}]},
+  {stand:[21,-26],wings:[{r:[18.6,23.6,-31.6,-21.2],h:2.7,post:1,slats:1,col:0xc6c9c8}]},
+  // brown tiles, a red roof over the garage
+  {tall:1.2,stand:[4,14],wings:[{r:[-.6,8.6,10.8,23.4],h:5.9,f:2,roof:'gable',run:'o',pitch:.36,over:.4,col:0x8a5748,win:TALL,wins:{[R]:WIDE},front:[[L,2.2,DARKWOOD]],decks:[[R,-.2,8.4,3,1.2,'bars']]},{r:[8.6,13.2,10,16],h:3.2,f:1,roof:'lean',to:['d+'],pitch:.14,over:.2,col:0xb5523a,win:NONE,doors:[garage(L,10.9,3.8,WHITE)]}]},
+  // a long black roof behind the big trees
+  {tall:1.12,stand:[50,14],wings:[{r:[41.6,55,11.6,20.4],h:6.8,f:2,roof:'gable',run:'d',pitch:.2,over:.3,col:0x3c3f41,win:WIDE,wins:{[L]:SMALL}},{r:[55,60,13.4,20],h:6.4,f:2,roof:'lean',to:['d+'],pitch:.12,over:.3,col:0x3c3f41,win:TALL}]},
+ ],
+ angled:[
+  // grey and white, turned from the street, with a white wing as sharp as a sail
+  [[.8,-27],[13.8,-17],[{tall:1.25,stand:[8,8],wings:[{r:[0,15,0,7.4],h:8.2,f:3,roof:'lean',to:[R],pitch:.08,over:.3,col:0x8d9294,win:WIDE,decks:[[R,.4,14.6,5.6,1.4,'glass']]},{r:[8,15,-7,0],h:7,f:2,roof:'flat',rim:.3,col:PALE,win:TALL}]}]],
+  [[17.6,12],[24.6,10.4],[{tall:1.12,stand:[3.4,3],wings:[{r:[0,7,0,7.6],h:6.4,f:2,roof:'gable',run:'o',pitch:.3,over:.3,col:0x5d5c5b,win:TALL,front:[[L,3.4,DARKWOOD]]}]}]]],
+ lines:[
+  [[-5,-7,...w(1.7)],[-3.4,-7.2,...slats(GREY,1.7)],[7.4,-7.2,...leaf(1.7,1)],[17,-7.2]],[[-5,-7,...side],[-6.2,-36.6]],[[-6.2,-36.6,...side],[17,-36.6]],[[17,-7.2,...side],[17,-36.6]],
+  [[17,-7.2,...w(1.7)],[22,-7.2,...bars(1.7,WHITE)],[31,-7.2,...w(1.7)],foot(35,-7.2,TEAK,1.7),[36.2,-7.2,...w(1.7)],[40.8,-7.2,...slats(WHITE,1.7)],[45.6,-7.2,...w(1.7)],[47.4,-7.2]],[[47.4,-7.2,...side],[47.4,-33.6]],[[17,-33.6,...side],[47.4,-33.6]],
+  [[-6.4,5.8,...w(1.7)],foot(1.4,5.6,TEAK,1.7),[2.6,5.6,...w(1.7)],[5.6,5.6,...slats(WHITE,1.7)],[13.4,5.6,...w(1.7)],[15.6,5.6]],[[15.6,5.6,...side],[15.6,30.8]],
+  [[15.6,5.6,...slats(TEAK,1.7)],[22,5.6,...leaf(1.9,1)],foot(46,5.6,TEAK,1.9),[47.2,5.6,...leaf(1.9,1)],[61.6,5.8]],[[61.6,5.8,...side],[59.8,22]]],
+ beside:[[-7.2,-5.6,5,6.6],[15,16.4,30,32],[59,60.6,21,23]],
+ pools:[[3,8.6,-34.4,-31.6],[1,9,25,29.4]],
+ floors:[[0,7.4,-12,TAR],[7.4,22,-7,TAR],[22,31,-12.8,BRICKS],[31,40.8,-7,TAR],[40.8,45.6,-11.6,COBBLE],[45.6,48.4,-7,TAR],[.4,5.6,5.4,TAR],[5.6,13.4,9.8,TAR],[13.4,15.6,5.4,TAR],[15.6,22,10,BRICKS],[22,62,5.4,TAR]],
+ yards:[[-.6,10,23.6,30,TILE],[31,40,-14.8,-10,BRICKS]],
+ corners:[[[[-14.6,-6],[-5,-6.8],[.2,-7]],[[-14.8,-4.2],[-5,-3.6],[.2,-3.5]]],[[[-7.6,5.6],[-3,5.5],[.6,5.4]],[[-7.8,4],[-3,3.6],[.6,3.5]]]],
+ lamps:[],lampSide:-1,cars:[[10,-1],[52,-1]],
+ green:[[8,14,F=>F.bed(8,16,-10.4,-8.4,1.4,DARK)],[40,24,F=>{F.bed(23,60,6.4,9,2,DARK);F.bed(26,40,9.4,16,1.6,DARK)}]],
+ trees:[[17.8,-16,{h:7,w:5}],[36,-10,{h:4.6,w:3.6}],[-2.6,-17,{h:4,w:3}],[27,9,{h:7.4,w:7}],[34,9,{h:8,w:8}],[41,8.4,{h:7,w:6}],[48,8.6,{h:7.4,w:7}],[55,8.6,{h:7.6,w:7.6}],[13,21,{h:6,w:4.4}],[37,17.6,{h:8,w:8}],[58.4,24.6,{h:6,w:5}],[19,22.6,{h:7,w:6}]],
+ palms:[[28.6,16.4,1,7.4],[11.6,24,1,7]]}
+
+CITY.sideStreets('berkleySedgemoor',[berkley,west,middle,upper,top,last])
 }
