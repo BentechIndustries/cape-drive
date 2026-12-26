@@ -186,6 +186,11 @@ WAYSIDE = {'kirstenbosch': [('Rhodes Avenue', .9, 1.6, (7700, 8440), 1)]}
 LAID = {'kirstenbosch': [(15, Polygon([(4622, 7952), (4634, 7936), (4645, 7927), (4688, 7923), (4672, 7965), (4664, 7974)])), (15, Polygon([(4612, 7962), (4624, 7960), (4660, 7981), (4646, 8011), (4622, 8003), (4608, 7985)])),
                          (5, Polygon([(4717, 7893), (4720, 7898), (4691, 7961), (4684, 7958), (4688, 7940), (4702, 7911)])),
                          (16, LineString([(6545, 8517), (6552, 8530), (6572, 8552), (6580, 8563), (6580.5, 8571), (6577, 8580)]).buffer(2.7))]}  # the drive of the school
+# Car parks paved with bricks from edge to edge, as seen in street pictures: no tar and no kerbs along their lanes. Then the
+# round beds in them, where trees stand: the middle and the radius
+PAVED = {'kirstenbosch': (Polygon([(4569, 8041.7), (4588, 8043.3), (4617, 8043.3), (4622.5, 8048), (4623, 8056), (4615.5, 8066), (4606.7, 8081.7), (4598.3, 8100), (4593.3, 8115), (4586.7, 8130), (4581.7, 8145), (4573.3, 8165), (4570, 8181.7),
+                                   (4564.2, 8190.8), (4550, 8180), (4550, 8172), (4566, 8143), (4570, 8133), (4558, 8124), (4529, 8107), (4534.4, 8094.4), (4537.5, 8083.3), (4545.8, 8070), (4555.8, 8059.2), (4563.5, 8046.5)]),
+                          [(4579.3, 8052.5, 2.8), (4557.2, 8086.5, 4.6), (4596.7, 8052.5, 2.8), (4568.6, 8099.4, 3.4), (4611.5, 8053.5, 3), (4578.8, 8112.2, 4.6)])}
 FREEWAY = ('motorway', 'trunk')  # beside these there is no pavement either, on the island
 # Suburbs of houses under tall trees, which the height raster takes for more storeys: the most a home can have
 LOW = {'kirstenbosch': 2, 'constantia': 2}
@@ -571,6 +576,8 @@ def build(name):
     beside = shapely.union_all([h.buffer(SIDEWALK, join_style=2) for h in halves] or [Polygon()]).difference(middle).difference(EARTH.get(name, Polygon()))
     kerbs = [flat(p, w, 0 if b else pave(w), 'flat') for (n, w, p, *_), b in zip(R, bare)]
     roads = [flat(p, w, 0) for n, w, p, *_ in R] + lanes
+    yard, beds = PAVED.get(name, (Polygon(), [])); beds = [Point(x, z).buffer(r) for x, z, r in beds]
+    if beds: roads, kerbs = [[g.difference(yard) for g in l] for l in (roads, kerbs)]
     if halves: roads += [g for p in polys(shapely.union_all(roads)) for g in map(Polygon, p.interiors) if g.area < 40 and inner.contains(g)]  # no crumbs of pavement in the middle of a crossing
     worn = []
     for street, gap, broad, (z0, z1), side in WAYSIDE.get(name, []):
@@ -580,7 +587,7 @@ def build(name):
                 if l.length < 20: continue
                 e = side if l.coords[0][1] > l.coords[-1][1] else -side  # offset_curve counts to the left, on a map that is upside down
                 worn.append((5, l.offset_curve(e * (w / 2 + gap + broad / 2)).buffer(broad / 2, cap_style='flat')))
-    W.update(zone=scene, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]).difference(inner), laid=[*LAID.get(name, []), (15, middle), (16, beside), *worn], rest=REST.get(name, []), road=roads, kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
+    W.update(zone=scene, wild=name in WILD, bare=shapely.union_all([flat(p, w, .3) for (n, w, p, *_), b in zip(R, bare) if b] or [none]).difference(inner).union(yard.buffer(.3)), laid=[*LAID.get(name, []), *((15, g) for g in beds), (1, yard), (15, middle), (16, beside), *worn], rest=REST.get(name, []), road=roads, kerb=[k for k, q in zip(kerbs, leafy) if not q and name not in WILD], verge=[k for k, q, l in zip(kerbs, leafy, lawn) if q and not l], lawn=[k for k, q, l in zip(kerbs, leafy, lawn) if q and l], cover=[g for k, g in cover], cover_k=[k for k, g in cover])
     for k in ('road', 'kerb', 'verge', 'lawn'): W[k + '_t'] = STRtree(W[k])
     a, b, c, d = scene.bounds
     todo = [(i, j) for i in range(math.floor(a / TILE), math.floor(c / TILE) + 1) for j in range(math.floor(b / TILE), math.floor(d / TILE) + 1)]

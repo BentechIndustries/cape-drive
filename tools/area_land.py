@@ -76,8 +76,14 @@ def squeezed(D):
 
 # Terraces that the open heights are too coarse for: an outline, its height, how far round it the ground stays level, and over
 # how many metres more it goes back to what it was
-TERRACES = {'kirstenbosch': [(Polygon([(4541, 8177), (4501, 8152), (4477, 8190), (4517, 8215)]), 114.2, 10, 16),  # the conservatory
+TERRACES = {'kirstenbosch': [(Polygon([(4541, 8177), (4501, 8152), (4477, 8190), (4517, 8215)]), 113.35, 10, 16),  # the conservatory
                              (box(6476, 8574, 6490, 8590), 127.8, 1, 14)]}  # the bank from which a footbridge crosses Edinburgh Drive
+
+# Single points of the grid and their height, where a level court lies between slopes. What has upright sides there, such as its
+# steps, is drawn by hand and kept in CITY.shelves
+POINTS = {'kirstenbosch': {(4544, 8084): 111.2, (4558, 8084): 110.6, (4572, 8084): 109.8, (4530, 8098): 111.2, (4544, 8098): 110.85, (4558, 8098): 110.5, (4572, 8098): 109.6, (4530, 8112): 110.85, (4544, 8112): 110.85, (4558, 8112): 110.6,
+                           (4572, 8112): 109.8, (4530, 8126): 110.85, (4544, 8126): 110.85, (4558, 8126): 110.3, (4572, 8126): 109.4, (4516, 8140): 113.3, (4530, 8140): 110.85, (4544, 8140): 110.8,
+                           (4502, 8154): 113.4, (4516, 8154): 112.9, (4530, 8154): 110.9, (4530, 8168): 112.2}}  # the visitors' centre, city/kirstenbosch-gate.js
 
 
 # Raised roads that stand on a bank of earth and not on walls, by name: grass slopes come up to them on both sides, except where
@@ -149,6 +155,7 @@ def build(name, base):
     H = city.benches(was, [row(l) for main, l in ways if not main], X, Z, 3, origin)
     H = city.benches(H, [row(l) for main, l in ways if main], X, Z, 10, origin)  # main roads climb evenly
     H = still(H, [x['w'].buffer(0) for x in rows['water'] if x['class'] in ('pond', 'reservoir', 'water') and x['tags'].get('covered') != 'yes' and x['w'].geom_type == 'Polygon'], TERRACES.get(name, []), X, Z)
+    for (x, z), h in POINTS.get(name, {}).items(): H[(X == x) & (Z == z)] = h
     H = dipped(H, DIPS.get(name, []), [l for _, l in ways], X, Z)
     mine = ring.difference(shapely.union_all([city.ring_of(k).buffer(0) for k in city.AREAS if k not in city.ISLAND]).buffer(.01)); shapely.prepare(mine)
     here = shapely.contains(mine, shapely.points(X, Z)); steps = lambda H: np.where(here, np.round((H - was) * 20), 0).astype(np.int64)
