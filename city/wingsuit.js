@@ -41,12 +41,12 @@ function START(){ // off to where the player looks, unless they jump sideways or
  let go=hypot(vx,vz),way=go>1?Math.atan2(-vx,-vz):yaw;if(Math.abs(angle(yaw-way))<1)way=yaw
  go=Math.max(4.5,go);let V=hypot(go,vy);return{V,path:Math.atan2(vy,go),heading:way,bank:0,load:0,kick:clamp((16-V)/8,0,1)}} // who already falls fast needs no push
 // Is there height enough to glide? The first moment of the flight must touch nothing, and end with some air below. That
-// takes a drop of about two storeys, or a slope that falls away: a hop on the pavement stays a hop.
+// takes a drop of a storey or two, or a slope that falls away: a hop on the pavement stays a hop.
 function clear(o,x,y,z){
  for(let t=0;t<1.2;t+=.05){
   air(o,.05,0,0);let go=o.V*cos(o.path)*.05;x-=sin(o.heading)*go;z-=cos(o.heading)*go;y+=o.V*sin(o.path)*.05
   if(y+EYE-.5<onfoot.floor(x,z,y+EYE))return false}
- return y-onfoot.floor(x,z,y+EYE)>2.5}
+ return y-onfoot.floor(x,z,y+EYE)>1.1}
 const airborne=()=>walk&&!mall?.on&&hero.mode==='foot'&&!hero.grounded&&!hero.run&&!CITY.combat?.state().out
 const canSpread=()=>owned&&airborne()&&!glide.flying&&!glide.kit&&clear(START(),person.x,hero.y,person.z)
 // The same from the edge of something, for a run and a jump where the player is looking
