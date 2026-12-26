@@ -17,7 +17,7 @@ const FRONT=[[5.8,HALL,13,94.75,21],[17.2,94.75,20.7,AVENUE,10]]
 const JAMMIE=[[46,92.97,52,90.35,15],[55.5,90.35,61.5,87.75,15],[65,87.75,71,85.15,15]]
 // The ground starts to fall before the first step does, so paving carries on level from here: [from a, to a, height]
 const HEAD=[36.5,46,92.97],BROW=[111.5,118.5,80.3]
-const LOWER=[[118.5,80.3,122.9,78.4,12],[130.3,78.4,138.7,75.95,16]]
+const LOWER=[[118.5,80.3,122.9,78.4,12],[129.3,78.4,137.7,75.95,16]]
 // Below Rugby Road: steps to a terrace, whose wall stands on the rugby field, and stairs down along the wall at both ends.
 // Set out from an aerial picture; the heights were measured on a photograph taken from the field.
 const FIELD=70,TERRACE=74.35,LAND=70.6,WALL=154.2,BACK=150.2,NOTCH=[145.1,-10.9,8] // NOTCH: from a, and between which b, the steps cut into the bank
@@ -26,10 +26,11 @@ const ENDS=[[-1,-12.7,19.7],[1,9.6,13.8]] // each end: which way it goes, where 
 // The line where the bank is cut away, from north to south: behind the concrete rows, behind the stairs, behind the rows again
 const EDGE=[[7176,4487],[7172.6,4525],[7170.2,4552],[7164.9,4600],[7166,4620.7],G.at(BACK,-32.6),G.at(BACK,28.5),[7149.5,4703],[7144.6,4703.3],[7139.8,4725],[7133,4750],[7120.5,4790],[7115.2,4810.4],[7118.5,4811],[7116.5,4820],[7121.5,4828]]
 const REACH=7190 // as far east as the cut goes. The ground is level there
-CITY.dug={x0:7115,x1:REACH,z0:EDGE[0][1],z1:EDGE.at(-1)[1],floor:z=>townGnd(REACH,z),at(x,z){
+const DUG={floor:z=>townGnd(REACH,z),at(x,z){
  let i=1;while(i<EDGE.length-1&&EDGE[i][1]<=z)i++
  let [a,b]=EDGE[i-1],[c,d]=EDGE[i];if(x>a+(c-a)*(z-b)/(d-b))return this.floor(z)
  let [u,v]=G.back(x,z);return u>NOTCH[0]&&u<BACK+.5&&v>NOTCH[1]&&v<NOTCH[2]?this.floor(z):NaN}}
+;(CITY.shelves??=[]).push([7115,REACH,EDGE[0][1],EDGE.at(-1)[1],(x,z)=>DUG.at(x,z),(x,z)=>DUG.floor(z)])
 // What the flights and floors look like to feet and wheels: slopes that reach down to the ground.
 let floors=false
 function carry(a0,y0,a1,y1,b,w,g=G){
@@ -139,7 +140,7 @@ function cypress(x,z,h=8,r=1.15){level(gnd(x,z));let c=[0x3c5230,0x445c35,0x3950
 const lamp=([x,z])=>{pole(GREEN,x,.3,z,.34,.6,.34);pole(GREEN,x,2,z,.15,3.5,.15);pole(GREEN,x,3.8,z,.3,.14,.3);pole(0xf5f1e2,x,4.08,z,.44,.44,.44);pole(GREEN,x,4.34,z,.3,.12,.3);lights9.push([x,z,4]);furniture.push([x,z,x,z,.14,false])}
 const LAMPS=[[7088,4676],[7091,4663],[7104,4681],[7108,4667],[7130,4657],[7127,4670],[7123,4686],[7111,4652],[7117,4616],[7114,4633],[7118,4604],[7136,4622],[7133,4637],[7102,4602],[7100,4614],[7097,4630],[7094,4649],[7142,4638],[7138,4603],[7157,4638.5],[7153,4662],[7139,4658],[7037,4611],[7031,4640],[7055,4619],[7052,4650]]
 // the tall trees beside the steps
-const CYPRESS=[[50,-12,9],[57,-13,10],[64,-12.5,9.5],[69,-14,9],[52,14,10],[59,13.5,9],[66,14.5,10],[70,17,8.5],[76,-24,9],[77,-31,10],[76,24,9.5],[77,31,9],[77,38,10],[76,-38,9]]
+const CYPRESS=[[50,-12,9],[57,-13,10],[64,-12.5,9.5],[69,-14,9],[52,14,10],[59,13.5,9],[66,14.5,10],[70,17,8.5],[74.6,-24,9],[74.5,-31,10],[74.6,24,9.5],[75.4,31,9],[75.4,38,10],[76,-38,9]]
 const TREES=[[24,-15,5,5],[24,17,5,5],[38,-22,6,6],[40,24,6,6],[28,-30,6,6],[27,32,6,6],[60,-20,8,8],[62,22,8,8],[55,-21,7,6],[128,-20,4,4],[128,17,4,4],[124,-32,5,5],[123,30,5,5]]
 
 // ---------------------------------------------------------------- the stone buildings
@@ -205,8 +206,8 @@ const CONCRETE=0xbda982,COPING=0xc9c0aa,SAND=[0xb98c55,0xa97d4b,0xc49a63]
 // the left of the line; `ends` closes its first and last side
 function retain(line,over=.9,t=.4){
  level(0)
- line.slice(1).forEach((q,i)=>{let p=line[i],l=hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.round(l/7)),g=grid(...p,q[0]-p[0],q[1]-p[1]),top=e=>{let v=g.at(e,.3);return Math.round((Math.max(townGnd(...v),CITY.dug.floor(v[1]))+over)*20)/20}
-  for(let k=0;k<n;k++){let a=l*k/n,b=l*(k+1)/n,y0=top(a),y1=top(b),low=e=>CITY.dug.floor(g.at(e,0)[1])-.5,P=(e,s,y)=>at3(g,e,s,y),r=i&&!k?a-.05:a
+ line.slice(1).forEach((q,i)=>{let p=line[i],l=hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.round(l/7)),g=grid(...p,q[0]-p[0],q[1]-p[1]),top=e=>{let v=g.at(e,.3);return Math.round((Math.max(townGnd(...v),DUG.floor(v[1]))+over)*20)/20}
+  for(let k=0;k<n;k++){let a=l*k/n,b=l*(k+1)/n,y0=top(a),y1=top(b),low=e=>DUG.floor(g.at(e,0)[1])-.5,P=(e,s,y)=>at3(g,e,s,y),r=i&&!k?a-.05:a
    face('shell',[P(a,0,low(a)),P(b,0,low(b)),P(b,0,y1),P(a,0,y0)],ahead(g,-1),CONCRETE)
    face('shell',[P(a,t,y0-over-.6),P(b,t,y1-over-.6),P(b,t,y1),P(a,t,y0)],ahead(g,1),CONCRETE)
    face('shell',[P(a,-.06,y0),P(b,-.06,y1),P(b,t+.06,y1),P(a,t+.06,y0)],up,COPING)
@@ -218,7 +219,7 @@ function terrace(line,i){
  let [a,b]=[line[i],line[i+1]],l=hypot(b[0]-a[0],b[1]-a[1]),dir=j=>{let [p,q]=[line[j],line[j+1]],k=hypot(q[0]-p[0],q[1]-p[1]);return [(q[0]-p[0])/k,(q[1]-p[1])/k]},own=dir(i),n=5,m=Math.max(1,Math.round(l/10)),g=grid(...a,...own)
  // square to the line, and halfway between two pieces where they meet
  let turn=j=>{if(j<0||j>line.length-2)return 0;let o=dir(j),s=(o[0]*own[0]+o[1]*own[1]),c=o[0]*own[1]-o[1]*own[0];return c/(1+s)},[A,B]=[turn(i-1),turn(i+1)]
- let P=(k,j,y)=>{let e=l*k/m,d=j*ROW,s=(1-k/m)*A+k/m*B,q=g.at(e+s*d*(k===0||k===m?1:0),-d);return [q[0],CITY.dug.floor(q[1])+y,q[1]]},h=j=>j<n?.3+RISE*(n-1-j):-.4
+ let P=(k,j,y)=>{let e=l*k/m,d=j*ROW,s=(1-k/m)*A+k/m*B,q=g.at(e+s*d*(k===0||k===m?1:0),-d);return [q[0],DUG.floor(q[1])+y,q[1]]},h=j=>j<n?.3+RISE*(n-1-j):-.4
  level(0);for(let k=0;k<m;k++)for(let j=0;j<n;j++){
   face('shell',[P(k,j,h(j)),P(k+1,j,h(j)),P(k+1,j+1,h(j)),P(k,j+1,h(j))],up,j%2?0xa7a49b:0xb3b0a6);face('shell',[P(k,j+1,h(j)),P(k+1,j+1,h(j)),P(k+1,j+1,h(j+1)),P(k,j+1,h(j+1))],ahead(g,-1),0x8a877e)
   if(!k&&!i||k===m-1&&i===line.length-2){for(let c of [0,1])if(c?k===m-1&&i===line.length-2:!k&&!i)face('shell',[P(k+c,j,h(j)),P(k+c,j+1,h(j)),P(k+c,j+1,-.4),P(k+c,j,-.4)],aside(g,c?1:-1),0x8a877e)}}
@@ -295,7 +296,7 @@ CITY.local=CITY.local||[];CITY.local.push((area,i,j,data)=>{
   if(b[3]==='Sarah Baartman Hall'){b[0]=3;b.paint=b.wall=STONE;b.roof=SLATE;b.draw=hall;continue}
   if(!known||!inside(x,z,CAMPUS)){if(inside(x,z,CAMPUS)&&b[1]<=90)b.paint=b.wall=STONE;else if(inside(x,z,CAMPUS)){b[0]=Math.min(b[0],5);b.paint=b.wall=[0xcfc4ae,0xc4b9a3,0xd6ccb9][Math.round(x+z)%3];if(b[1]<700)b.roof=TILE}continue}
   let ring=plain(b[2]),k=Math.round(x+z);b[2]=ring;b[0]=known[0];b.paint=b.wall=STONE;b.roof=TILE;b.draw=()=>building(ring,known[0],k,known[1])}
- let off=(x,z)=>{let [a,b]=back(x,z);return a>-11&&a<21&&Math.abs(b)<33||a>=21&&a<74&&Math.abs(b)<11.5||a>=21&&a<47&&Math.abs(b)<27||a>112&&a<141&&Math.abs(b+1.5)<11||FIELDS.some(({g,L,W,goal,half})=>{let [s,t]=g.back(x,z);return (half?s>8:s>-L-goal-3)&&s<L+goal+3&&Math.abs(t)<W+4})||CITY.dug.at(x,z)===CITY.dug.at(x,z)&&x<REACH&&z>EDGE[0][1]&&z<EDGE.at(-1)[1]||a>144&&a<151&&b>-34&&b<29||DEEP.back(x,z).every((v,i)=>v>[-8,-8][i]&&v<[17,8][i])||TERRACES.some(q=>q.slice(1).some((v,n)=>{let u=q[n],l=hypot(v[0]-u[0],v[1]-u[1]),dx=(v[0]-u[0])/l,dz=(v[1]-u[1])/l,s=(x-u[0])*dx+(z-u[1])*dz,t=(x-u[0])*dz-(z-u[1])*dx;return s>-1&&s<l+1&&t>-1&&t<16}))}
+ let off=(x,z)=>{let [a,b]=back(x,z);return a>-11&&a<21&&Math.abs(b)<33||a>=21&&a<74&&Math.abs(b)<11.5||a>=21&&a<47&&Math.abs(b)<27||a>112&&a<141&&Math.abs(b+1.5)<11||FIELDS.some(({g,L,W,goal,half})=>{let [s,t]=g.back(x,z);return (half?s>8:s>-L-goal-3)&&s<L+goal+3&&Math.abs(t)<W+4})||DUG.at(x,z)===DUG.at(x,z)&&x<REACH&&z>EDGE[0][1]&&z<EDGE.at(-1)[1]||a>144&&a<151&&b>-34&&b<29||DEEP.back(x,z).every((v,i)=>v>[-8,-8][i]&&v<[17,8][i])||TERRACES.some(q=>q.slice(1).some((v,n)=>{let u=q[n],l=hypot(v[0]-u[0],v[1]-u[1]),dx=(v[0]-u[0])/l,dz=(v[1]-u[1])/l,s=(x-u[0])*dx+(z-u[1])*dz,t=(x-u[0])*dz-(z-u[1])*dx;return s>-1&&s<l+1&&t>-1&&t<16}))}
  for(let k of ['trees','lamps','walls','cars','things'])data[k]=(data[k]||[]).filter(r=>!off(r[0],r[1]))
  for(let [a,b,h,w] of TREES){let [x,z]=at(a,b);if(mine(x,z))data.trees.push([x,z,0,h,w])}
  for(let a of [101,113.5])for(let k of [-1,1])for(let n=0;n<10;n++){let [x,z]=at(a,k*(13+n*2.7));if(mine(x,z)&&hash(x,z)<.72)data.cars.push([x,z,Math.atan2(G.ux,G.uz)+(hash(z,x)<.5?0:PI),true])}

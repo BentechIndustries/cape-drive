@@ -37,11 +37,11 @@ function turned(kind,x,z,shape,n,colour,type=8,turn=0){
  hollow=false}
 const column=(f,a,b,y0,y1,r,colour,n=10)=>{let [x,z]=f.at(a,b);turned('trim',x,z,[[r*1.35,y0],[r*1.35,y0+r*.5],[r,y0+r*.8],[r*.86,y1-r*1.5],[r*1.4,y1-r*.4],[r*1.4,y1]],n,colour)}
 // a hipped roof over a rectangle; the ridge runs along the longer side, or along a if it is told how far the hips come in
-function hip(f,a0,a1,b0,b1,y,h,colour,type=11,in0,in1,wall=0xd9cba6){
+function hip(f,a0,a1,b0,b1,y,h,colour,type=11,in0,in1,wall=0xd9cba6,kind='shell'){ // kind: 'trim' for one that is no part of a building
  let across=a1-a0<b1-b0,m=across?(a0+a1)/2:(b0+b1)/2,w=across?(a1-a0)/2:(b1-b0)/2,l0=across?b0:a0,l1=across?b1:a1;in0??=w;in1??=w
  let P=(l,s,t)=>across?at3(f,m+s*w,l,y+t*h):at3(f,l,m+s*w,y+t*h),side=s=>across?aside(f,s):ahead(f,s),end=s=>across?ahead(f,s):aside(f,s),tilt=v=>[v[0]*h,w,v[2]*h]
- for(let s of [-1,1])face('shell',[P(l0,s,0),P(l1,s,0),P(l1-in1,0,1),P(l0+in0,0,1)],tilt(side(s)),colour,type)
- for(let [l,s,i] of [[l0,-1,in0],[l1,1,in1]])face('shell',[P(l,-1,0),P(l,1,0),P(l-s*i,0,1)],i<.1?end(s):tilt(end(s)),i<.1?wall:colour,i<.1?8:type)}
+ for(let s of [-1,1])face(kind,[P(l0,s,0),P(l1,s,0),P(l1-in1,0,1),P(l0+in0,0,1)],tilt(side(s)),colour,type)
+ for(let [l,s,i] of [[l0,-1,in0],[l1,1,in1]])face(kind,[P(l,-1,0),P(l,1,0),P(l-s*i,0,1)],i<.1?end(s):tilt(end(s)),i<.1?wall:colour,i<.1?8:type)}
 // a window with a round, pointed ('point') or straight head on a wall: the middle of its foot, its size, and the way the wall faces
 function opening(x,z,y,w,h,nx,nz,stone,{round=true,glass=true,nxw=2,nyw=4,bar=0xe9e2cf,rim=.26,dark=0x15181a}={}){
  let P=(u,v,o)=>[x+u*nz+o*nx,Y+y+v,z-u*nx+o*nz],n=round?8:0,r=w/2,ring=(g,o)=>{let p=[P(-r-g,round?0:-g,o),P(r+g,round?0:-g,o)];if(round==='point'){let q=w+g,s=h-w*.866,e=Math.acos(r/q);for(let i=0;i<=4;i++){let t=e*i/4;p.push(P(q*cos(t)-r,s+q*sin(t),o))}for(let i=3;i>=0;i--){let t=e*i/4;p.push(P(r-q*cos(t),s+q*sin(t),o))}return p}if(!round)return [...p,P(r+g,h+g,o),P(-r-g,h+g,o)];for(let i=0;i<=n;i++){let t=PI*i/n;p.push(P((r+g)*cos(t),h-r+(r+g)*sin(t),o))}return p}
@@ -585,8 +585,15 @@ function radisson(p){
  box_('shell',f,71,0,H,16,.5,9,0xb99a74);box_('trim',f,71,1,H+.5,9,.06,3,0x3fa9b8);for(let [a,b] of [[65,-3],[69,-3.2],[74,-3],[78,2]]){let [x,z]=f.at(a,b);turned('trim',x,z,[[.05,H+.5],[.05,H+2.9]],6,0xd9d9d4);turned('trim',x,z,[[1.4,H+2.7],[.03,H+3.4]],8,0xf2f0ea)}
  let e=grid(p[2][0]*.5+p[3][0]*.5,p[2][1]*.5+p[3][1]*.5,-(p[2][0]-p[3][0]),-(p[2][1]-p[3][1]));words('RADISSON RED',e,0,H+.3,6.5,.9,'#ffffff')}
 
+// a South African flag on its pole: g is the ground there, h the height of the pole, turn the way it blows
+function flag(x,z,g,h=9.5,turn=.3){
+ let X=cos(turn),Z=sin(turn),y0=h-1.75,face_=(c,p)=>{for(let s of [-1,1])face('trim',(s>0?p:[...p].reverse()).map(([u,v])=>[x+X*(u*2.4+.06)+s*.012*Z,g+y0+v*1.6+.1*sin(u*5)*u,z+Z*(u*2.4+.06)-s*.012*X+.16*sin(u*6)*u]),[s*Z,0,-s*X],c)}
+ pole(0xdfe0dc,x,h/2,z,.11,h,.11);pole(0xc9b35a,x,h+.05,z,.2,.16,.2)
+ for(let [c,k] of [[0xc23a2c,1],[0x23357e,-1]])for(let i=0;i<4;i++){let P=i/4,Q=(i+1)/4,e=u=>Math.max(.165,.5-Math.max(0,u)*.9),w=(u,v)=>[u,.5+k*v];face_(c,[w(P,.5),w(Q,.5),w(Q,e(Q)),w(P,Math.min(.5,e(P)))])
+  face_(0xf2f1ea,[w(P,e(P)),w(Q,e(Q)),w(Q,e(Q)-.065),w(P,e(P)-.065)]);face_(0x1c7a4c,[w(P,e(P)-.065),w(Q,e(Q)-.065),w(Q,0),w(P,0)])}
+ face_(0xe8b23a,[[.0,.9],[.42,.5],[0,.1]].map(([u,v])=>[u-.002,v]));face_(0x1b1b1b,[[-.01,.8],[.3,.5],[-.01,.2]])}
 // the same tools for other files, such as city/quays.js, city/garden.js and city/parliament.js; level() sets the ground that heights count from
-CITY.mason={grid,at3,ahead,aside,up,face,glazed,box_,turned,column,hip,opening,triangles,flat,around,strip,ledge,look,wallsOf,mass,bays,cornice,gable,rose,bar,words,stones,hood,tracery,cross:cross_,level:y=>Y=y}
+CITY.mason={grid,at3,ahead,aside,up,face,glazed,box_,turned,column,hip,opening,triangles,flat,around,strip,ledge,look,wallsOf,mass,bays,cornice,gable,rose,bar,words,stones,hood,tracery,cross:cross_,flag,level:y=>Y=y}
 
 // ================================================================
 CITY.local=(CITY.local||[]);CITY.local.push((area,i,j,data)=>{

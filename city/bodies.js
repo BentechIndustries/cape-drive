@@ -14,13 +14,13 @@ const WIDE=.6,LOW=.44,NARROW=.47 // least distance between two who stand, from a
 const ROOMY=.8,EASE=1.4,FAST=6 // fighters like this much room and drift apart at EASE m/s. FAST: how quickly two who overlap are parted
 const SIDE=[0,-.35,.35,-.7,.7,-1.05,1.05,-1.4,1.4,-1.75,1.75],FARTHEST=1.8,PATIENCE=[.7,2.2] // how far they move over, and the seconds until they squeeze and until they turn back
 const JOINTS=[0,1,2,4,5,7,8]
-const discs=[];let count=0,mobile=[],ids=0
+const discs=[];let count=0,mobile=[],ids=0,stepped=0
 const feet=h=>h.up??gnd(h.x,h.z)
-const flying=b=>b.act==='tossed'||b.act==='jack'||b.act==='hauled'
+const flying=b=>b.act==='tossed'||b.act==='jack'||b.act==='hauled'||b.act==='drag'
 const lying=h=>!!(h.rag||h.rest||h.brawl&&(h.brawl.lay||h.brawl.rise||h.brawl.out))
 function disc(h,x,z,y,low){let o=discs[count]||(discs[count]={});count++;o.h=h;o.x=x;o.z=z;o.y=y;o.low=low}
 function step(list,dt,may){
- count=0;mobile.length=0
+ count=0;stepped++;mobile.length=0
  for(let h of list){
   let b=h.brawl;if(h.climb||h.ride||h.seated||h.drop>1||b&&flying(b))continue
   h.body9??=++ids
@@ -28,7 +28,7 @@ function step(list,dt,may){
   disc(h,h.x,h.z,feet(h),false)
   if(b&&b.act!=='still')mobile.push(h)}
  for(let h of mobile)part(h,dt,may)
- if(walk)you(dt,may);else{pressed=0;creep(dt,may)}}
+ if(walk)you(dt,may);else{pressed=0;creep(dt)}}
 // Out of whoever overlaps, and round them: a push straight back would leave two who meet head on standing there
 function part(h,dt,may){
  let b=h.brawl,y=feet(h),px=0,pz=0,gx=h.x-(b.wasX??h.x),gz=h.z-(b.wasZ??h.z),go=hypot(gx,gz);b.wasX=h.x;b.wasZ=h.z
@@ -70,22 +70,36 @@ function you(dt,may){
  else if(!near)round=null
  let gone=hypot(person.x-lately.x,person.z-lately.z),k=gone>2?1:1-Math.exp(-dt*3);lately.x+=(person.x-lately.x)*k;lately.z+=(person.z-lately.z)*k
  pressed=near?gone<.2&&(shut||near>1||pressed>PRESSED[0])&&(keys.w||keys.s||keys.a||keys.d||keys.arrowup||keys.arrowdown||CITY.thumbs?.tilt)?pressed+dt:pressed:Math.max(0,pressed-dt*2)}
-// The car the player drives. At a walking pace it pushes people out of the way and stops at somebody who stays where they are.
-// Anything faster knocks them over: pedestrianContact in index.html.
-const PACE=2.4
-function inCar(h,x,z,r,wide=0){
- let c=cos(r),s=sin(r),dx=h.x-x,dz=h.z-z,side=dx*c-dz*s,long=dx*s+dz*c,w=ours.half[0]+.25+wide,l=ours.half[1]+.25+wide
- return Math.abs(side)<w&&Math.abs(long)<l?{side,long,out:[w-Math.abs(side),l-Math.abs(long)],c,s}:null}
+// The car the player drives. At a walking pace it pushes people ahead of it and off to the side, and stops at somebody who stays
+// where they are or has a wall behind them. Anything faster knocks them over: pedestrianContact in index.html.
+const PACE=2.4,ASIDE=1.1 // m/s: up to where it pushes, and how fast somebody in front of it gets out of its way
+function inCar(h,x,z,r){
+ let c=cos(r),s=sin(r),dx=h.x-x,dz=h.z-z,side=dx*c-dz*s,long=dx*s+dz*c,w=ours.half[0]+.25-Math.abs(side),l=ours.half[1]+.25-Math.abs(long)
+ return w>0&&l>0?{side,long,w,l,c,s}:null}
+const deep=(o,x,z,r)=>{let q=inCar(o,x,z,r);return q?Math.min(q.w,q.l):0}
+// Who can't be pushed: the tough, those whom another file moves, those who are down but not limp, and whoever has no room
+const stays=({h,low})=>low?!!h.brawl&&!h.rag:h.tough||h.brawl?.act==='still'||h.pinned===stepped
 function bars(x,z,r){
  if(walk||Math.abs(v)>PACE)return false
- for(let i=0;i<count;i++){let {h,low,y}=discs[i];if(!low&&h.tough&&Math.abs(y-ride.y)<1.5&&inCar(h,x,z,r)&&!inCar(h,pos.x,pos.z,a))return true}
+ for(let i=0;i<count;i++){let o=discs[i];if(Math.abs(o.y-ride.y)>1.5||!stays(o))continue
+  let at=o.low?o:o.h;if(deep(at,x,z,r)>deep(at,pos.x,pos.z,a)+1e-5)return true}
  return false}
-function creep(dt,may){
+function creep(dt){
  if(measured>PACE)return
- for(let i=0;i<count;i++){let {h,low,y}=discs[i];if(low||h.tough||strolls(h)||Math.abs(y-ride.y)>1.5||h.brawl&&h.brawl.act==='still')continue
+ for(let i=0;i<count;i++){let o=discs[i],{h}=o;if(o.low||Math.abs(o.y-ride.y)>1.5||stays(o))continue
   let q=inCar(h,pos.x,pos.z,a);if(!q)continue
-  let far=Math.min(FAST*dt,Math.min(...q.out)),across=q.out[0]<q.out[1],n=Math.sign(across?q.side:q.long)||1,X=h.x+(across?q.c*n:q.s*n)*far,Z=h.z+(across?-q.s*n:q.c*n)*far
-  if(may(h,X,Z)){h.x=X;h.z=Z}}}
+  let n=Math.sign(q.side)||(h.body9%2?1:-1),e=Math.sign(q.long)||1,far=FAST*dt,slip=Math.min(q.w,ASIDE*dt),ways=[[n*q.w,0],[0,e*q.l]] // to its side, to its end
+  if(q.l<q.w)ways=[[n*slip,e*q.l],[-n*slip,e*q.l],ways[1],ways[0]]
+  let free=ways.find(([u,w])=>may(h,h.x+u*q.c+w*q.s,h.z-u*q.s+w*q.c))
+  if(!free){h.pinned=stepped;continue}
+  let l=hypot(...free),k=Math.min(1,far/l),u=free[0]*k,w=free[1]*k;move(h,u*q.c+w*q.s,-u*q.s+w*q.c)}
+ function may(h,x,z){return h.up!==undefined&&h.up>footing(h.x,h.z)+.4?indoor(h,x,z):!CITY.combat.blocked(x,z,false)}}
+// Moves somebody who is pushed. Whoever is out walking goes on from there, on or beside their line
+function move(h,u,w){
+ h.x+=u;h.z+=w;h.pushed=performance.now()/1000 // so that they take steps, see pose() in index.html
+ if(!h.path||h.brawl||h.idle)return
+ let r=h.across??h.r,p=h.path[h.leg],q=h.path[h.leg+1];h.aside=h.over=(h.aside||0)+u*cos(r)-w*sin(r);h.look9=.8
+ if(q){let l=hypot(q[0]-p[0],q[1]-p[1])||1;h.along=clamp(Math.min(h.along,l)+(u*(q[0]-p[0])+w*(q[1]-p[1]))/l,0,l)}}
 
 // Inside a building and up on a roof the solid shapes at the height of their own feet count, and there has to be a floor
 const indoor=(h,x,z)=>{let y=feet(h);return solids.free(x,z,y,.27)&&solids.floor(x,z,y+.45)>y-.5}
@@ -129,7 +143,10 @@ function pass(h,X,Z,r,way,dt,player){
    if(best!==null)break}
   h.shut=best===null;if(best!==null)h.over=best}
  let to=h.over-h.aside,side=Math.min(Math.abs(to),dt*(h.run?1.5:.75))*Math.sign(to),aside=h.aside+side
- let x=X+nx*aside,z=Z+nz*aside,least=tight?NARROW-.03:WIDE-.08,close=false
+ let x=X+nx*aside,z=Z+nz*aside
+ // not into the player's car, whether it stands there or creeps along
+ if(!mall?.on&&measured<=PACE&&Math.abs(y-ride.y)<1.5&&deep({x,z},pos.x,pos.z,a)>deep(h,pos.x,pos.z,a)){h.over=h.aside;h.look9=.8;h.held=(h.held||0)+dt;if(h.held>PATIENCE[0]){h.held=0;h.dir*=-1}return null}
+ let least=tight?NARROW-.03:WIDE-.08,close=false
  // never a step closer to someone who is already this near
  let near=(ox,oz,low)=>{let d=hypot(x-ox,z-oz);return d<(low?LOW-.06:least)&&d<hypot(h.x-ox,h.z-oz)-1e-5}
  for(let i=0;i<count&&!close;i++){let o=discs[i];if(o.h!==h&&Math.abs(o.y-y)<1&&Math.abs(o.x-x)<.7&&Math.abs(o.z-z)<.7)close=near(o.x,o.z,o.low)}
